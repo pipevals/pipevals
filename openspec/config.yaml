@@ -1,4 +1,5 @@
 schema: spec-driven
+skillsScope: project
 
 context: |
   Tech stack: microsoft/TypeScript, vercel/next.js, tailwindlabs/tailwindcss, shadcn-ui/ui, PostgreSQL with drizzle-team/drizzle-orm, vercel/workflow, better-auth/better-auth, xyflow/xyflow, pmndrs/zustand
