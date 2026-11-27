@@ -3,3 +3,7 @@
 # Runs for all tests (including non-UI). The overhead is minimal and server-side
 # tests are unaffected by the presence of browser globals.
 preload = ["./lib/__tests__/setup-dom.ts", "./lib/__tests__/setup-matchers.ts"]
+
+[install]
+# Keep the flat node_modules layout the app was built against; workspaces would otherwise default to isolated installs.
+linker = "hoisted"

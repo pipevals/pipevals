@@ -2,6 +2,9 @@
   "name": "pipevals",
   "version": "0.1.0",
   "private": true,
+  "workspaces": [
+    "packages/*"
+  ],
   "scripts": {
     "dev": "next dev",
     "db:migrate:deploy": "bun run lib/db/migrate.ts",
@@ -16,7 +19,7 @@
     "workflow:web": "npx workflow web"
   },
   "dependencies": {
-    "@pipevals/workflow-walker": "file:./packages/workflow-walker",
+    "@pipevals/workflow-walker": "workspace:*",
     "@better-auth/api-key": "^1.5.5",
     "@dagrejs/graphlib": "^4.0.1",
     "@hugeicons/core-free-icons": "^4.0.0",
