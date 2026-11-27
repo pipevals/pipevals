@@ -16,7 +16,9 @@
     "db:push": "drizzle-kit push",
     "db:seed": "bun run lib/db/seed.ts",
     "db:studio": "drizzle-kit studio",
-    "workflow:web": "npx workflow web"
+    "workflow:web": "npx workflow web",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p packages/workflow-walker"
   },
   "dependencies": {
     "@pipevals/workflow-walker": "workspace:*",
