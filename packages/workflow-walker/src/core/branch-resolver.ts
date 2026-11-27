@@ -37,6 +37,7 @@ export class BranchResolver {
     nodeId: string,
     graph: PipelineGraph,
     completedNodes: Set<string>,
+    memo?: Map<string, boolean>,
   ): boolean {
     const incomingEdges = graph.incoming.get(nodeId) ?? [];
 
@@ -45,7 +46,7 @@ export class BranchResolver {
     const activeEdges = incomingEdges.filter(
       (edge) =>
         this.isEdgeActive(edge, graph) &&
-        this.isNodeReachable(edge.sourceNodeId, graph, completedNodes),
+        this.isNodeReachable(edge.sourceNodeId, graph, completedNodes, memo),
     );
 
     if (activeEdges.length === 0) return false;
@@ -56,22 +57,38 @@ export class BranchResolver {
   /**
    * Checks whether a node is reachable via any active path.
    * A node on an inactive conditional branch should never be enqueued.
+   *
+   * `memo` caches answers per node. It is only valid while `completedNodes`
+   * and the recorded branches stay unchanged, so share one across the checks
+   * of a single level and start a new one after the level settles. Without
+   * it, every path back to an untaken branch is walked separately, which is
+   * exponential in the depth of the skipped region.
    */
   isNodeReachable(
     nodeId: string,
     graph: PipelineGraph,
     completedNodes: Set<string>,
+    memo: Map<string, boolean> = new Map(),
   ): boolean {
+    const cached = memo.get(nodeId);
+    if (cached !== undefined) return cached;
+
     const incomingEdges = graph.incoming.get(nodeId) ?? [];
+    if (incomingEdges.length === 0) {
+      memo.set(nodeId, true);
+      return true;
+    }
 
-    if (incomingEdges.length === 0) return true;
-
-    return incomingEdges.some(
+    // Provisional answer: a cycle back to this node is not a path to it.
+    memo.set(nodeId, false);
+    const reachable = incomingEdges.some(
       (edge) =>
         this.isEdgeActive(edge, graph) &&
         (completedNodes.has(edge.sourceNodeId) ||
-          this.isNodeReachable(edge.sourceNodeId, graph, completedNodes)),
+          this.isNodeReachable(edge.sourceNodeId, graph, completedNodes, memo)),
     );
+    memo.set(nodeId, reachable);
+    return reachable;
   }
 
   /**

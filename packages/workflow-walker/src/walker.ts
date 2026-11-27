@@ -60,10 +60,13 @@ export function createWalker(config: WalkerConfig) {
       let firstError: unknown;
 
       for (const level of levels) {
+        // Reachability only changes once a level settles, so one memo serves
+        // every check in this level.
+        const reachability = new Map<string, boolean>();
         const readyNodes = level.filter(
           (node) =>
-            branchResolver.isNodeReady(node.id, graph, completedNodes) &&
-            branchResolver.isNodeReachable(node.id, graph, completedNodes),
+            branchResolver.isNodeReady(node.id, graph, completedNodes, reachability) &&
+            branchResolver.isNodeReachable(node.id, graph, completedNodes, reachability),
         );
 
         if (readyNodes.length === 0) continue;

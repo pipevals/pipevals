@@ -914,9 +914,8 @@ describe("createWalker: errors outside a node", () => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Performance sanity: BranchResolver.isNodeReachable recurses without
-// memoisation, so every path from a skipped node back to the untaken branch is
-// explored separately.
+// Performance: without a memo, BranchResolver.isNodeReachable would explore
+// every path from a skipped node back to the untaken branch separately.
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
@@ -958,8 +957,7 @@ describe("createWalker: performance sanity", () => {
     expect(h.stepCalls("recordStepRunning")).toEqual(["cond", "T"]);
   });
 
-  // Reason: isNodeReachable has no memoisation — calls grow ~3x per extra layer (exponential), not polynomially.
-  test.failing("reachability work grows polynomially with the depth of an untaken branch", async () => {
+  test("reachability work grows polynomially with the depth of an untaken branch", async () => {
     const reachabilityCalls = async (depth: number) => {
       const spy = spyOn(BranchResolver.prototype, "isNodeReachable");
       try {
@@ -975,12 +973,12 @@ describe("createWalker: performance sanity", () => {
 
     const shallow = await reachabilityCalls(5); //  17 nodes
     const deep = await reachabilityCalls(10); //    32 nodes
-    // Even cubic growth in node count would be < 7x here; today it is ~250x.
+    // Even cubic growth in node count would be < 7x here; unmemoised it was ~250x.
     expect(deep).toBeLessThanOrEqual(20 * Math.max(shallow, 1));
   });
 
-  // Takes ~5 s today, so it only runs with `bun test --todo`.
-  test.todo(
+  // Took about 5 s before reachability was memoised.
+  test(
     "a worst-case 50-node graph (16 fully-connected layers of 3 behind an untaken branch) orchestrates in under 1 s",
     async () => {
       const graph = skippedLayers(3, 16);
