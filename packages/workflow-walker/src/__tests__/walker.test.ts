@@ -764,7 +764,9 @@ describe("createWalker: hooks", () => {
     });
 
     await expect(h.orchestrate()).rejects.toBe(reviewError);
-    expect(h.callsFor("R")).toEqual([]);
+    expect(h.callsFor("R")).toEqual([
+      ["recordStepFailed", RUN_ID, "R", expect.objectContaining({ trigger: {} }), reviewError, expect.any(Number)],
+    ]);
     expect(h.ran()).toEqual(["A"]);
     expect(h.statuses()).toEqual(["running", "failed"]);
   });
@@ -798,7 +800,7 @@ describe("createWalker: edge cases", () => {
     ]);
   });
 
-  test("loadRunData rejecting rejects orchestrate and never touches the run status", async () => {
+  test("loadRunData rejecting rejects orchestrate and marks the run failed", async () => {
     const notFound = new Error('Pipeline run "run-1" not found');
     const h = createHarness({
       graph: snapshot(["A"]),
@@ -810,9 +812,10 @@ describe("createWalker: edge cases", () => {
     });
 
     await expect(h.orchestrate()).rejects.toBe(notFound);
-    // No updateRunStatus at all: the run keeps whatever status it had
-    // (in pipevals, the "pending" it was inserted with).
-    expect(h.calls).toEqual([["loadRunData", RUN_ID]]);
+    expect(h.calls).toEqual([
+      ["loadRunData", RUN_ID],
+      ["updateRunStatus", RUN_ID, "failed"],
+    ]);
   });
 
   //  A → B     X → Y     Z
@@ -853,17 +856,12 @@ describe("createWalker: edge cases", () => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Known bugs — expected to fail until fixed (remove `.failing` once they pass)
-//
-// Root cause shared by all three: anything thrown by the walker itself after
-// updateRunStatus("running") (as opposed to a node rejecting inside
-// Promise.allSettled) escapes orchestrate without updateRunStatus("failed"),
-// so the run is left "running" forever.
+// Errors raised by the walker itself (not by a node's handler) still leave the
+// run in a terminal state.
 // ─────────────────────────────────────────────────────────────────────────────
 
-describe("createWalker: known bugs", () => {
-  // Reason: loadGraph throws after the run was marked running; no terminal status is written.
-  test.failing("marks the run failed when the graph snapshot is malformed", async () => {
+describe("createWalker: errors outside a node", () => {
+  test("marks the run failed when the graph snapshot is malformed", async () => {
     const h = createHarness({
       graph: {
         nodes: [{ id: "A", type: "work", config: { name: "A" } }],
@@ -877,8 +875,7 @@ describe("createWalker: known bugs", () => {
     expect(h.statuses()).toEqual(["running", "failed"]);
   });
 
-  // Reason: a synchronous throw escapes readyNodes.map() before Promise.allSettled, skipping the failure path.
-  test.failing("a synchronously throwing executeSuspendable fails the run like a rejection", async () => {
+  test("a synchronously throwing executeSuspendable fails the run like a rejection", async () => {
     const syncError = new Error("bad review config");
     const hooks: HookAdapter = {
       shouldSuspend: (node) => node.type === "review",
@@ -904,8 +901,7 @@ describe("createWalker: known bugs", () => {
     expect(h.stepCalls("recordStepCompleted")).toEqual(["S"]);
   });
 
-  // Reason: `result.value.branch` throws a TypeError outside the failure path when a branching handler resolves to undefined/null.
-  test.failing("a branching handler resolving to undefined still leaves the run in a terminal state", async () => {
+  test("a branching handler resolving to undefined still leaves the run in a terminal state", async () => {
     const h = createHarness({
       graph: snapshot([cond("c"), "X"], ["c:true->X"]),
       behaviours: { c: async () => undefined as unknown as StepOutput },
