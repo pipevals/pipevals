@@ -555,6 +555,91 @@ describe("createWalker: branching", () => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
+// Branch gating: edges from a branching node decide whether a node runs; its
+// other incoming edges only carry data.
+// ─────────────────────────────────────────────────────────────────────────────
+
+describe("createWalker: branch gating", () => {
+  //  P ──→ ◇ c ──true──→ X ──→ X2
+  //  └────────────────────┘ (data edge)
+  test.each([
+    ["true", ["P", "c", "X", "X2"]],
+    ["false", ["P", "c"]],
+  ])(
+    "a branch node with an extra data edge runs only when its branch ('%s') is taken",
+    async (branch, ran) => {
+      const h = createHarness({
+        graph: snapshot(
+          ["P", cond("c"), { id: "X", slug: "x" }, "X2"],
+          ["P->c", "c:true->X", "P->X", "X->X2"],
+        ),
+        behaviours: { c: async () => ({ branch }) },
+      });
+
+      await h.orchestrate();
+
+      expect(h.ran()).toEqual(ran);
+      if (branch === "true") {
+        expect(Object.keys(h.inputOf("X")!.steps).sort()).toEqual(["P", "c"]);
+      } else {
+        expect(h.callsFor("X")).toEqual([]);
+        expect(h.callsFor("X2")).toEqual([]);
+      }
+      expect(h.statuses()).toEqual(["running", "completed"]);
+    },
+  );
+
+  test.each(["true", "false"])(
+    "a node fed by both handles runs once whichever branch ('%s') is taken",
+    async (branch) => {
+      const h = createHarness({
+        graph: snapshot([cond("c"), "X"], ["c:true->X", "c:false->X"]),
+        behaviours: { c: async () => ({ branch }) },
+      });
+
+      await h.orchestrate();
+
+      expect(h.ran()).toEqual(["c", "X"]);
+    },
+  );
+
+  test("a node gated by two branching nodes runs when either of its edges is active", async () => {
+    const h = createHarness({
+      graph: snapshot(
+        [cond("c1"), cond("c2"), "X", "Y"],
+        ["c1:true->X", "c2:true->X", "c1:true->Y", "c2:false->Y"],
+      ),
+      behaviours: {
+        c1: async () => ({ branch: "false" }),
+        c2: async () => ({ branch: "false" }),
+      },
+    });
+
+    await h.orchestrate();
+
+    expect(h.ran().sort()).toEqual(["Y", "c1", "c2"]);
+    expect(h.callsFor("X")).toEqual([]);
+  });
+
+  test("a data edge from an untaken branch does not hold up a gated node", async () => {
+    //  ◇ c ──true──→ X ──→ Z
+    //      └─false─→ Y ┘ (data edge Y→Z, plus c:true→Z gating)
+    const h = createHarness({
+      graph: snapshot(
+        [cond("c"), "X", "Y", "Z"],
+        ["c:true->X", "c:false->Y", "c:true->Z", "X->Z", "Y->Z"],
+      ),
+      behaviours: { c: async () => ({ branch: "true" }) },
+    });
+
+    await h.orchestrate();
+
+    expect(h.ran()).toEqual(["c", "X", "Z"]);
+    expect(Object.keys(h.inputOf("Z")!.steps).sort()).toEqual(["X", "c"]);
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
 // Failure handling
 // ─────────────────────────────────────────────────────────────────────────────
 

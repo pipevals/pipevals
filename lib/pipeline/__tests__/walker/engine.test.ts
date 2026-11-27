@@ -320,19 +320,27 @@ describe("orchestrate (real adapters + registry)", () => {
   });
 
   // A condition step outputs only `{ branch }`, and step inputs contain only
-  // direct predecessors, so a branch node that needs upstream data must also
-  // get an edge from that upstream node. That extra edge is always active, so
-  // the node runs even when its branch was not taken.
-  test.failing(
-    "does not run a branch-only node that also reads from a non-branching upstream (known issue)",
-    async () => {
-      const graph = scoreGate(0.9); // score 0.8 → "fail"
+  // direct predecessors, so a branch node that needs upstream data also gets
+  // an edge from that upstream node. The branch edge still decides whether it runs.
+  test.each([
+    [0.9, "fail", undefined],
+    [0.5, "pass", { metrics: { passed: "pass" } }],
+  ])(
+    "a branch node with an extra data edge runs only on its branch (threshold %d → %s)",
+    async (threshold, branch, good) => {
+      const graph = scoreGate(threshold);
       graph.edges.push(edge("prep", "good"));
       const runId = await seedRun(graph, { score: 0.8, text: "hi" });
 
       const results = await orchestrate(runId);
 
-      expect(results.good).toBeUndefined();
+      expect(results.gate).toEqual({ branch });
+      if (good) expect(results.good).toEqual(good);
+      else expect(results.good).toBeUndefined();
+      expect((await getSteps(runId)).good === undefined).toBe(
+        good === undefined,
+      );
+      expect((await getRun(runId)).status).toBe("completed");
     },
   );
 

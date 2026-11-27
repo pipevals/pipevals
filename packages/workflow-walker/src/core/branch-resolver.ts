@@ -58,6 +58,11 @@ export class BranchResolver {
    * Checks whether a node is reachable via any active path.
    * A node on an inactive conditional branch should never be enqueued.
    *
+   * A node with incoming edges from branching nodes is gated by those edges:
+   * it is reachable only through one of them, and its other incoming edges
+   * only carry data. Otherwise an edge added to read upstream data would run
+   * the node even when its branch was not taken.
+   *
    * `memo` caches answers per node. It is only valid while `completedNodes`
    * and the recorded branches stay unchanged, so share one across the checks
    * of a single level and start a new one after the level settles. Without
@@ -79,9 +84,14 @@ export class BranchResolver {
       return true;
     }
 
+    const branchEdges = incomingEdges.filter((edge) =>
+      this.isBranchingEdge(edge, graph),
+    );
+    const gatingEdges = branchEdges.length > 0 ? branchEdges : incomingEdges;
+
     // Provisional answer: a cycle back to this node is not a path to it.
     memo.set(nodeId, false);
-    const reachable = incomingEdges.some(
+    const reachable = gatingEdges.some(
       (edge) =>
         this.isEdgeActive(edge, graph) &&
         (completedNodes.has(edge.sourceNodeId) ||
@@ -96,12 +106,16 @@ export class BranchResolver {
    * or if it is and the edge's handle matches the active branch.
    */
   private isEdgeActive(edge: WalkerEdge, graph: PipelineGraph): boolean {
-    const sourceNode = graph.nodeMap.get(edge.sourceNodeId);
-    if (!sourceNode || !this.branchingTypes.has(sourceNode.type)) return true;
+    if (!this.isBranchingEdge(edge, graph)) return true;
 
     const activeBranch = this.activeHandles.get(edge.sourceNodeId);
     if (activeBranch === undefined) return true;
 
     return edge.sourceHandle === activeBranch;
+  }
+
+  private isBranchingEdge(edge: WalkerEdge, graph: PipelineGraph): boolean {
+    const sourceNode = graph.nodeMap.get(edge.sourceNodeId);
+    return !!sourceNode && this.branchingTypes.has(sourceNode.type);
   }
 }
