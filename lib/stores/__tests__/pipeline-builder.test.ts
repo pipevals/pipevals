@@ -70,7 +70,7 @@ function makeNode(
   return {
     type: "api_request",
     position: { x: 0, y: 0 },
-    data: { label: "Test", config: {} },
+    data: { label: "Test", slug: "test", config: {} },
     ...overrides,
   };
 }
@@ -170,8 +170,8 @@ describe("updateNodeConfig", () => {
 
 describe("updateNodeLabel", () => {
   test("updates label on the target node only", () => {
-    const n1 = makeNode({ id: "n1", data: { label: "Old", config: {} } });
-    const n2 = makeNode({ id: "n2", data: { label: "Other", config: {} } });
+    const n1 = makeNode({ id: "n1", data: { label: "Old", slug: "old", config: {} } });
+    const n2 = makeNode({ id: "n2", data: { label: "Other", slug: "other", config: {} } });
     usePipelineBuilderStore.setState({ nodes: [n1, n2], dirty: false });
 
     usePipelineBuilderStore.getState().updateNodeLabel("n1", "Renamed");
@@ -299,7 +299,7 @@ describe("load", () => {
     const triggerNode = makeNode({
       id: TRIGGER_NODE_ID,
       type: "trigger" as any,
-      data: { label: "Trigger", config: {} },
+      data: { label: "Trigger", slug: null, config: {} },
     });
     const mockNodes = [triggerNode, makeNode({ id: "n1" })];
     const mockEdges = [makeEdge({ id: "e1", source: "n1", target: "n2" })];

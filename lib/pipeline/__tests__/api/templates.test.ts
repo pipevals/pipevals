@@ -77,7 +77,7 @@ describe("templates API (PGlite integration)", () => {
         createdBy: ctx.userId,
       });
 
-      const res = await listTemplates(new Request("http://localhost/api/templates"));
+      const res = await listTemplates();
       expect(res.status).toBe(200);
 
       const data = await res.json();
