@@ -15,6 +15,11 @@ import type { ReviewHookPayload } from "@/lib/pipeline/walker/review-hook";
 
 const { db: testDb } = await setupMocks();
 
+// The step registry imports the sandbox step. @vercel/sandbox 4 needs undici 8,
+// but Bun always serves its built-in undici, so the real package cannot load
+// under bun test. No test here runs a sandbox step.
+mock.module("@vercel/sandbox", () => ({ Sandbox: {} }));
+
 type Deferred = {
   token: string;
   promise: Promise<ReviewHookPayload>;
