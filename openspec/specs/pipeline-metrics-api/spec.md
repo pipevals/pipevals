@@ -6,18 +6,26 @@ Aggregate the metrics captured across a pipeline's runs into one response for ch
 ## Requirements
 
 ### Requirement: Metrics aggregation endpoint
-The system SHALL expose a `GET /api/pipelines/:id/runs/metrics` endpoint that returns metric values and step durations for all completed runs of a pipeline. The endpoint MUST require authentication and verify the user has access to the pipeline's organization. The endpoint MUST accept an optional `evalRunId` query parameter. When `evalRunId` is provided, the response MUST only include runs belonging to that eval run. When `evalRunId` is not provided, the response MUST include all completed runs (both ad-hoc and eval-run runs) to preserve backward compatibility. The response MUST be a JSON object with a `runs` array.
+The system SHALL expose `GET /api/pipelines/:id/runs/metrics` returning metric values and step durations for a pipeline's terminal runs (`completed`, `failed`, `cancelled`); pending, running, and awaiting-review runs MUST be excluded. The endpoint MUST require authentication and access to the pipeline's organization. By default only ad-hoc runs (no `evalRunId`) are included. `?scope=all` MUST include ad-hoc and eval-run runs; `?evalRunId=<id>` MUST include only that eval run's runs. The endpoint MUST accept the shared `limit`/`offset` parameters and MUST respond `{ runs: [...] }` without `totalCount`.
 
 #### Scenario: Fetch metrics for pipeline with completed runs
-- **WHEN** an authenticated user requests `GET /api/pipelines/:id/runs/metrics` for a pipeline with completed runs
-- **THEN** the response status is 200 and the body contains a `runs` array with one entry per completed run
+- **WHEN** an authenticated user requests `GET /api/pipelines/:id/runs/metrics` for a pipeline with 4 completed and 1 failed ad-hoc runs
+- **THEN** the response status is 200 and the body contains a `runs` array with 5 entries
+
+#### Scenario: Default scope excludes eval runs
+- **WHEN** a pipeline has 2 finished ad-hoc runs and an eval run with 10 finished runs, and the user requests the endpoint without `scope` or `evalRunId`
+- **THEN** the `runs` array has the 2 ad-hoc entries only
+
+#### Scenario: Scope all
+- **WHEN** the same user requests `GET /api/pipelines/:id/runs/metrics?scope=all`
+- **THEN** the `runs` array has all 12 entries
 
 #### Scenario: Fetch metrics scoped to eval run
 - **WHEN** an authenticated user requests `GET /api/pipelines/:id/runs/metrics?evalRunId=eval-123`
-- **THEN** the response only includes completed runs belonging to eval run `eval-123`
+- **THEN** the response only includes terminal runs belonging to eval run `eval-123`
 
 #### Scenario: Fetch metrics for pipeline with no completed runs
-- **WHEN** an authenticated user requests `GET /api/pipelines/:id/runs/metrics` for a pipeline with no completed runs
+- **WHEN** a pipeline's only ad-hoc runs are one `running` and one `awaiting_review` run
 - **THEN** the response status is 200 and the body contains an empty `runs` array
 
 #### Scenario: Unauthenticated request
@@ -29,7 +37,7 @@ The system SHALL expose a `GET /api/pipelines/:id/runs/metrics` endpoint that re
 - **THEN** the response status is 404
 
 ### Requirement: Run metrics response shape
-Each entry in the `runs` array MUST include: `id` (run ID), `status`, `createdAt`, `durationMs` (total run duration computed from `startedAt` and `completedAt`), `metrics` (object mapping metric names to their captured values), and `steps` (array of objects with `label` and `durationMs` for each executed step). The `metrics` object MUST be extracted from step results where the corresponding node in `graphSnapshot` has type `metric_capture`. If a run has no metric_capture results, `metrics` MUST be an empty object.
+Each entry in the `runs` array MUST include: `id` (run ID), `status`, `createdAt`, `evalRunId` (null for ad-hoc runs), `durationMs` (total run duration computed from `startedAt` and `completedAt`, or null when either is missing), `metrics` (object mapping metric names to their captured values), and `steps` (array of objects with `label` and `durationMs` for each completed step). The `metrics` object MUST be extracted from completed step results whose node in `graphSnapshot` has type `metric_capture`. If a run has no such results, `metrics` MUST be an empty object.
 
 #### Scenario: Run with metric_capture output
 - **WHEN** a completed run has a metric_capture step that output `{ metrics: { relevance: 0.87, coherence: 0.92 } }`
@@ -46,6 +54,10 @@ Each entry in the `runs` array MUST include: `id` (run ID), `status`, `createdAt
 #### Scenario: Run duration computation
 - **WHEN** a completed run has `startedAt: "2026-03-18T10:00:00Z"` and `completedAt: "2026-03-18T10:00:05Z"`
 - **THEN** the run entry contains `durationMs: 5000`
+
+#### Scenario: Failed run entry
+- **WHEN** an ad-hoc run failed before its metric_capture step ran
+- **THEN** its entry has `status: "failed"`, `evalRunId: null`, and `metrics: {}`
 
 ### Requirement: Ordering
 The endpoint MUST return runs ordered by `createdAt` ascending (oldest first) so that chart data is in chronological order.

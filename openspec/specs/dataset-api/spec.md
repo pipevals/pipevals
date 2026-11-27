@@ -38,15 +38,19 @@ The system SHALL expose `POST /api/datasets` to create a new dataset. The reques
 - **THEN** the system returns 401
 
 ### Requirement: List datasets
-The system SHALL expose `GET /api/datasets` to list all datasets in the authenticated user's active organization. The response MUST include each dataset's id, name, description, schema, item count, and timestamps. Results MUST be ordered by `createdAt` descending.
+The system SHALL expose `GET /api/datasets` to list datasets in the authenticated user's active organization, using the shared pagination parameters and the `{ data, totalCount }` envelope. Each item MUST include the dataset's id, name, description, schema, organizationId, createdBy, itemCount, and timestamps. Results MUST be ordered by `createdAt` descending.
 
 #### Scenario: List datasets
 - **WHEN** an authenticated user sends `GET /api/datasets` and their organization has 3 datasets
-- **THEN** the system returns 200 with an array of 3 dataset objects including item counts
+- **THEN** the system returns 200 with `data` holding 3 dataset objects including item counts, and `totalCount: 3`
 
 #### Scenario: Empty list
 - **WHEN** an authenticated user's organization has no datasets
-- **THEN** the system returns 200 with an empty array
+- **THEN** the system returns 200 with `{ "data": [], "totalCount": 0 }`
+
+#### Scenario: Paged list
+- **WHEN** an organization has 5 datasets and the user sends `GET /api/datasets?limit=2&offset=2`
+- **THEN** `data` holds the third and fourth newest datasets and `totalCount` is 5
 
 ### Requirement: Get dataset with items
 The system SHALL expose `GET /api/datasets/:id` to retrieve a dataset with all its items. The response MUST include the dataset metadata and an `items` array ordered by `index` ascending. The system MUST verify the dataset belongs to the authenticated user's organization.

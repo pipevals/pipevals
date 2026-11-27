@@ -6,62 +6,64 @@ Show how a pipeline's captured metrics, scores and step durations trend across i
 ## Requirements
 
 ### Requirement: Metrics page route
-The system SHALL serve a page at `/pipelines/:id/metrics` that displays aggregate metric visualizations for the pipeline. The page MUST fetch data from `GET /api/pipelines/:id/runs/metrics`. The page MUST require authentication and redirect unauthenticated users.
+The system SHALL serve a page at `/pipelines/:id/metrics` that displays aggregate metric visualizations for the pipeline. The page MUST fetch `GET /api/pipelines/:id/runs/metrics?scope=all` (ad-hoc and eval-run runs), `GET /api/pipelines/:id/eval-runs`, and `GET /api/datasets`. A user who is not signed in or cannot access the pipeline MUST be redirected away from the page.
 
 #### Scenario: Navigate to metrics page
 - **WHEN** an authenticated user navigates to `/pipelines/:id/metrics`
 - **THEN** the page loads and displays chart components populated with data from the metrics API
 
 #### Scenario: Pipeline with no runs
-- **WHEN** a user views the metrics page for a pipeline with no completed runs
-- **THEN** the page displays an empty state indicating no metrics data is available
+- **WHEN** a user views the metrics page for a pipeline with no finished runs
+- **THEN** the page displays a "No metrics yet" empty state
+
+#### Scenario: No access
+- **WHEN** a user opens the metrics page of a pipeline outside their active organization
+- **THEN** they are redirected to `/pipelines`
 
 ### Requirement: Stat cards
-The page SHALL display a row of stat cards showing: total number of completed runs, pass rate (percentage of runs with status `completed` out of all runs), average value of the first numeric metric, and average run duration. Each stat card MUST show a label and a formatted value.
+The page SHALL display a row of four stat cards: "Total Runs" (number of terminal runs: completed, failed, and cancelled), "Pass Rate" (completed runs as a percentage of those runs, one decimal), "Avg <metric>" (mean of the alphabetically first metric that has numeric values, shown as an integer or with 4 decimals), and "Avg Duration" (mean run duration). Each stat card MUST show a label and a formatted value, or "—" when no value exists.
 
 #### Scenario: Stat cards with data
-- **WHEN** a pipeline has 47 completed runs, 4 failed runs, an average "score" of 7.2, and average duration of 4.8s
-- **THEN** the stat cards show "47" (total runs), "92.2%" (pass rate), "7.2" (avg score), "4.8s" (avg duration)
+- **WHEN** a pipeline has 47 completed runs and 4 failed runs, an average "score" of 7.25, and an average duration of 4.8s
+- **THEN** the stat cards show "51" (Total Runs), "92.2%" (Pass Rate), "7.2500" (Avg score), and "4.8s" (Avg Duration)
+
+#### Scenario: No numeric metric
+- **WHEN** no run has captured a numeric metric
+- **THEN** the metric card is labelled "Avg Metric" and shows "—"
 
 ### Requirement: Metric trends chart
-The page SHALL display an area chart showing numeric metric values across runs. Each distinct numeric metric MUST be rendered as a separate series with its own color. The chart MUST include a tooltip showing values on hover and a legend for toggling series visibility.
+The page SHALL display a "Metric Trends" line chart of numeric metric values across runs whenever at least one metric has a numeric value. Each distinct numeric metric MUST be rendered as a separate series with its own color and legend entry. The chart MUST include a tooltip showing values on hover.
 
 #### Scenario: Multiple metrics plotted
 - **WHEN** a pipeline has runs with metrics "relevance" and "coherence"
-- **THEN** the area chart displays two series, each with a distinct color and legend entry
+- **THEN** the line chart displays two series, each with a distinct color and legend entry
 
 #### Scenario: Non-numeric metric values skipped
 - **WHEN** a metric value is a string or null for a given run
-- **THEN** that data point is omitted from the chart without breaking the series
+- **THEN** that data point is omitted and the line connects the surrounding points
+
+#### Scenario: No numeric metrics
+- **WHEN** runs exist but none captured a numeric metric
+- **THEN** the metric trends chart is not shown
 
 ### Requirement: X-axis toggle
-The metric trends chart MUST support toggling the x-axis between "By run" (run index, 1-based) and "By time" (createdAt timestamp). The toggle MUST be a `ToggleGroup` control above the chart. The default MUST be "By run".
+The metric trends chart MUST support toggling the x-axis between "By run" and "By time". The toggle MUST be a `ToggleGroup` control above the chart, and the default MUST be "By run". "By run" plots one point per run against its 1-based index. "By time" plots ad-hoc runs individually and collapses each eval run into a single point at its earliest run time, holding the mean of its completed runs.
 
 #### Scenario: Toggle to time-based axis
 - **WHEN** a user selects "By time" on the toggle
-- **THEN** the x-axis updates to show timestamps and data points are spaced by their actual creation time
+- **THEN** the x-axis shows timestamps, ad-hoc runs appear as individual points, and each eval run appears as one averaged point labelled "Eval (N items)" in the tooltip
 
 #### Scenario: Toggle to run-based axis
 - **WHEN** a user selects "By run" on the toggle
 - **THEN** the x-axis updates to show sequential run indices with equal spacing
 
-### Requirement: Score distribution chart
-The page SHALL display a vertical bar chart showing the distribution of values for a selected metric. The user MUST be able to select which metric to display via a dropdown. Values MUST be bucketed into histogram bins.
+### Requirement: Eval run trend views
+When the pipeline has at least two eval runs with finished item runs, the page SHALL show sparkline cards and an "Eval Run Trends" line chart above the metric trends chart. Each eval run becomes one data point holding the mean of each numeric metric over its completed runs, ordered by eval run creation date. Both views MUST show at most the first 5 metric names in alphabetical order.
 
-#### Scenario: View score distribution
-- **WHEN** a user selects the "score" metric from the dropdown
-- **THEN** a bar chart displays the frequency distribution of "score" values across all runs
+#### Scenario: Two or more eval runs
+- **WHEN** a pipeline has 3 eval runs with completed runs capturing "relevance"
+- **THEN** the page shows a "relevance" sparkline card with the latest eval run's mean, its change from the previous eval run, and the count "3 eval runs", plus an "Eval Run Trends" chart with one point per eval run labelled by date
 
-### Requirement: Step duration chart
-The page SHALL display a horizontal bar chart showing the average duration of each pipeline step across all completed runs. Steps MUST be labeled by their node label. Steps MUST be ordered by average duration descending (slowest first).
-
-#### Scenario: View step durations
-- **WHEN** a pipeline has runs with steps "Generator" (avg 2.3s), "Judge" (avg 3.8s), "Metrics" (avg 0.1s)
-- **THEN** the bar chart shows three horizontal bars ordered: Judge (3.8s), Generator (2.3s), Metrics (0.1s)
-
-### Requirement: Recent runs table
-The page SHALL display a table showing the most recent runs (up to 10) with their status, metric values inline, and duration. The table MUST include a "View all" link that navigates to the full runs list at `/pipelines/:id/runs`.
-
-#### Scenario: Recent runs with inline metrics
-- **WHEN** a pipeline has 25 runs with metrics "relevance" and "score"
-- **THEN** the table shows the 10 most recent runs with columns: Run ID, Status, relevance, score, Duration, and a "View all" link
+#### Scenario: Fewer than two eval runs
+- **WHEN** a pipeline has only ad-hoc runs or a single eval run
+- **THEN** neither the sparkline cards nor the "Eval Run Trends" chart is shown
