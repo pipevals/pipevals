@@ -7,3 +7,7 @@ preload = ["./lib/__tests__/setup-dom.ts", "./lib/__tests__/setup-matchers.ts"]
 [install]
 # Keep the flat node_modules layout the app was built against; workspaces would otherwise default to isolated installs.
 linker = "hoisted"
+
+[fmt]
+# Generated or tool-managed: OpenSpec specs and skills, drizzle-kit snapshots.
+ignorePatterns = ["openspec/**", ".agents/**", "drizzle/**"]
