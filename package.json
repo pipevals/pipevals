@@ -18,7 +18,7 @@
     "db:studio": "drizzle-kit studio",
     "workflow:web": "npx workflow web",
     "test": "bun test",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p packages/workflow-walker"
+    "check": "bun check --types=bun && bun check -p packages/workflow-walker --types=bun"
   },
   "dependencies": {
     "@better-auth/api-key": "^1.7.28",
