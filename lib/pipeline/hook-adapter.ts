@@ -1,11 +1,11 @@
 import { eq, and } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { pipelineRuns, stepResults, tasks } from "@/lib/db/pipeline-schema";
-import { resolveDotPath } from "@pipevals/workflow-walker";
 import type { HookAdapter, StepInput, WalkerNode } from "@pipevals/workflow-walker";
 import type { HumanReviewConfig } from "./types";
 import { recordStepAwaitingReview } from "./walker/step-recorder";
 import { reviewHook, type ReviewHookPayload } from "./walker/review-hook";
+import { aggregateReviews, resolveDisplayData } from "./walker/human-review";
 
 export const hookAdapter: HookAdapter = {
   shouldSuspend(node: WalkerNode): boolean {
@@ -125,50 +125,4 @@ async function recordHumanReviewCompleted(
       .set({ status: "running" })
       .where(eq(pipelineRuns.id, runId)),
   ]);
-}
-
-// --- Pure helpers ---
-
-function resolveDisplayData(
-  display: Record<string, string>,
-  input: StepInput,
-): Record<string, unknown> {
-  const context = { steps: input.steps, trigger: input.trigger };
-  const result: Record<string, unknown> = {};
-  for (const [label, dotPath] of Object.entries(display)) {
-    try {
-      result[label] = resolveDotPath(context, dotPath);
-    } catch {
-      result[label] = null;
-    }
-  }
-  return result;
-}
-
-function aggregateReviews(
-  reviews: ReviewHookPayload[],
-  config: HumanReviewConfig,
-): Record<string, unknown> {
-  const ratingFields = config.rubric
-    .filter((f) => f.type === "rating")
-    .map((f) => f.name);
-
-  const scores: Record<string, number> = {};
-  for (const fieldName of ratingFields) {
-    const values = reviews
-      .map((r) => r.scores[fieldName])
-      .filter((v): v is number => typeof v === "number");
-    if (values.length > 0) {
-      scores[fieldName] = values.reduce((a, b) => a + b, 0) / values.length;
-    }
-  }
-
-  return {
-    reviews: reviews.map((r) => ({
-      reviewerId: r.reviewerId,
-      reviewerIndex: r.reviewerIndex,
-      scores: r.scores,
-    })),
-    scores,
-  };
 }
