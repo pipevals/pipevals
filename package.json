@@ -2,9 +2,6 @@
   "name": "pipevals",
   "version": "0.1.0",
   "private": true,
-  "workspaces": [
-    "packages/*"
-  ],
   "scripts": {
     "dev": "next dev",
     "db:migrate:deploy": "bun run lib/db/migrate.ts",
@@ -20,14 +17,14 @@
     "db:studio": "drizzle-kit studio",
     "workflow:web": "npx workflow web",
     "test": "bun test",
-    "check": "bun check --types=bun && bun check -p packages/workflow-walker --types=bun"
+    "check": "bun check --types=bun"
   },
   "dependencies": {
     "@better-auth/api-key": "^1.7.28",
     "@dagrejs/graphlib": "^4.0.8",
     "@hugeicons/core-free-icons": "^4.4.0",
     "@hugeicons/react": "^1.1.10",
-    "@pipevals/workflow-walker": "workspace:*",
+    "@pipevals/workflow-walker": "^0.1.0",
     "@vercel/sandbox": "~4.0.0",
     "@visual-json/core": "^0.3.1",
     "@visual-json/react": "^0.3.1",
