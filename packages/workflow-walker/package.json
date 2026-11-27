@@ -18,12 +18,12 @@
     "lodash.get": "^4.4.2"
   },
   "peerDependencies": {
-    "workflow": "^4.x"
+    "workflow": "^4 || ^5"
   },
   "devDependencies": {
     "@types/lodash.get": "^4.4.9",
     "typescript": "^5",
-    "workflow": "^4.2.0-beta.70"
+    "workflow": "^5.8.0"
   },
   "files": [
     "dist",
