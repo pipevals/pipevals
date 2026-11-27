@@ -1,0 +1,437 @@
+/**
+ * Integration tests for the pipevals run engine: the real `orchestrate`
+ * (createWalker + persistenceAdapter + hookAdapter + walkerStepRegistry)
+ * against an in-memory PGlite database. Only the Workflow hook primitive
+ * (`reviewHook.create`) is faked, since it needs the Workflow runtime.
+ */
+import { describe, expect, test, beforeAll, beforeEach, mock } from "bun:test";
+import { and, eq } from "drizzle-orm";
+import { setupMocks, createAuthenticatedUser, type TestContext } from "../api/setup";
+import type { ReviewHookPayload } from "@/lib/pipeline/walker/review-hook";
+
+const { db: testDb } = await setupMocks();
+
+type Deferred = {
+  token: string;
+  promise: Promise<ReviewHookPayload>;
+  resolve: (p: ReviewHookPayload) => void;
+};
+let createdHooks: Deferred[] = [];
+
+mock.module("@/lib/pipeline/walker/review-hook", () => ({
+  reviewHook: {
+    create: ({ token }: { token: string }) => {
+      let resolve!: (p: ReviewHookPayload) => void;
+      const promise = new Promise<ReviewHookPayload>((r) => (resolve = r));
+      createdHooks.push({ token, promise, resolve });
+      return promise;
+    },
+  },
+}));
+
+const { orchestrate } = await import("@/lib/pipeline/walker/pipeline-walker");
+const { persistenceAdapter } = await import("@/lib/pipeline/persistence-adapter");
+const { hookAdapter } = await import("@/lib/pipeline/hook-adapter");
+const { pipelines, pipelineRuns, stepResults, tasks } = await import(
+  "@/lib/db/pipeline-schema"
+);
+
+let ctx: TestContext;
+
+beforeAll(async () => {
+  ctx = await createAuthenticatedUser();
+});
+
+beforeEach(() => {
+  createdHooks = [];
+});
+
+// --- graph helpers ---
+
+type SnapNode = {
+  id: string;
+  type: string;
+  label: string;
+  slug: string;
+  config: Record<string, unknown>;
+  positionX: number;
+  positionY: number;
+};
+type SnapEdge = {
+  id: string;
+  sourceNodeId: string;
+  sourceHandle: string | null;
+  targetNodeId: string;
+  targetHandle: string | null;
+  label: null;
+};
+
+function node(id: string, type: string, config: Record<string, unknown>): SnapNode {
+  return { id, type, label: id, slug: id, config, positionX: 0, positionY: 0 };
+}
+
+function edge(source: string, target: string, sourceHandle: string | null = null): SnapEdge {
+  return {
+    id: `${source}->${target}${sourceHandle ? `:${sourceHandle}` : ""}`,
+    sourceNodeId: source,
+    sourceHandle,
+    targetNodeId: target,
+    targetHandle: null,
+    label: null,
+  };
+}
+
+async function seedRun(
+  graph: { nodes: SnapNode[]; edges: SnapEdge[] },
+  triggerPayload: Record<string, unknown> | null = {},
+): Promise<string> {
+  const pipelineId = crypto.randomUUID();
+  await testDb.insert(pipelines).values({
+    id: pipelineId,
+    name: "Engine Test",
+    slug: `engine-${pipelineId.slice(0, 8)}`,
+    organizationId: ctx.organizationId,
+    createdBy: ctx.userId,
+  });
+  const runId = crypto.randomUUID();
+  await testDb.insert(pipelineRuns).values({
+    id: runId,
+    pipelineId,
+    status: "pending",
+    triggerPayload,
+    graphSnapshot: graph,
+  });
+  return runId;
+}
+
+async function getRun(runId: string) {
+  const [run] = await testDb.select().from(pipelineRuns).where(eq(pipelineRuns.id, runId));
+  return run;
+}
+
+async function getSteps(runId: string) {
+  const rows = await testDb.select().from(stepResults).where(eq(stepResults.runId, runId));
+  return Object.fromEntries(rows.map((r) => [r.nodeId, r]));
+}
+
+/** Waits until `n` review hooks have been created (the run has suspended). */
+async function waitForHooks(n: number) {
+  for (let i = 0; i < 200 && createdHooks.length < n; i++) {
+    await new Promise((r) => setTimeout(r, 5));
+  }
+  expect(createdHooks.length).toBe(n);
+}
+
+const scoreGate = (threshold: number) => ({
+  nodes: [
+    node("prep", "transform", { mapping: { score: "trigger.score", text: "trigger.text" } }),
+    node("gate", "condition", {
+      expression: `steps.prep.score > ${threshold}`,
+      handles: ["pass", "fail"],
+    }),
+    node("good", "metric_capture", { metrics: { passed: "steps.gate.branch" } }),
+    node("bad", "metric_capture", { metrics: { failed: "steps.gate.branch" } }),
+  ],
+  edges: [edge("prep", "gate"), edge("gate", "good", "pass"), edge("gate", "bad", "fail")],
+});
+
+// --- persistence adapter ---
+
+describe("persistenceAdapter", () => {
+  test("loadRunData returns the snapshot and defaults a null trigger payload to {}", async () => {
+    const graph = { nodes: [node("a", "transform", { mapping: {} })], edges: [] };
+    const runId = await seedRun(graph, null);
+
+    const data = await persistenceAdapter.loadRunData(runId);
+
+    expect(data.graphSnapshot).toEqual(graph);
+    expect(data.triggerPayload).toEqual({});
+  });
+
+  test("loadRunData rejects for an unknown run", async () => {
+    await expect(persistenceAdapter.loadRunData(crypto.randomUUID())).rejects.toThrow(
+      /not found/,
+    );
+  });
+
+  test("updateRunStatus sets startedAt on running and completedAt on terminal states", async () => {
+    const runId = await seedRun({ nodes: [], edges: [] });
+
+    await persistenceAdapter.updateRunStatus(runId, "running");
+    let run = await getRun(runId);
+    expect(run.status).toBe("running");
+    expect(run.startedAt).toBeInstanceOf(Date);
+    expect(run.completedAt).toBeNull();
+
+    await persistenceAdapter.updateRunStatus(runId, "failed");
+    run = await getRun(runId);
+    expect(run.status).toBe("failed");
+    expect(run.completedAt).toBeInstanceOf(Date);
+  });
+
+  test("step lifecycle: running upserts, completed stores input/output and a rounded duration", async () => {
+    const runId = await seedRun({ nodes: [], edges: [] });
+
+    await persistenceAdapter.recordStepRunning(runId, "n1");
+    await persistenceAdapter.recordStepRunning(runId, "n1"); // replay-safe upsert
+    let steps = await getSteps(runId);
+    expect(Object.keys(steps)).toEqual(["n1"]);
+    expect(steps.n1.status).toBe("running");
+    expect(steps.n1.startedAt).toBeInstanceOf(Date);
+
+    await persistenceAdapter.recordStepCompleted(
+      runId,
+      "n1",
+      { steps: {}, trigger: { q: 1 } },
+      { answer: 42 },
+      12.6,
+    );
+    steps = await getSteps(runId);
+    expect(steps.n1.status).toBe("completed");
+    expect(steps.n1.input).toEqual({ steps: {}, trigger: { q: 1 } });
+    expect(steps.n1.output).toEqual({ answer: 42 });
+    expect(steps.n1.durationMs).toBe(13);
+    expect(steps.n1.completedAt).toBeInstanceOf(Date);
+  });
+
+  test("recordStepFailed serializes Error instances and non-Error values", async () => {
+    const runId = await seedRun({ nodes: [], edges: [] });
+    await persistenceAdapter.recordStepRunning(runId, "e1");
+    await persistenceAdapter.recordStepRunning(runId, "e2");
+
+    await persistenceAdapter.recordStepFailed(runId, "e1", {}, new TypeError("boom"), 5);
+    await persistenceAdapter.recordStepFailed(runId, "e2", {}, "plain string", 5);
+
+    const steps = await getSteps(runId);
+    expect(steps.e1.status).toBe("failed");
+    expect(steps.e1.error).toMatchObject({ name: "TypeError", message: "boom" });
+    expect((steps.e1.error as { stack?: string }).stack).toContain("boom");
+    expect(steps.e2.error).toEqual({ message: "plain string" });
+  });
+});
+
+// --- orchestrate end-to-end ---
+
+describe("orchestrate (real adapters + registry)", () => {
+  test("runs a linear graph, wiring trigger and upstream outputs by slug", async () => {
+    const runId = await seedRun(
+      {
+        nodes: [
+          node("extract", "transform", { mapping: { question: "trigger.q" } }),
+          node("record", "metric_capture", { metrics: { len: "steps.extract.question" } }),
+        ],
+        edges: [edge("extract", "record")],
+      },
+      { q: "why?" },
+    );
+
+    const results = await orchestrate(runId);
+
+    expect(results).toEqual({
+      extract: { question: "why?" },
+      record: { metrics: { len: "why?" } },
+    });
+    const run = await getRun(runId);
+    expect(run.status).toBe("completed");
+    expect(run.startedAt).toBeInstanceOf(Date);
+    expect(run.completedAt).toBeInstanceOf(Date);
+
+    const steps = await getSteps(runId);
+    expect(steps.extract.status).toBe("completed");
+    expect(steps.record.status).toBe("completed");
+    expect(steps.record.input).toMatchObject({
+      steps: { extract: { question: "why?" } },
+      trigger: { q: "why?" },
+    });
+  });
+
+  test("takes the true branch and never records the inactive branch", async () => {
+    const runId = await seedRun(scoreGate(0.5), { score: 0.8, text: "hi" });
+
+    const results = await orchestrate(runId);
+
+    expect(results.gate).toEqual({ branch: "pass" });
+    expect(results.good).toEqual({ metrics: { passed: "pass" } });
+    expect(results.bad).toBeUndefined();
+    const steps = await getSteps(runId);
+    expect(Object.keys(steps).sort()).toEqual(["gate", "good", "prep"]);
+    expect((await getRun(runId)).status).toBe("completed");
+  });
+
+  test("takes the false branch", async () => {
+    const runId = await seedRun(scoreGate(0.9), { score: 0.8, text: "hi" });
+
+    const results = await orchestrate(runId);
+
+    expect(results.gate).toEqual({ branch: "fail" });
+    expect(results.bad).toEqual({ metrics: { failed: "fail" } });
+    expect(results.good).toBeUndefined();
+  });
+
+  // A condition step outputs only `{ branch }`, and step inputs contain only
+  // direct predecessors, so a branch node that needs upstream data must also
+  // get an edge from that upstream node. That extra edge is always active, so
+  // the node runs even when its branch was not taken.
+  test.failing(
+    "does not run a branch-only node that also reads from a non-branching upstream (known issue)",
+    async () => {
+      const graph = scoreGate(0.9); // score 0.8 → "fail"
+      graph.edges.push(edge("prep", "good"));
+      const runId = await seedRun(graph, { score: 0.8, text: "hi" });
+
+      const results = await orchestrate(runId);
+
+      expect(results.good).toBeUndefined();
+    },
+  );
+
+  test("a failing step marks the step and run failed and stops downstream levels", async () => {
+    const runId = await seedRun({
+      nodes: [
+        node("ok", "transform", { mapping: { v: "trigger.v" } }),
+        node("broken", "transform", { mapping: { v: "trigger.missing.deep" } }),
+        node("after", "metric_capture", { metrics: { v: "steps.ok.v" } }),
+      ],
+      edges: [edge("ok", "after"), edge("broken", "after")],
+    }, { v: 1 });
+
+    await expect(orchestrate(runId)).rejects.toThrow();
+
+    const run = await getRun(runId);
+    expect(run.status).toBe("failed");
+    expect(run.completedAt).toBeInstanceOf(Date);
+    const steps = await getSteps(runId);
+    expect(steps.ok.status).toBe("completed");
+    expect(steps.broken.status).toBe("failed");
+    expect((steps.broken.error as { message: string }).message).toMatch(/missing/);
+    expect(steps.after).toBeUndefined();
+  });
+
+  test("an unknown step type fails the run", async () => {
+    const runId = await seedRun({
+      nodes: [node("x", "does_not_exist", {})],
+      edges: [],
+    });
+
+    await expect(orchestrate(runId)).rejects.toThrow(/Unknown step type "does_not_exist"/);
+    expect((await getRun(runId)).status).toBe("failed");
+    expect((await getSteps(runId)).x.status).toBe("failed");
+  });
+});
+
+// --- human review through the hook adapter ---
+
+const reviewConfig = {
+  type: "human_review",
+  display: { Answer: "steps.draft.answer", Missing: "steps.draft.nope" },
+  rubric: [
+    { name: "accuracy", type: "rating", min: 1, max: 5 },
+    { name: "notes", type: "text" },
+  ],
+  requiredReviewers: 2,
+};
+
+const reviewGraph = () => ({
+  nodes: [
+    node("draft", "transform", { mapping: { answer: "trigger.answer" } }),
+    node("review", "human_review", reviewConfig),
+    node("score", "metric_capture", { metrics: { accuracy: "steps.review.scores.accuracy" } }),
+  ],
+  edges: [edge("draft", "review"), edge("review", "score")],
+});
+
+describe("human review (hookAdapter)", () => {
+  test("suspends with tasks and awaiting_review status, then resumes and completes the run", async () => {
+    const runId = await seedRun(reviewGraph(), { answer: "42" });
+
+    const done = orchestrate(runId);
+    await waitForHooks(2);
+
+    expect(createdHooks.map((h) => h.token)).toEqual([
+      `review:${runId}:review:0`,
+      `review:${runId}:review:1`,
+    ]);
+    expect((await getRun(runId)).status).toBe("awaiting_review");
+    let steps = await getSteps(runId);
+    expect(steps.review.status).toBe("awaiting_review");
+    expect(steps.score).toBeUndefined();
+
+    const taskRows = await testDb.select().from(tasks).where(eq(tasks.runId, runId));
+    expect(taskRows).toHaveLength(2);
+    expect(taskRows.map((t) => t.reviewerIndex).sort()).toEqual([0, 1]);
+    for (const t of taskRows) {
+      expect(t.status).toBe("pending");
+      expect(t.nodeId).toBe("review");
+      expect(t.displayData).toEqual({ Answer: "42", Missing: null });
+    }
+
+    createdHooks[0].resolve({ reviewerId: "u1", reviewerIndex: 0, scores: { accuracy: 4, notes: "ok" } });
+    createdHooks[1].resolve({ reviewerId: "u2", reviewerIndex: 1, scores: { accuracy: 5 } });
+
+    const results = await done;
+
+    expect(results.review).toEqual({
+      reviews: [
+        { reviewerId: "u1", reviewerIndex: 0, scores: { accuracy: 4, notes: "ok" } },
+        { reviewerId: "u2", reviewerIndex: 1, scores: { accuracy: 5 } },
+      ],
+      scores: { accuracy: 4.5 },
+    });
+    expect(results.score).toEqual({ metrics: { accuracy: 4.5 } });
+    steps = await getSteps(runId);
+    expect(steps.review.status).toBe("completed");
+    expect(steps.review.input).toMatchObject({ steps: { draft: { answer: "42" } } });
+    expect(steps.score.status).toBe("completed");
+    expect((await getRun(runId)).status).toBe("completed");
+  });
+
+  test("re-executing the task step (workflow replay) does not duplicate tasks", async () => {
+    const runId = await seedRun(reviewGraph(), { answer: "42" });
+    const reviewNode = {
+      id: "review",
+      type: "human_review",
+      slug: "review",
+      label: "review",
+      config: { ...reviewConfig, requiredReviewers: 1 },
+    };
+    const input = { steps: { draft: { answer: "42" } }, trigger: { answer: "42" } };
+    const payload = { reviewerId: "u1", reviewerIndex: 0, scores: { accuracy: 3 } };
+
+    const first = hookAdapter.executeSuspendable(runId, reviewNode, input);
+    await waitForHooks(1);
+    createdHooks[0].resolve(payload);
+    await first;
+
+    const second = hookAdapter.executeSuspendable(runId, reviewNode, input);
+    await waitForHooks(2);
+    createdHooks[1].resolve(payload);
+    await second;
+
+    const taskRows = await testDb
+      .select()
+      .from(tasks)
+      .where(and(eq(tasks.runId, runId), eq(tasks.nodeId, "review")));
+    expect(taskRows).toHaveLength(1);
+  });
+
+  test("rejects when the run does not exist", async () => {
+    const reviewNode = {
+      id: "review",
+      type: "human_review",
+      slug: "review",
+      label: "review",
+      config: reviewConfig,
+    };
+    await expect(
+      hookAdapter.executeSuspendable(crypto.randomUUID(), reviewNode, { steps: {}, trigger: {} }),
+    ).rejects.toThrow(/not found/);
+    expect(createdHooks).toHaveLength(0);
+  });
+
+  test("only human_review nodes suspend", () => {
+    const base = { id: "n", slug: "n", label: "n", config: {} };
+    expect(hookAdapter.shouldSuspend({ ...base, type: "human_review" })).toBe(true);
+    expect(hookAdapter.shouldSuspend({ ...base, type: "transform" })).toBe(false);
+    expect(hookAdapter.shouldSuspend({ ...base, type: "condition" })).toBe(false);
+  });
+});
