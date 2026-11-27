@@ -1,3 +1,10 @@
+# api-key-auth Specification
+
+## Purpose
+Let CI systems, SDKs and CLI tools call the pipevals API with Better Auth API keys, with per-key rate limiting and the organization inferred from the key.
+
+## Requirements
+
 ### Requirement: API key plugin configuration
 The system SHALL register the Better Auth `apiKey` plugin with user-scoped key references (`references: "user"`), the default `x-api-key` header, per-key rate limiting enabled (60 requests per 60-second window), and a default key expiration of 90 days.
 

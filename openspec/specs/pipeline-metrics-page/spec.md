@@ -1,4 +1,9 @@
-## ADDED Requirements
+# pipeline-metrics-page Specification
+
+## Purpose
+Show how a pipeline's captured metrics, scores and step durations trend across its runs.
+
+## Requirements
 
 ### Requirement: Metrics page route
 The system SHALL serve a page at `/pipelines/:id/metrics` that displays aggregate metric visualizations for the pipeline. The page MUST fetch data from `GET /api/pipelines/:id/runs/metrics`. The page MUST require authentication and redirect unauthenticated users.

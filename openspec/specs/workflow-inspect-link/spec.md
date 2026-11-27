@@ -1,3 +1,10 @@
+# workflow-inspect-link Specification
+
+## Purpose
+Link from a run's summary to the Vercel Workflow observability tools for that run, both locally and on Vercel.
+
+## Requirements
+
 ### Requirement: Workflow inspect icon-button in RunSummary
 The RunSummary bar SHALL display a WDK staircase icon-button that opens the workflow run's inspect page in a new tab. The icon-button SHALL be placed at the end of the summary bar, after the step count stats.
 

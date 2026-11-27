@@ -1,4 +1,9 @@
-## ADDED Requirements
+# review-task-ui Specification
+
+## Purpose
+Give reviewers a task queue where they read the data under review, score it and submit their review.
+
+## Requirements
 
 ### Requirement: Tasks page navigation
 

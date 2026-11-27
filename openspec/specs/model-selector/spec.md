@@ -1,4 +1,9 @@
-## ADDED Requirements
+# model-selector Specification
+
+## Purpose
+Let users pick an AI Gateway model for an AI SDK step from a searchable list grouped by provider, degrading gracefully when the list cannot be fetched.
+
+## Requirements
 
 ### Requirement: Model list API endpoint
 The system SHALL expose a `GET /api/models` endpoint that returns available AI Gateway models. The response SHALL be a JSON object with a `models` array. Each model entry SHALL include `id` (string, provider/model format), `name` (string), and `provider` (string extracted from the id prefix). The endpoint SHALL return an empty array if the gateway is unreachable.

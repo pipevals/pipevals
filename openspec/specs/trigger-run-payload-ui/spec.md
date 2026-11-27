@@ -1,4 +1,9 @@
-## ADDED Requirements
+# trigger-run-payload-ui Specification
+
+## Purpose
+Let users supply a JSON payload when triggering a run from the UI, while keeping a one-click trigger.
+
+## Requirements
 
 ### Requirement: Trigger with payload dialog
 

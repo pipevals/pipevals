@@ -1,3 +1,10 @@
+# eval-run-ui Specification
+
+## Purpose
+Let users start an eval run against a dataset, list a pipeline's eval runs, and inspect one eval run in detail.
+
+## Requirements
+
 ### Requirement: Run against dataset action
 The pipeline detail page MUST include a "Run Dataset" button (alongside the existing single-run trigger). Clicking it MUST open a dialog that shows a list of compatible datasets (those whose schema keys match the pipeline's triggerSchema keys). The user MUST select a dataset and confirm to trigger an eval run via `POST /api/pipelines/:id/eval-runs`.
 

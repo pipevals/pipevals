@@ -1,4 +1,9 @@
-## ADDED Requirements
+# pipeline-graph-model Specification
+
+## Purpose
+Define how pipelines, their nodes and edges, their runs and each run's step results are stored, and what makes a pipeline graph valid.
+
+## Requirements
 
 ### Requirement: Pipeline entity
 The system SHALL store pipelines with an id, name, optional description, organization_id, created_by user reference, and timestamps (created_at, updated_at). Pipeline names MUST be unique within an organization.

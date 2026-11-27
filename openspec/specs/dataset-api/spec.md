@@ -1,3 +1,10 @@
+# dataset-api Specification
+
+## Purpose
+Store reusable sets of test inputs (datasets and their items) and expose REST endpoints to create, read, update and delete them.
+
+## Requirements
+
 ### Requirement: Dataset schema tables
 The system SHALL define a `dataset` table with columns: `id` (text PK, auto-generated UUID), `name` (text, not null), `description` (text, nullable), `schema` (JSONB, not null — a record of key names to empty-string defaults representing the shape of each item), `organizationId` (text FK to organization, cascade delete, not null), `createdBy` (text FK to user, cascade delete, not null), `createdAt` (timestamp, default now), `updatedAt` (timestamp, auto-updated). The table MUST have an index on `organizationId`.
 

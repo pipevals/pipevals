@@ -1,4 +1,9 @@
-## ADDED Requirements
+# step-slug Specification
+
+## Purpose
+Give each pipeline node a unique slug that dot-path references use, separating a node's machine identifier from its display label.
+
+## Requirements
 
 ### Requirement: Step slug derivation
 The system SHALL provide a `stepSlugify(name: string): string` function that converts a display label into a step identifier. The function MUST lowercase the input, replace all non-alphanumeric character sequences with a single `_`, and strip leading/trailing `_` characters. The function MUST return an empty string when the input is empty or contains only non-alphanumeric characters.

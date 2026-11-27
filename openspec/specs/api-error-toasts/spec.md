@@ -1,3 +1,8 @@
+# api-error-toasts Specification
+
+## Purpose
+Surface API failures to users as toast notifications instead of swallowing them, through a shared error helper and a toast provider in the root layout.
+
 ## Requirements
 
 ### Requirement: Toast provider in root layout

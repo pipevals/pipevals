@@ -1,4 +1,9 @@
-## ADDED Requirements
+# pipeline-api Specification
+
+## Purpose
+Expose REST endpoints to create, read, update and delete pipelines, and to trigger, cancel and inspect their runs.
+
+## Requirements
 
 ### Requirement: Create pipeline
 The system SHALL expose `POST /api/pipelines` to create a new pipeline. The request body MUST include `name` and optional `description`. The request body MAY include an optional `templateId` (string). The server MUST generate a slug from the name using the `slugify` utility and enforce slug uniqueness per organization via a DB constraint. When `templateId` is provided, the system SHALL:

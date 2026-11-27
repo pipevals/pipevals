@@ -1,4 +1,9 @@
-## ADDED Requirements
+# app-shell Specification
+
+## Purpose
+Define the shared application chrome: the app header, theme switching, and the shadcn/ui component library the interface is built on.
+
+## Requirements
 
 ### Requirement: App header
 The system SHALL render a persistent `AppHeader` component at the top of all authenticated pages. The header MUST display the app logo and name ("Pipevals"), navigation links to the Dashboard and Pipelines pages, and a user profile dropdown. The `AppHeader` component MUST be a client component.

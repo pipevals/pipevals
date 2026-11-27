@@ -1,3 +1,10 @@
+# save-as-template Specification
+
+## Purpose
+Let users save an existing pipeline as an organization template from the editor.
+
+## Requirements
+
 ### Requirement: Save as template button in editor toolbar
 The pipeline editor toolbar SHALL include a "Save as Template" button. The button SHALL be disabled when the editor has unsaved changes (`dirty === true`). When disabled, a tooltip SHALL display "Deploy your changes before saving as a template".
 

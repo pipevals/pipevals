@@ -1,4 +1,9 @@
-## ADDED Requirements
+# trigger-schema-json-editor Specification
+
+## Purpose
+Let users define a trigger's input schema by editing JSON directly or by importing it from a sample payload.
+
+## Requirements
 
 ### Requirement: JSON object schema editor
 The system SHALL replace the flat `TriggerSchemaField[]` field-list editor with a `@visual-json/react` `JsonEditor` component. The editor MUST be controlled (`value` / `onChange`) and MUST update the pipeline builder store's `triggerSchema` state on every change. The root value MUST always be a JSON object (`Record<string, unknown>`); scalar root values are not permitted.

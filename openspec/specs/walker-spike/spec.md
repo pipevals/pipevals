@@ -1,4 +1,9 @@
-## ADDED Requirements
+# walker-spike Specification
+
+## Purpose
+Record the spike that checked Workflow directives, closure capture and hook suspension work from inside a separate package, and its go/no-go decision.
+
+## Requirements
 
 ### Requirement: Spike verifies SWC compilation of package directives
 

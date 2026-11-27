@@ -1,4 +1,9 @@
-## ADDED Requirements
+# seed-pipelines Specification
+
+## Purpose
+Ship seed pipelines for the most common evaluation patterns (AI-as-a-Judge and Model A/B Comparison) and a script that loads them.
+
+## Requirements
 
 ### Requirement: AI-as-a-Judge seed pipeline definition
 The system SHALL include a seed pipeline named "AI-as-a-Judge Scoring" with slug `ai-as-a-judge-scoring` containing exactly four nodes wired in sequence:

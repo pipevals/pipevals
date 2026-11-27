@@ -1,3 +1,10 @@
+# template-picker-ui Specification
+
+## Purpose
+Let users start a new pipeline from a built-in or organization template.
+
+## Requirements
+
 ### Requirement: Template picker in new pipeline flow
 The "New Pipeline" creation UI SHALL display a list of available templates (built-in and org-scoped) before the name input. Each template card SHALL show the template name and description. The user SHALL be able to select a template or choose "Start from scratch". The selected template's ID SHALL be submitted alongside the pipeline name when creating.
 

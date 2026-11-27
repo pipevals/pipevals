@@ -1,4 +1,9 @@
-## ADDED Requirements
+# default-org-auto-invite Specification
+
+## Purpose
+Add newly registered users on allowed hosts to the default organization with a minimal guest role, without ever blocking registration.
+
+## Requirements
 
 ### Requirement: Auto-add new users to default organization on allowed hosts with guest role
 When the `BETTER_AUTH_URL` hostname is in the hardcoded allowed hosts list, the system SHALL automatically add every newly registered user as a `guest` of the organization with `slug: "demo"` immediately after user creation.

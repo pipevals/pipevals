@@ -1,4 +1,9 @@
-## ADDED Requirements
+# pipeline-slug Specification
+
+## Purpose
+Give each pipeline a stable, URL-safe slug that is unique within its organization, so its display name can change freely.
+
+## Requirements
 
 ### Requirement: Slug generation from name
 The system SHALL provide a `slugify` utility that converts a pipeline name into a URL-safe slug: lowercase, alphanumeric characters and hyphens only, runs of non-alphanumeric characters collapsed to a single hyphen, leading and trailing hyphens stripped. If the result is empty (e.g., input is all special characters), the utility MUST return a fallback derived from a short UUID segment.

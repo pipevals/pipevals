@@ -1,4 +1,9 @@
-## ADDED Requirements
+# step-port-declarations Specification
+
+## Purpose
+Let each step type declare its input and output ports next to its handler, so the builder can auto-wire connections without per-type special cases.
+
+## Requirements
 
 ### Requirement: Input port declaration
 

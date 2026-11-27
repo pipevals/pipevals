@@ -1,3 +1,10 @@
+# dataset-ui Specification
+
+## Purpose
+Let users browse, create and populate datasets from the app.
+
+## Requirements
+
 ### Requirement: Datasets nav entry
 The app header MUST include a "Datasets" link as a top-level nav item alongside the existing navigation. The link MUST navigate to `/datasets`. The link MUST show an active state when the current path starts with `/datasets`.
 

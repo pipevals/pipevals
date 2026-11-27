@@ -1,4 +1,9 @@
-## ADDED Requirements
+# graph-walker Specification
+
+## Purpose
+Execute a pipeline run durably by walking its graph snapshot in topological order on Vercel Workflow, resolving each step's inputs, following conditional branches and recording every step's result.
+
+## Requirements
 
 ### Requirement: Graph loading from snapshot
 The system SHALL load the pipeline graph from the run's `graph_snapshot` column (not from the live `pipeline_nodes`/`pipeline_edges` tables). The loaded graph MUST include each node's type, config, and all edges with their source/target handles. This ensures the walker always executes the graph as it existed when the run was triggered, regardless of subsequent edits to the pipeline.

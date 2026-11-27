@@ -1,4 +1,9 @@
-## ADDED Requirements
+# review-tasks Specification
+
+## Purpose
+Store the review tasks created by human_review steps and expose endpoints to list, read and submit them.
+
+## Requirements
 
 ### Requirement: Tasks database table
 

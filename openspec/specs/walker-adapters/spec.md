@@ -1,4 +1,9 @@
-## ADDED Requirements
+# walker-adapters Specification
+
+## Purpose
+Define the adapter interfaces (persistence, step registry, hooks) and the graph snapshot type through which a host application plugs into the walker package.
+
+## Requirements
 
 ### Requirement: PersistenceAdapter interface
 

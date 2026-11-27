@@ -1,3 +1,10 @@
+# api-key-management-ui Specification
+
+## Purpose
+Give users a settings page where they can list, create and revoke their API keys.
+
+## Requirements
+
 ### Requirement: Settings layout with sidebar navigation
 The system SHALL provide a settings layout at `/settings` with a sidebar listing available settings pages. The sidebar MUST include a link to "API Keys". Navigating to `/settings` MUST redirect to `/settings/api-keys`.
 

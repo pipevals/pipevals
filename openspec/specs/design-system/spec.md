@@ -1,4 +1,9 @@
-## ADDED Requirements
+# design-system Specification
+
+## Purpose
+Define the shared visual tokens of the interface: semantic status colors and the Geist typography stack.
+
+## Requirements
 
 ### Requirement: Semantic status color tokens
 The system SHALL define three semantic color tokens for pipeline run status visualization. These tokens MUST be defined in `globals.css` under the `@theme inline` block and have both light and dark mode values:

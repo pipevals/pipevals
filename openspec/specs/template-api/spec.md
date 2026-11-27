@@ -1,3 +1,10 @@
+# template-api Specification
+
+## Purpose
+Expose endpoints to list pipeline templates and to create and delete organization-scoped ones.
+
+## Requirements
+
 ### Requirement: List templates
 The system SHALL expose `GET /api/templates` to list all templates visible to the authenticated user. The response SHALL include both built-in templates (`organizationId = NULL`) and templates scoped to the user's active organization. The response SHALL return an array of template objects containing `id`, `name`, `slug`, `description`, `organizationId` (null for built-in), `createdAt`, and `updatedAt`. The response SHALL NOT include `graphSnapshot` in the list to keep payloads small.
 

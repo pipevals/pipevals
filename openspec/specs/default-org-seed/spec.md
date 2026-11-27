@@ -1,4 +1,9 @@
-## ADDED Requirements
+# default-org-seed Specification
+
+## Purpose
+Provide an idempotent seed script that creates the default demo organization through the Better Auth SDK.
+
+## Requirements
 
 ### Requirement: Seed script creates default demo organization via Better Auth SDK
 The seed script (`db:seed`) SHALL create an organization with `name: "Demo"` and `slug: "demo"` using `auth.api.createOrganization` when the `BETTER_AUTH_URL` hostname is in the allowed hosts list.

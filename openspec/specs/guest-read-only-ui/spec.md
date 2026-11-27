@@ -1,3 +1,10 @@
+# guest-read-only-ui Specification
+
+## Purpose
+Make the interface read-only for guest members by disabling every control that would change data or start work.
+
+## Requirements
+
 ### Requirement: Mutation buttons disabled for guests
 All pages SHALL render mutation controls (create, edit, delete, submit buttons) as `disabled` when the active member's role is `"guest"`.
 

@@ -1,3 +1,10 @@
+# template-storage Specification
+
+## Purpose
+Define how built-in and organization-scoped pipeline templates and their graph snapshots are stored.
+
+## Requirements
+
 ### Requirement: Pipeline template table schema
 The system SHALL provide a `pipeline_template` table with the following columns:
 - `id` (text, PK, auto-generated UUID)

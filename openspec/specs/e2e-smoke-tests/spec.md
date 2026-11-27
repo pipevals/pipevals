@@ -1,4 +1,9 @@
-## ADDED Requirements
+# e2e-smoke-tests Specification
+
+## Purpose
+Provide browser-driven smoke tests that exercise the pipeline list, canvas rendering and run triggering against seeded pipelines.
+
+## Requirements
 
 ### Requirement: E2E test infrastructure
 The system SHALL include E2E smoke tests in a `tests/e2e/` directory that use browser automation to verify the product works end-to-end. Tests SHALL assume the dev server is running and seed pipelines have been inserted.

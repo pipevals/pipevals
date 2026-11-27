@@ -1,3 +1,8 @@
+# error-loading-ux Specification
+
+## Purpose
+Give every route consistent error, not-found and loading states, and set application and per-pipeline page metadata.
+
 ## Requirements
 
 ### Requirement: Root error boundary

@@ -1,3 +1,10 @@
+# org-role-gating Specification
+
+## Purpose
+Enforce organization roles on the server so guests can read but not change pipelines, datasets and related resources.
+
+## Requirements
+
 ### Requirement: Auth helpers return member role
 `requireAuth()` SHALL query the `member` table using the session's `userId` and `activeOrganizationId` and include the member's `role` in its return value.
 

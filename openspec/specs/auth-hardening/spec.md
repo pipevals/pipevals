@@ -1,3 +1,8 @@
+# auth-hardening Specification
+
+## Purpose
+Harden the Better Auth setup with rate limiting, secret length validation, organization plugin limits and tree-shaken plugin imports.
+
 ## Requirements
 
 ### Requirement: Auth rate limiting

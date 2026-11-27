@@ -1,4 +1,9 @@
-## ADDED Requirements
+# trigger-node Specification
+
+## Purpose
+Represent a pipeline's trigger as a node on the canvas whose fields can be wired into step inputs.
+
+## Requirements
 
 ### Requirement: Trigger node on canvas
 The pipeline builder canvas SHALL display a special locked "Trigger" node that represents the runtime trigger payload. This node MUST be auto-created when a pipeline is first loaded and no trigger node exists in the stored nodes. It MUST NOT be deletable by the user. It MUST be visually distinct from step nodes (different color/icon). Its position MUST be persisted with the pipeline's node list so users can move it freely.

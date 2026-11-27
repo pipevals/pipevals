@@ -1,4 +1,9 @@
-## ADDED Requirements
+# walker-package Specification
+
+## Purpose
+Package the durable DAG walker as `@pipevals/workflow-walker`, with a `createWalker` factory, its entry points, peer dependencies and build output.
+
+## Requirements
 
 ### Requirement: Package exports and entry points
 

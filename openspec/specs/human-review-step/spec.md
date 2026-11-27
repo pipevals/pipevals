@@ -1,4 +1,9 @@
-## ADDED Requirements
+# human-review-step Specification
+
+## Purpose
+Define the human_review step type, which suspends a run until human reviewers have scored its output.
+
+## Requirements
 
 ### Requirement: Human review step config schema
 

@@ -1,4 +1,9 @@
-## ADDED Requirements
+# pipeline-builder-ui Specification
+
+## Purpose
+Provide the visual canvas where users compose a pipeline from nodes and edges, configure each step, and save the graph.
+
+## Requirements
 
 ### Requirement: Pipeline canvas
 The system SHALL render an xyflow canvas where users can view and interact with pipeline nodes and edges. The canvas MUST support pan, zoom, and minimap navigation. The canvas MUST load its state from the database and persist changes on save. The canvas component MUST be dynamically imported with SSR disabled to avoid including ReactFlow in the initial page bundle.

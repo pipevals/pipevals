@@ -1,4 +1,9 @@
-## ADDED Requirements
+# pipeline-run-viewer Specification
+
+## Purpose
+Show a single run on the pipeline canvas with live per-node status, inspectable step results and a run summary.
+
+## Requirements
 
 ### Requirement: Run viewer canvas
 The system SHALL render the pipeline graph on an xyflow canvas in read-only mode when viewing a run. The graph MUST be loaded from the run's graph_snapshot (not from the live pipeline definition) so it shows the exact graph that was executed. Nodes MUST be positioned according to the snapshot's stored positions. The canvas MUST NOT allow editing (no dragging nodes, no creating/deleting edges). The canvas component MUST be dynamically imported with SSR disabled to avoid including ReactFlow in the initial page bundle.

@@ -1,3 +1,10 @@
+# eval-run-api Specification
+
+## Purpose
+Run a pipeline against every item of a dataset as one eval run, and expose its status, per-item runs and aggregated metrics.
+
+## Requirements
+
 ### Requirement: Eval run schema table
 The system SHALL define an `eval_run` table with columns: `id` (text PK, auto-generated UUID), `pipelineId` (text FK to pipeline, cascade delete, not null), `datasetId` (text FK to dataset, cascade delete, not null), `status` (text enum: pending/running/completed/failed, default "pending", not null), `totalItems` (integer, not null — count of dataset items at trigger time), `completedItems` (integer, default 0, not null), `failedItems` (integer, default 0, not null), `createdAt` (timestamp, default now), `startedAt` (timestamp, nullable), `completedAt` (timestamp, nullable). The table MUST have indexes on `pipelineId` and `datasetId`.
 

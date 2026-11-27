@@ -1,4 +1,9 @@
-## ADDED Requirements
+# pipeline-metrics-api Specification
+
+## Purpose
+Aggregate the metrics captured across a pipeline's runs into one response for charting.
+
+## Requirements
 
 ### Requirement: Metrics aggregation endpoint
 The system SHALL expose a `GET /api/pipelines/:id/runs/metrics` endpoint that returns metric values and step durations for all completed runs of a pipeline. The endpoint MUST require authentication and verify the user has access to the pipeline's organization. The endpoint MUST accept an optional `evalRunId` query parameter. When `evalRunId` is provided, the response MUST only include runs belonging to that eval run. When `evalRunId` is not provided, the response MUST include all completed runs (both ad-hoc and eval-run runs) to preserve backward compatibility. The response MUST be a JSON object with a `runs` array.

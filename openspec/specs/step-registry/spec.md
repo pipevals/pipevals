@@ -1,4 +1,9 @@
-## ADDED Requirements
+# step-registry Specification
+
+## Purpose
+Define the step handler contract and the built-in step types (API request, AI SDK, sandbox, condition, transform, metric capture, human review) that the walker executes.
+
+## Requirements
 
 ### Requirement: Step handler interface
 
