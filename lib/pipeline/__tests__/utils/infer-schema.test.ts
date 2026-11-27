@@ -3,9 +3,11 @@ import { inferSchema } from "@/lib/pipeline/utils/infer-schema";
 
 describe("inferSchema", () => {
   test("flat object with mixed primitives", () => {
-    expect(
-      inferSchema({ a: "hello", b: 42, c: true }),
-    ).toEqual({ a: "", b: 0, c: false });
+    expect(inferSchema({ a: "hello", b: 42, c: true })).toEqual({
+      a: "",
+      b: 0,
+      c: false,
+    });
   });
 
   test("nested object", () => {

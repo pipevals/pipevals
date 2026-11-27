@@ -1,20 +1,22 @@
 import { describe, expect, test, beforeAll } from "bun:test";
-import { setupMocks, setActiveHeaders, createAuthenticatedUser, type TestContext } from "./setup";
+import {
+  setupMocks,
+  setActiveHeaders,
+  createAuthenticatedUser,
+  type TestContext,
+} from "./setup";
 
 const { db: testDb } = await setupMocks();
 
 const { POST: createPipeline } = await import("@/app/api/pipelines/route");
 const { PUT: updatePipeline } = await import("@/app/api/pipelines/[id]/route");
 const { POST: createDataset } = await import("@/app/api/datasets/route");
-const { POST: triggerEvalRun, GET: listEvalRuns } = await import(
-  "@/app/api/pipelines/[id]/eval-runs/route"
-);
-const { GET: getEvalRun } = await import(
-  "@/app/api/pipelines/[id]/eval-runs/[evalRunId]/route"
-);
-const { GET: getEvalRunMetrics } = await import(
-  "@/app/api/pipelines/[id]/eval-runs/[evalRunId]/metrics/route"
-);
+const { POST: triggerEvalRun, GET: listEvalRuns } =
+  await import("@/app/api/pipelines/[id]/eval-runs/route");
+const { GET: getEvalRun } =
+  await import("@/app/api/pipelines/[id]/eval-runs/[evalRunId]/route");
+const { GET: getEvalRunMetrics } =
+  await import("@/app/api/pipelines/[id]/eval-runs/[evalRunId]/metrics/route");
 
 let ctx: TestContext;
 let pipelineId: string;
@@ -51,7 +53,9 @@ describe("eval run API (PGlite integration)", () => {
 
     // Create a pipeline with a graph and triggerSchema
     const pRes = await createPipeline(
-      postJson("/api/pipelines", { name: `Eval Pipeline ${crypto.randomUUID().slice(0, 8)}` }),
+      postJson("/api/pipelines", {
+        name: `Eval Pipeline ${crypto.randomUUID().slice(0, 8)}`,
+      }),
     );
     const pData = await pRes.json();
     pipelineId = pData.id;
@@ -61,8 +65,18 @@ describe("eval run API (PGlite integration)", () => {
     await updatePipeline(
       putJson({
         nodes: [
-          { id: n1, type: "api_request", position: { x: 0, y: 0 }, data: { label: "Fetch" } },
-          { id: n2, type: "transform", position: { x: 200, y: 0 }, data: { label: "Map" } },
+          {
+            id: n1,
+            type: "api_request",
+            position: { x: 0, y: 0 },
+            data: { label: "Fetch" },
+          },
+          {
+            id: n2,
+            type: "transform",
+            position: { x: 200, y: 0 },
+            data: { label: "Map" },
+          },
         ],
         edges: [{ id: crypto.randomUUID(), source: n1, target: n2 }],
         triggerSchema: { prompt: "", expected: "" },
@@ -106,7 +120,9 @@ describe("eval run API (PGlite integration)", () => {
       expect(detail.totalItems).toBe(3);
       expect(detail.runs).toHaveLength(3);
       // Each run should have the correct trigger payload
-      const payloads = detail.runs.map((r: any) => r.triggerPayload?.prompt).sort();
+      const payloads = detail.runs
+        .map((r: any) => r.triggerPayload?.prompt)
+        .sort();
       expect(payloads).toEqual(["bye", "hello", "thanks"]);
     });
 
@@ -122,7 +138,9 @@ describe("eval run API (PGlite integration)", () => {
       const { id: badDatasetId } = await dRes.json();
 
       const res = await triggerEvalRun(
-        postJson(`/api/pipelines/${pipelineId}/eval-runs`, { datasetId: badDatasetId }),
+        postJson(`/api/pipelines/${pipelineId}/eval-runs`, {
+          datasetId: badDatasetId,
+        }),
         makePipelineParams(pipelineId),
       );
       expect(res.status).toBe(400);
@@ -140,7 +158,9 @@ describe("eval run API (PGlite integration)", () => {
       const { id: emptyDatasetId } = await dRes.json();
 
       const res = await triggerEvalRun(
-        postJson(`/api/pipelines/${pipelineId}/eval-runs`, { datasetId: emptyDatasetId }),
+        postJson(`/api/pipelines/${pipelineId}/eval-runs`, {
+          datasetId: emptyDatasetId,
+        }),
         makePipelineParams(pipelineId),
       );
       expect(res.status).toBe(400);
@@ -150,7 +170,9 @@ describe("eval run API (PGlite integration)", () => {
 
     test("404 on nonexistent dataset", async () => {
       const res = await triggerEvalRun(
-        postJson(`/api/pipelines/${pipelineId}/eval-runs`, { datasetId: "nonexistent" }),
+        postJson(`/api/pipelines/${pipelineId}/eval-runs`, {
+          datasetId: "nonexistent",
+        }),
         makePipelineParams(pipelineId),
       );
       expect(res.status).toBe(404);

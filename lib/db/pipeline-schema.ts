@@ -49,10 +49,7 @@ export const pipelines = pgTable(
       .notNull(),
   },
   (table) => [
-    uniqueIndex("pipeline_slug_org_uidx").on(
-      table.slug,
-      table.organizationId,
-    ),
+    uniqueIndex("pipeline_slug_org_uidx").on(table.slug, table.organizationId),
     index("pipeline_org_idx").on(table.organizationId),
   ],
 );
@@ -122,10 +119,9 @@ export const pipelineTemplates = pgTable(
     graphSnapshot: jsonb("graph_snapshot")
       .$type<{ nodes: unknown[]; edges: unknown[] }>()
       .notNull(),
-    organizationId: text("organization_id").references(
-      () => organization.id,
-      { onDelete: "cascade" },
-    ),
+    organizationId: text("organization_id").references(() => organization.id, {
+      onDelete: "cascade",
+    }),
     createdBy: text("created_by").references(() => user.id, {
       onDelete: "cascade",
     }),
@@ -267,9 +263,7 @@ export const datasets = pgTable(
       .$defaultFn(() => crypto.randomUUID()),
     name: text("name").notNull(),
     description: text("description"),
-    schema: jsonb("schema")
-      .$type<Record<string, string>>()
-      .notNull(),
+    schema: jsonb("schema").$type<Record<string, string>>().notNull(),
     organizationId: text("organization_id")
       .notNull()
       .references(() => organization.id, { onDelete: "cascade" }),

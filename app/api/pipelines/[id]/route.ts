@@ -196,9 +196,7 @@ export async function PUT(request: Request, { params }: RouteParams) {
           ),
         );
     } else {
-      await tx
-        .delete(pipelineEdges)
-        .where(eq(pipelineEdges.pipelineId, id));
+      await tx.delete(pipelineEdges).where(eq(pipelineEdges.pipelineId, id));
     }
 
     if (incomingNodeIds.length > 0) {
@@ -211,9 +209,7 @@ export async function PUT(request: Request, { params }: RouteParams) {
           ),
         );
     } else {
-      await tx
-        .delete(pipelineNodes)
-        .where(eq(pipelineNodes.pipelineId, id));
+      await tx.delete(pipelineNodes).where(eq(pipelineNodes.pipelineId, id));
     }
 
     if (nodes.length > 0) {

@@ -6,7 +6,11 @@
  */
 import { describe, expect, test, beforeAll, beforeEach, mock } from "bun:test";
 import { and, eq } from "drizzle-orm";
-import { setupMocks, createAuthenticatedUser, type TestContext } from "../api/setup";
+import {
+  setupMocks,
+  createAuthenticatedUser,
+  type TestContext,
+} from "../api/setup";
 import type { ReviewHookPayload } from "@/lib/pipeline/walker/review-hook";
 
 const { db: testDb } = await setupMocks();
@@ -30,11 +34,11 @@ mock.module("@/lib/pipeline/walker/review-hook", () => ({
 }));
 
 const { orchestrate } = await import("@/lib/pipeline/walker/pipeline-walker");
-const { persistenceAdapter } = await import("@/lib/pipeline/persistence-adapter");
+const { persistenceAdapter } =
+  await import("@/lib/pipeline/persistence-adapter");
 const { hookAdapter } = await import("@/lib/pipeline/hook-adapter");
-const { pipelines, pipelineRuns, stepResults, tasks } = await import(
-  "@/lib/db/pipeline-schema"
-);
+const { pipelines, pipelineRuns, stepResults, tasks } =
+  await import("@/lib/db/pipeline-schema");
 
 let ctx: TestContext;
 
@@ -66,11 +70,19 @@ type SnapEdge = {
   label: null;
 };
 
-function node(id: string, type: string, config: Record<string, unknown>): SnapNode {
+function node(
+  id: string,
+  type: string,
+  config: Record<string, unknown>,
+): SnapNode {
   return { id, type, label: id, slug: id, config, positionX: 0, positionY: 0 };
 }
 
-function edge(source: string, target: string, sourceHandle: string | null = null): SnapEdge {
+function edge(
+  source: string,
+  target: string,
+  sourceHandle: string | null = null,
+): SnapEdge {
   return {
     id: `${source}->${target}${sourceHandle ? `:${sourceHandle}` : ""}`,
     sourceNodeId: source,
@@ -105,12 +117,18 @@ async function seedRun(
 }
 
 async function getRun(runId: string) {
-  const [run] = await testDb.select().from(pipelineRuns).where(eq(pipelineRuns.id, runId));
+  const [run] = await testDb
+    .select()
+    .from(pipelineRuns)
+    .where(eq(pipelineRuns.id, runId));
   return run;
 }
 
 async function getSteps(runId: string) {
-  const rows = await testDb.select().from(stepResults).where(eq(stepResults.runId, runId));
+  const rows = await testDb
+    .select()
+    .from(stepResults)
+    .where(eq(stepResults.runId, runId));
   return Object.fromEntries(rows.map((r) => [r.nodeId, r]));
 }
 
@@ -124,22 +142,33 @@ async function waitForHooks(n: number) {
 
 const scoreGate = (threshold: number) => ({
   nodes: [
-    node("prep", "transform", { mapping: { score: "trigger.score", text: "trigger.text" } }),
+    node("prep", "transform", {
+      mapping: { score: "trigger.score", text: "trigger.text" },
+    }),
     node("gate", "condition", {
       expression: `steps.prep.score > ${threshold}`,
       handles: ["pass", "fail"],
     }),
-    node("good", "metric_capture", { metrics: { passed: "steps.gate.branch" } }),
+    node("good", "metric_capture", {
+      metrics: { passed: "steps.gate.branch" },
+    }),
     node("bad", "metric_capture", { metrics: { failed: "steps.gate.branch" } }),
   ],
-  edges: [edge("prep", "gate"), edge("gate", "good", "pass"), edge("gate", "bad", "fail")],
+  edges: [
+    edge("prep", "gate"),
+    edge("gate", "good", "pass"),
+    edge("gate", "bad", "fail"),
+  ],
 });
 
 // --- persistence adapter ---
 
 describe("persistenceAdapter", () => {
   test("loadRunData returns the snapshot and defaults a null trigger payload to {}", async () => {
-    const graph = { nodes: [node("a", "transform", { mapping: {} })], edges: [] };
+    const graph = {
+      nodes: [node("a", "transform", { mapping: {} })],
+      edges: [],
+    };
     const runId = await seedRun(graph, null);
 
     const data = await persistenceAdapter.loadRunData(runId);
@@ -149,9 +178,9 @@ describe("persistenceAdapter", () => {
   });
 
   test("loadRunData rejects for an unknown run", async () => {
-    await expect(persistenceAdapter.loadRunData(crypto.randomUUID())).rejects.toThrow(
-      /not found/,
-    );
+    await expect(
+      persistenceAdapter.loadRunData(crypto.randomUUID()),
+    ).rejects.toThrow(/not found/);
   });
 
   test("updateRunStatus sets startedAt on running and completedAt on terminal states", async () => {
@@ -199,12 +228,27 @@ describe("persistenceAdapter", () => {
     await persistenceAdapter.recordStepRunning(runId, "e1");
     await persistenceAdapter.recordStepRunning(runId, "e2");
 
-    await persistenceAdapter.recordStepFailed(runId, "e1", {}, new TypeError("boom"), 5);
-    await persistenceAdapter.recordStepFailed(runId, "e2", {}, "plain string", 5);
+    await persistenceAdapter.recordStepFailed(
+      runId,
+      "e1",
+      {},
+      new TypeError("boom"),
+      5,
+    );
+    await persistenceAdapter.recordStepFailed(
+      runId,
+      "e2",
+      {},
+      "plain string",
+      5,
+    );
 
     const steps = await getSteps(runId);
     expect(steps.e1.status).toBe("failed");
-    expect(steps.e1.error).toMatchObject({ name: "TypeError", message: "boom" });
+    expect(steps.e1.error).toMatchObject({
+      name: "TypeError",
+      message: "boom",
+    });
     expect((steps.e1.error as { stack?: string }).stack).toContain("boom");
     expect(steps.e2.error).toEqual({ message: "plain string" });
   });
@@ -218,7 +262,9 @@ describe("orchestrate (real adapters + registry)", () => {
       {
         nodes: [
           node("extract", "transform", { mapping: { question: "trigger.q" } }),
-          node("record", "metric_capture", { metrics: { len: "steps.extract.question" } }),
+          node("record", "metric_capture", {
+            metrics: { len: "steps.extract.question" },
+          }),
         ],
         edges: [edge("extract", "record")],
       },
@@ -286,14 +332,19 @@ describe("orchestrate (real adapters + registry)", () => {
   );
 
   test("a failing step marks the step and run failed and stops downstream levels", async () => {
-    const runId = await seedRun({
-      nodes: [
-        node("ok", "transform", { mapping: { v: "trigger.v" } }),
-        node("broken", "transform", { mapping: { v: "trigger.missing.deep" } }),
-        node("after", "metric_capture", { metrics: { v: "steps.ok.v" } }),
-      ],
-      edges: [edge("ok", "after"), edge("broken", "after")],
-    }, { v: 1 });
+    const runId = await seedRun(
+      {
+        nodes: [
+          node("ok", "transform", { mapping: { v: "trigger.v" } }),
+          node("broken", "transform", {
+            mapping: { v: "trigger.missing.deep" },
+          }),
+          node("after", "metric_capture", { metrics: { v: "steps.ok.v" } }),
+        ],
+        edges: [edge("ok", "after"), edge("broken", "after")],
+      },
+      { v: 1 },
+    );
 
     await expect(orchestrate(runId)).rejects.toThrow();
 
@@ -303,7 +354,9 @@ describe("orchestrate (real adapters + registry)", () => {
     const steps = await getSteps(runId);
     expect(steps.ok.status).toBe("completed");
     expect(steps.broken.status).toBe("failed");
-    expect((steps.broken.error as { message: string }).message).toMatch(/missing/);
+    expect((steps.broken.error as { message: string }).message).toMatch(
+      /missing/,
+    );
     expect(steps.after).toBeUndefined();
   });
 
@@ -313,7 +366,9 @@ describe("orchestrate (real adapters + registry)", () => {
       edges: [],
     });
 
-    await expect(orchestrate(runId)).rejects.toThrow(/Unknown step type "does_not_exist"/);
+    await expect(orchestrate(runId)).rejects.toThrow(
+      /Unknown step type "does_not_exist"/,
+    );
     expect((await getRun(runId)).status).toBe("failed");
     expect((await getSteps(runId)).x.status).toBe("failed");
   });
@@ -335,7 +390,9 @@ const reviewGraph = () => ({
   nodes: [
     node("draft", "transform", { mapping: { answer: "trigger.answer" } }),
     node("review", "human_review", reviewConfig),
-    node("score", "metric_capture", { metrics: { accuracy: "steps.review.scores.accuracy" } }),
+    node("score", "metric_capture", {
+      metrics: { accuracy: "steps.review.scores.accuracy" },
+    }),
   ],
   edges: [edge("draft", "review"), edge("review", "score")],
 });
@@ -356,7 +413,10 @@ describe("human review (hookAdapter)", () => {
     expect(steps.review.status).toBe("awaiting_review");
     expect(steps.score).toBeUndefined();
 
-    const taskRows = await testDb.select().from(tasks).where(eq(tasks.runId, runId));
+    const taskRows = await testDb
+      .select()
+      .from(tasks)
+      .where(eq(tasks.runId, runId));
     expect(taskRows).toHaveLength(2);
     expect(taskRows.map((t) => t.reviewerIndex).sort()).toEqual([0, 1]);
     for (const t of taskRows) {
@@ -365,14 +425,26 @@ describe("human review (hookAdapter)", () => {
       expect(t.displayData).toEqual({ Answer: "42", Missing: null });
     }
 
-    createdHooks[0].resolve({ reviewerId: "u1", reviewerIndex: 0, scores: { accuracy: 4, notes: "ok" } });
-    createdHooks[1].resolve({ reviewerId: "u2", reviewerIndex: 1, scores: { accuracy: 5 } });
+    createdHooks[0].resolve({
+      reviewerId: "u1",
+      reviewerIndex: 0,
+      scores: { accuracy: 4, notes: "ok" },
+    });
+    createdHooks[1].resolve({
+      reviewerId: "u2",
+      reviewerIndex: 1,
+      scores: { accuracy: 5 },
+    });
 
     const results = await done;
 
     expect(results.review).toEqual({
       reviews: [
-        { reviewerId: "u1", reviewerIndex: 0, scores: { accuracy: 4, notes: "ok" } },
+        {
+          reviewerId: "u1",
+          reviewerIndex: 0,
+          scores: { accuracy: 4, notes: "ok" },
+        },
         { reviewerId: "u2", reviewerIndex: 1, scores: { accuracy: 5 } },
       ],
       scores: { accuracy: 4.5 },
@@ -380,7 +452,9 @@ describe("human review (hookAdapter)", () => {
     expect(results.score).toEqual({ metrics: { accuracy: 4.5 } });
     steps = await getSteps(runId);
     expect(steps.review.status).toBe("completed");
-    expect(steps.review.input).toMatchObject({ steps: { draft: { answer: "42" } } });
+    expect(steps.review.input).toMatchObject({
+      steps: { draft: { answer: "42" } },
+    });
     expect(steps.score.status).toBe("completed");
     expect((await getRun(runId)).status).toBe("completed");
   });
@@ -394,8 +468,15 @@ describe("human review (hookAdapter)", () => {
       label: "review",
       config: { ...reviewConfig, requiredReviewers: 1 },
     };
-    const input = { steps: { draft: { answer: "42" } }, trigger: { answer: "42" } };
-    const payload = { reviewerId: "u1", reviewerIndex: 0, scores: { accuracy: 3 } };
+    const input = {
+      steps: { draft: { answer: "42" } },
+      trigger: { answer: "42" },
+    };
+    const payload = {
+      reviewerId: "u1",
+      reviewerIndex: 0,
+      scores: { accuracy: 3 },
+    };
 
     const first = hookAdapter.executeSuspendable(runId, reviewNode, input);
     await waitForHooks(1);
@@ -423,15 +504,24 @@ describe("human review (hookAdapter)", () => {
       config: reviewConfig,
     };
     await expect(
-      hookAdapter.executeSuspendable(crypto.randomUUID(), reviewNode, { steps: {}, trigger: {} }),
+      hookAdapter.executeSuspendable(crypto.randomUUID(), reviewNode, {
+        steps: {},
+        trigger: {},
+      }),
     ).rejects.toThrow(/not found/);
     expect(createdHooks).toHaveLength(0);
   });
 
   test("only human_review nodes suspend", () => {
     const base = { id: "n", slug: "n", label: "n", config: {} };
-    expect(hookAdapter.shouldSuspend({ ...base, type: "human_review" })).toBe(true);
-    expect(hookAdapter.shouldSuspend({ ...base, type: "transform" })).toBe(false);
-    expect(hookAdapter.shouldSuspend({ ...base, type: "condition" })).toBe(false);
+    expect(hookAdapter.shouldSuspend({ ...base, type: "human_review" })).toBe(
+      true,
+    );
+    expect(hookAdapter.shouldSuspend({ ...base, type: "transform" })).toBe(
+      false,
+    );
+    expect(hookAdapter.shouldSuspend({ ...base, type: "condition" })).toBe(
+      false,
+    );
   });
 });

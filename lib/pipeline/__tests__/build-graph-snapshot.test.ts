@@ -1,7 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import { buildGraphSnapshot } from "@/lib/pipeline/build-graph-snapshot";
 
-const makeNode = (overrides: Partial<Parameters<typeof buildGraphSnapshot>[0][number]> = {}) => ({
+const makeNode = (
+  overrides: Partial<Parameters<typeof buildGraphSnapshot>[0][number]> = {},
+) => ({
   id: crypto.randomUUID(),
   type: "api_request" as string,
   label: "Test",

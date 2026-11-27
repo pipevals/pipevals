@@ -8,7 +8,11 @@ const getAvailableModels = mock(() =>
   Promise.resolve({
     models: [
       { id: "openai/gpt-4o", name: "GPT-4o", modelType: "language" },
-      { id: "anthropic/claude-sonnet-4.5", name: "Claude Sonnet 4.5", modelType: "language" },
+      {
+        id: "anthropic/claude-sonnet-4.5",
+        name: "Claude Sonnet 4.5",
+        modelType: "language",
+      },
       { id: "openai/dall-e-3", name: "DALL-E 3", modelType: "image" },
     ],
   }),
@@ -65,8 +69,18 @@ describe("GET /api/models", () => {
       if (String(url).includes("ai-gateway.vercel.sh")) {
         return Response.json({
           data: [
-            { id: "openai/gpt-4o", name: "GPT-4o", type: "language", owned_by: "openai" },
-            { id: "anthropic/claude-sonnet-4.5", name: "Claude Sonnet 4.5", type: "language", owned_by: "anthropic" },
+            {
+              id: "openai/gpt-4o",
+              name: "GPT-4o",
+              type: "language",
+              owned_by: "openai",
+            },
+            {
+              id: "anthropic/claude-sonnet-4.5",
+              name: "Claude Sonnet 4.5",
+              type: "language",
+              owned_by: "anthropic",
+            },
           ],
         });
       }
@@ -95,8 +109,18 @@ describe("GET /api/models", () => {
       if (String(url).includes("ai-gateway.vercel.sh")) {
         return Response.json({
           data: [
-            { id: "openai/gpt-4o", name: "GPT-4o", type: "language", owned_by: "openai" },
-            { id: "anthropic/claude-sonnet-4.5", name: "Claude Sonnet 4.5", type: "language", owned_by: "anthropic" },
+            {
+              id: "openai/gpt-4o",
+              name: "GPT-4o",
+              type: "language",
+              owned_by: "openai",
+            },
+            {
+              id: "anthropic/claude-sonnet-4.5",
+              name: "Claude Sonnet 4.5",
+              type: "language",
+              owned_by: "anthropic",
+            },
           ],
         });
       }

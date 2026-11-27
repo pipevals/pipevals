@@ -27,15 +27,10 @@ const { db: testDb } = await setupMocks();
 
 // -- Import route handlers AFTER mocks --
 
-const { GET: listPipelines } = await import(
-  "@/app/api/pipelines/route"
-);
-const { GET: getPipeline } = await import(
-  "@/app/api/pipelines/[id]/route"
-);
-const { POST: triggerRun, GET: listRuns } = await import(
-  "@/app/api/pipelines/[id]/runs/route"
-);
+const { GET: listPipelines } = await import("@/app/api/pipelines/route");
+const { GET: getPipeline } = await import("@/app/api/pipelines/[id]/route");
+const { POST: triggerRun, GET: listRuns } =
+  await import("@/app/api/pipelines/[id]/runs/route");
 
 // -- Helpers --
 

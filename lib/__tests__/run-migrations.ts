@@ -12,7 +12,10 @@ export async function runMigrations(pg: PGlite) {
   ) as { entries: JournalEntry[] };
 
   for (const { tag } of journal.entries) {
-    const sql = readFileSync(join(process.cwd(), `drizzle/${tag}.sql`), "utf-8");
+    const sql = readFileSync(
+      join(process.cwd(), `drizzle/${tag}.sql`),
+      "utf-8",
+    );
     const statements = sql
       .split("--> statement-breakpoint")
       .map((s) => s.trim())

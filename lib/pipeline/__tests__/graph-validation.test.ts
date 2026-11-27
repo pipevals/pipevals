@@ -28,7 +28,6 @@ function edge(
   };
 }
 
-
 describe("validateGraph", () => {
   //  a → b → c
   test("accepts a valid linear DAG", () => {
@@ -84,9 +83,7 @@ describe("validateGraph", () => {
   //  n0 → n1 → n2 → ... → n50   (51 nodes)
   test("rejects when exceeding 50-node limit", () => {
     const nodes = Array.from({ length: 51 }, (_, i) => node(`n${i}`));
-    const edges = nodes
-      .slice(0, -1)
-      .map((n, i) => edge(n.id, nodes[i + 1].id));
+    const edges = nodes.slice(0, -1).map((n, i) => edge(n.id, nodes[i + 1].id));
     const result = validateGraph(nodes, edges);
     expect(result.valid).toBe(false);
     expect(result.errors.some((e) => e.code === "MAX_NODES_EXCEEDED")).toBe(
@@ -97,9 +94,7 @@ describe("validateGraph", () => {
   //  n0 → n1 → n2 → ... → n49   (50 nodes)
   test("accepts exactly 50 nodes", () => {
     const nodes = Array.from({ length: 50 }, (_, i) => node(`n${i}`));
-    const edges = nodes
-      .slice(0, -1)
-      .map((n, i) => edge(n.id, nodes[i + 1].id));
+    const edges = nodes.slice(0, -1).map((n, i) => edge(n.id, nodes[i + 1].id));
     const result = validateGraph(nodes, edges);
     expect(result.valid).toBe(true);
   });

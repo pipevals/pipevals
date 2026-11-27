@@ -69,88 +69,89 @@ export function ModelCombobox({
 
   return (
     <div className="flex flex-col gap-1">
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <button
-          type="button"
-          role="combobox"
-          aria-expanded={open}
-          className="flex h-7 w-full items-center justify-between rounded-md border border-border bg-background px-2 text-xs text-foreground hover:bg-muted/50 focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring"
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <button
+            type="button"
+            role="combobox"
+            aria-expanded={open}
+            className="flex h-7 w-full items-center justify-between rounded-md border border-border bg-background px-2 text-xs text-foreground hover:bg-muted/50 focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring"
+          >
+            <span className={value ? "" : "text-muted-foreground"}>
+              {value || "Select model…"}
+            </span>
+            <HugeiconsIcon
+              icon={ArrowDown01Icon}
+              strokeWidth={2}
+              className="size-3 shrink-0 opacity-50"
+            />
+          </button>
+        </PopoverTrigger>
+        <PopoverContent
+          className="w-[--radix-popover-trigger-width] p-0"
+          align="start"
         >
-          <span className={value ? "" : "text-muted-foreground"}>
-            {value || "Select model…"}
-          </span>
-          <HugeiconsIcon
-            icon={ArrowDown01Icon}
-            strokeWidth={2}
-            className="size-3 shrink-0 opacity-50"
-          />
-        </button>
-      </PopoverTrigger>
-      <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
-        <Command shouldFilter={true}>
-          <CommandInput
-            placeholder="Search models…"
-            value={search}
-            onValueChange={setSearch}
-            onKeyDown={(e) => {
-              if (
-                e.key === "Enter" &&
-                search.includes("/") &&
-                listRef.current?.querySelector("[cmdk-empty]")
-              ) {
-                e.preventDefault();
-                onValueChange(search);
-                setSearch("");
-                setOpen(false);
-              }
-            }}
-          />
-          <CommandList ref={listRef}>
-            <CommandEmpty>
-              {search.includes("/") ? (
-                <button
-                  type="button"
-                  className="mx-auto block text-xs text-primary hover:underline"
-                  onClick={() => {
-                    onValueChange(search);
-                    setSearch("");
-                    setOpen(false);
-                  }}
-                >
-                  Use &ldquo;{search}&rdquo;
-                </button>
-              ) : (
-                "No models found."
-              )}
-            </CommandEmpty>
-            {grouped.map(([provider, items]) => (
-              <CommandGroup key={provider} heading={formatProvider(provider)}>
-                {items.map((m) => (
-                  <CommandItem
-                    key={m.id}
-                    value={m.id}
-                    data-checked={m.id === value || undefined}
-                    onSelect={(id) => {
-                      onValueChange(id);
+          <Command shouldFilter={true}>
+            <CommandInput
+              placeholder="Search models…"
+              value={search}
+              onValueChange={setSearch}
+              onKeyDown={(e) => {
+                if (
+                  e.key === "Enter" &&
+                  search.includes("/") &&
+                  listRef.current?.querySelector("[cmdk-empty]")
+                ) {
+                  e.preventDefault();
+                  onValueChange(search);
+                  setSearch("");
+                  setOpen(false);
+                }
+              }}
+            />
+            <CommandList ref={listRef}>
+              <CommandEmpty>
+                {search.includes("/") ? (
+                  <button
+                    type="button"
+                    className="mx-auto block text-xs text-primary hover:underline"
+                    onClick={() => {
+                      onValueChange(search);
                       setSearch("");
                       setOpen(false);
                     }}
                   >
-                    {m.id}
-                  </CommandItem>
-                ))}
-              </CommandGroup>
-            ))}
-          </CommandList>
-        </Command>
-      </PopoverContent>
-    </Popover>
-    {hint && (
-      <span className="text-[10px] text-muted-foreground">
-        {hint}
-      </span>
-    )}
+                    Use &ldquo;{search}&rdquo;
+                  </button>
+                ) : (
+                  "No models found."
+                )}
+              </CommandEmpty>
+              {grouped.map(([provider, items]) => (
+                <CommandGroup key={provider} heading={formatProvider(provider)}>
+                  {items.map((m) => (
+                    <CommandItem
+                      key={m.id}
+                      value={m.id}
+                      data-checked={m.id === value || undefined}
+                      onSelect={(id) => {
+                        onValueChange(id);
+                        setSearch("");
+                        setOpen(false);
+                      }}
+                    >
+                      {m.id}
+                    </CommandItem>
+                  ))}
+                </CommandGroup>
+              ))}
+            </CommandList>
+          </Command>
+        </PopoverContent>
+      </Popover>
+      {hint && (
+        <span className="text-[10px] text-muted-foreground">{hint}</span>
+      )}
     </div>
   );
 }

@@ -5,7 +5,6 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { shortId } from "@/lib/format";
 
-
 const NAV_ITEMS = [
   { label: "Editor", segment: "" },
   { label: "Runs", segment: "/runs" },

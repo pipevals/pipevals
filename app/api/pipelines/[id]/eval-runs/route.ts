@@ -37,10 +37,7 @@ export async function POST(request: Request, { params }: RouteParams) {
   });
 
   if (!dataset) {
-    return NextResponse.json(
-      { error: "Dataset not found" },
-      { status: 404 },
-    );
+    return NextResponse.json({ error: "Dataset not found" }, { status: 404 });
   }
 
   // Load dataset items
@@ -77,7 +74,10 @@ export async function POST(request: Request, { params }: RouteParams) {
   }
 
   // Build graph snapshot (shared across all runs)
-  const graphSnapshot = buildGraphSnapshot(result.pipeline.nodes, result.pipeline.edges);
+  const graphSnapshot = buildGraphSnapshot(
+    result.pipeline.nodes,
+    result.pipeline.edges,
+  );
   if (!graphSnapshot) {
     return NextResponse.json(
       { error: "Pipeline has no nodes to execute" },
@@ -168,10 +168,7 @@ export async function GET(request: Request, { params }: RouteParams) {
       .orderBy(desc(evalRuns.createdAt))
       .limit(limit)
       .offset(offset),
-    db
-      .select({ totalCount: count() })
-      .from(evalRuns)
-      .where(evalRunFilter),
+    db.select({ totalCount: count() }).from(evalRuns).where(evalRunFilter),
   ]);
 
   return paginatedResponse(rows, totalCount);

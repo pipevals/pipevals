@@ -33,11 +33,7 @@ describe("BranchResolver", () => {
   //         └─false─→ b
   test("true branch taken, false branch skipped", () => {
     const graph = makeGraph(
-      [
-        { id: "cond", type: "condition" },
-        { id: "a" },
-        { id: "b" },
-      ],
+      [{ id: "cond", type: "condition" }, { id: "a" }, { id: "b" }],
       [
         { sourceNodeId: "cond", targetNodeId: "a", sourceHandle: "true" },
         { sourceNodeId: "cond", targetNodeId: "b", sourceHandle: "false" },
@@ -92,10 +88,7 @@ describe("BranchResolver", () => {
   //  ◇ cond ──true──→ a       (cond not yet evaluated)
   test("before branching node evaluates, downstream nodes wait", () => {
     const graph = makeGraph(
-      [
-        { id: "cond", type: "condition" },
-        { id: "a" },
-      ],
+      [{ id: "cond", type: "condition" }, { id: "a" }],
       [{ sourceNodeId: "cond", targetNodeId: "a", sourceHandle: "true" }],
     );
 
@@ -114,11 +107,7 @@ describe("BranchResolver", () => {
   test("custom branching type is respected", () => {
     const customBranching = new Set(["router"]);
     const graph = makeGraph(
-      [
-        { id: "r", type: "router" },
-        { id: "a" },
-        { id: "b" },
-      ],
+      [{ id: "r", type: "router" }, { id: "a" }, { id: "b" }],
       [
         { sourceNodeId: "r", targetNodeId: "a", sourceHandle: "fast" },
         { sourceNodeId: "r", targetNodeId: "b", sourceHandle: "slow" },

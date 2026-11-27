@@ -11,7 +11,11 @@ interface ApiKeyState {
 function extractFirstPrefix(data: unknown): string | null {
   if (!data || typeof data !== "object") return null;
   const obj = data as Record<string, unknown>;
-  const list = Array.isArray(obj.apiKeys) ? obj.apiKeys : Array.isArray(data) ? data : [];
+  const list = Array.isArray(obj.apiKeys)
+    ? obj.apiKeys
+    : Array.isArray(data)
+      ? data
+      : [];
   return (list[0] as { start?: string | null } | undefined)?.start ?? null;
 }
 

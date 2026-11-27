@@ -19,9 +19,7 @@ beforeAll(async () => {
   handler = (req) => auth.handler(req);
 
   // --- Setup guest user + org ---
-  const guestUser = await t.saveUser(
-    t.createUser({ email: "guest@test.com" }),
-  );
+  const guestUser = await t.saveUser(t.createUser({ email: "guest@test.com" }));
   const guestOrg = await t.saveOrganization!(
     t.createOrganization!({ name: "Guest Org" }),
   );
@@ -40,9 +38,7 @@ beforeAll(async () => {
   });
 
   // --- Setup owner user + org ---
-  const ownerUser = await t.saveUser(
-    t.createUser({ email: "owner@test.com" }),
-  );
+  const ownerUser = await t.saveUser(t.createUser({ email: "owner@test.com" }));
   const ownerOrg = await t.saveOrganization!(
     t.createOrganization!({ name: "Owner Org" }),
   );

@@ -128,7 +128,9 @@ export function NodePalette() {
                 <div
                   key={entry.type}
                   draggable={!isDisabled}
-                  onDragStart={(e) => !entry.disabled && onDragStart(e, entry.type)}
+                  onDragStart={(e) =>
+                    !entry.disabled && onDragStart(e, entry.type)
+                  }
                   className={cn(
                     "flex items-center gap-2.5 rounded-md border border-transparent px-3 py-2 transition-colors",
                     entry.disabled

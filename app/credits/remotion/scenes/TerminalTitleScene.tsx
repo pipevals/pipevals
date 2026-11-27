@@ -1,4 +1,9 @@
-import { AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
+import {
+  AbsoluteFill,
+  interpolate,
+  useCurrentFrame,
+  useVideoConfig,
+} from "remotion";
 
 const COMMAND = "pipevals --credits";
 
@@ -8,10 +13,7 @@ export function TerminalTitleScene() {
   const scale = width / 720;
   const padding = Math.round(60 * scale);
 
-  const charsVisible = Math.min(
-    Math.floor(frame / 2),
-    COMMAND.length
-  );
+  const charsVisible = Math.min(Math.floor(frame / 2), COMMAND.length);
 
   const showCursor = frame % 30 < 20;
   const commandDoneFrame = COMMAND.length * 2;
@@ -20,13 +22,13 @@ export function TerminalTitleScene() {
     frame,
     [commandDoneFrame + 15, commandDoneFrame + 25],
     [0, 1],
-    { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
+    { extrapolateLeft: "clamp", extrapolateRight: "clamp" },
   );
   const resolvingOpacity = interpolate(
     frame,
     [commandDoneFrame + 35, commandDoneFrame + 45],
     [0, 1],
-    { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
+    { extrapolateLeft: "clamp", extrapolateRight: "clamp" },
   );
 
   return (
@@ -47,9 +49,7 @@ export function TerminalTitleScene() {
       >
         <span style={{ opacity: 0.5 }}>$ </span>
         {COMMAND.slice(0, charsVisible)}
-        {frame < commandDoneFrame && showCursor && (
-          <span>▊</span>
-        )}
+        {frame < commandDoneFrame && showCursor && <span>▊</span>}
       </p>
 
       {frame >= commandDoneFrame + 15 && (

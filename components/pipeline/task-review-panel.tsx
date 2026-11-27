@@ -26,8 +26,10 @@ interface TaskDetail {
   reviewerName: string | null;
 }
 
-
-function isComplete(rubric: RubricField[], values: Record<string, unknown>): boolean {
+function isComplete(
+  rubric: RubricField[],
+  values: Record<string, unknown>,
+): boolean {
   return rubric.every((field) => {
     const v = values[field.name];
     if (v === undefined || v === null) return false;
@@ -37,22 +39,18 @@ function isComplete(rubric: RubricField[], values: Record<string, unknown>): boo
   });
 }
 
-export function TaskReviewPanel({
-  onSubmitted,
-}: {
-  onSubmitted: () => void;
-}) {
+export function TaskReviewPanel({ onSubmitted }: { onSubmitted: () => void }) {
   const readOnly = useOrgRoleStore(selectReadOnly);
   const taskId = useTaskReviewStore((s) => s.selectedTaskId)!;
   const allTasks = useTaskReviewStore((s) => s.tasks);
 
-  const { data: task, mutate } = useSWR<TaskDetail>(
-    `/api/tasks/${taskId}`,
-  );
+  const { data: task, mutate } = useSWR<TaskDetail>(`/api/tasks/${taskId}`);
 
   const [values, setValues] = useState<Record<string, unknown>>({});
   const [submitting, setSubmitting] = useState(false);
-  const [submitResult, setSubmitResult] = useState<"success" | "error" | null>(null);
+  const [submitResult, setSubmitResult] = useState<"success" | "error" | null>(
+    null,
+  );
 
   const handleChange = useCallback((name: string, value: unknown) => {
     setValues((prev) => ({ ...prev, [name]: value }));

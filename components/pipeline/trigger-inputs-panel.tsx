@@ -10,9 +10,7 @@ const JsonEditor = dynamic(
   () => import("@visual-json/react").then((m) => m.JsonEditor),
   {
     ssr: false,
-    loading: () => (
-      <div className="h-40 animate-pulse rounded-md bg-muted" />
-    ),
+    loading: () => <div className="h-40 animate-pulse rounded-md bg-muted" />,
   },
 );
 

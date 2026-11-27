@@ -7,7 +7,11 @@ function makeSnapshot(
   edges: { id: string; sourceNodeId: string; targetNodeId: string }[],
 ) {
   return loadGraph({
-    nodes: nodes.map((n) => ({ ...n, type: n.type ?? "transform", config: {} })),
+    nodes: nodes.map((n) => ({
+      ...n,
+      type: n.type ?? "transform",
+      config: {},
+    })),
     edges: edges.map((e) => ({
       ...e,
       sourceHandle: null,

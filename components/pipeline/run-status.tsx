@@ -41,10 +41,7 @@ export function StatusDot({ status }: { status: string }) {
   return (
     <span className="flex items-center gap-1.5">
       <span
-        className={cn(
-          "inline-block h-1.5 w-1.5 rounded-full",
-          config.dotClass,
-        )}
+        className={cn("inline-block h-1.5 w-1.5 rounded-full", config.dotClass)}
       />
       <span className={cn("text-xs", config.textClass)}>{config.label}</span>
     </span>

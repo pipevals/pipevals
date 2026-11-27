@@ -63,10 +63,12 @@ export function EvalRunDetail({
 
   const { data: metrics } = useSWR<EvalRunMetrics>(
     `/api/pipelines/${pipelineId}/eval-runs/${evalRunId}/metrics`,
-    { refreshInterval: () => {
-      if (!evalRun) return 5000;
-      return isTerminal(evalRun.status) ? 0 : 5000;
-    } },
+    {
+      refreshInterval: () => {
+        if (!evalRun) return 5000;
+        return isTerminal(evalRun.status) ? 0 : 5000;
+      },
+    },
   );
 
   if (!evalRun) {
@@ -168,10 +170,7 @@ export function EvalRunDetail({
               return (
                 <TableRow key={run.id}>
                   {payloadKeys.map((key) => (
-                    <TableCell
-                      key={key}
-                      className="text-xs max-w-xs truncate"
-                    >
+                    <TableCell key={key} className="text-xs max-w-xs truncate">
                       {String(run.triggerPayload?.[key] ?? "")}
                     </TableCell>
                   ))}

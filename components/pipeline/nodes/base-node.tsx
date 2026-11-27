@@ -66,7 +66,10 @@ export function BaseNode({
       ) : (
         <div className="flex justify-around border-t border-border px-1 py-1">
           {outputs.map((output) => (
-            <div key={output.id} className="relative flex flex-col items-center">
+            <div
+              key={output.id}
+              className="relative flex flex-col items-center"
+            >
               <span className="text-[10px] text-muted-foreground">
                 {output.label}
               </span>

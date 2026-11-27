@@ -26,8 +26,4 @@ export { BranchResolver } from "./core/branch-resolver";
 export { resolveInputs } from "./core/input-resolver";
 
 // Dot-path utilities
-export {
-  resolveDotPath,
-  resolveTemplate,
-  DotPathError,
-} from "./core/dot-path";
+export { resolveDotPath, resolveTemplate, DotPathError } from "./core/dot-path";

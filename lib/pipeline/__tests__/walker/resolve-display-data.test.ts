@@ -25,10 +25,7 @@ describe("resolveDisplayData", () => {
   });
 
   test("resolves trigger paths", () => {
-    const result = resolveDisplayData(
-      { Prompt: "trigger.prompt" },
-      input,
-    );
+    const result = resolveDisplayData({ Prompt: "trigger.prompt" }, input);
     expect(result).toEqual({ Prompt: "Evaluate this output" });
   });
 
@@ -82,10 +79,7 @@ describe("resolveDisplayData", () => {
   });
 
   test("preserves non-string values (objects)", () => {
-    const result = resolveDisplayData(
-      { "API Body": "steps.api.body" },
-      input,
-    );
+    const result = resolveDisplayData({ "API Body": "steps.api.body" }, input);
     expect(result["API Body"]).toEqual({ status: 200, data: { score: 0.85 } });
   });
 });

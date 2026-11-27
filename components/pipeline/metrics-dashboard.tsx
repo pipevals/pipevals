@@ -22,7 +22,9 @@ const EvalRunTrendsChart = dynamic(() =>
   import("./charts/eval-run-trends-chart").then((m) => m.EvalRunTrendsChart),
 );
 const EvalRunSparklineCards = dynamic(() =>
-  import("./charts/eval-run-sparkline-cards").then((m) => m.EvalRunSparklineCards),
+  import("./charts/eval-run-sparkline-cards").then(
+    (m) => m.EvalRunSparklineCards,
+  ),
 );
 import {
   aggregateMetrics,
@@ -107,7 +109,8 @@ export function MetricsDashboard({ pipelineId }: { pipelineId: string }) {
   );
   const evalRuns = evalRunsPage?.data;
 
-  const { data: datasetsPage } = useSWR<PaginatedResponse<DatasetInfo>>("/api/datasets");
+  const { data: datasetsPage } =
+    useSWR<PaginatedResponse<DatasetInfo>>("/api/datasets");
   const datasets = datasetsPage?.data;
 
   const datasetMap = useMemo(
@@ -138,7 +141,10 @@ export function MetricsDashboard({ pipelineId }: { pipelineId: string }) {
       points.push({
         evalRunId,
         datasetName: datasetMap.get(er.datasetId) ?? er.datasetId.slice(0, 8),
-        date: new Date(er.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric" }),
+        date: new Date(er.createdAt).toLocaleDateString("en-US", {
+          month: "short",
+          day: "numeric",
+        }),
         metrics: aggregateMetrics(runs),
       });
     }
@@ -238,7 +244,11 @@ function MetricsStatCards({ agg }: { agg: MetricsAggregate }) {
         value={`${(agg.passRate * 100).toFixed(1)}%`}
       />
       <StatCard
-        label={agg.avgPrimaryMetric ? `Avg ${agg.avgPrimaryMetric.name}` : "Avg Metric"}
+        label={
+          agg.avgPrimaryMetric
+            ? `Avg ${agg.avgPrimaryMetric.name}`
+            : "Avg Metric"
+        }
         value={
           agg.avgPrimaryMetric != null
             ? Number.isInteger(agg.avgPrimaryMetric.value)

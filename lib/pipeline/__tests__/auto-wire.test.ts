@@ -28,7 +28,11 @@ describe("autoWireInputs", () => {
       "llm",
       "node-1",
       "ai_sdk",
-      { type: "ai_sdk", model: "openai/gpt-4o", promptTemplate: "existing value" },
+      {
+        type: "ai_sdk",
+        model: "openai/gpt-4o",
+        promptTemplate: "existing value",
+      },
       EMPTY_TRIGGER_SCHEMA,
     );
     expect(result).toBeNull();
@@ -42,7 +46,12 @@ describe("autoWireInputs", () => {
       "llm",
       "node-1",
       "api_request",
-      { type: "api_request", url: "https://api.example.com", method: "POST", bodyTemplate: {} },
+      {
+        type: "api_request",
+        url: "https://api.example.com",
+        method: "POST",
+        bodyTemplate: {},
+      },
       EMPTY_TRIGGER_SCHEMA,
     );
     expect(result).not.toBeNull();
@@ -131,7 +140,11 @@ describe("autoWireInputs", () => {
       "fetch",
       "node-3",
       "condition",
-      { type: "condition", expression: "steps.foo.bar > 0", handles: ["true", "false"] },
+      {
+        type: "condition",
+        expression: "steps.foo.bar > 0",
+        handles: ["true", "false"],
+      },
       EMPTY_TRIGGER_SCHEMA,
     );
     expect(result).toBeNull();
@@ -219,7 +232,12 @@ describe("autoWireInputs", () => {
       null,
       "trigger-source",
       "api_request",
-      { type: "api_request", url: "https://api.example.com", method: "POST", bodyTemplate: {} },
+      {
+        type: "api_request",
+        url: "https://api.example.com",
+        method: "POST",
+        bodyTemplate: {},
+      },
       TRIGGER_SCHEMA,
     );
     expect(result).not.toBeNull();

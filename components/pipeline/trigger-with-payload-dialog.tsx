@@ -123,10 +123,7 @@ export function TriggerWithPayloadDialog({
           <Button variant="outline" onClick={() => setOpen(false)}>
             Cancel
           </Button>
-          <Button
-            onClick={handleSubmit}
-            disabled={!isValid || submitting}
-          >
+          <Button onClick={handleSubmit} disabled={!isValid || submitting}>
             {submitting ? "Triggering…" : "Trigger"}
           </Button>
         </DialogFooter>

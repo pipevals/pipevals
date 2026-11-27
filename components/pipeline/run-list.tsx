@@ -44,31 +44,38 @@ export function RunList({ pipelineId }: { pipelineId: string }) {
   const runsUrl = `/api/pipelines/${pipelineId}/runs`;
   const evalRunsUrl = `/api/pipelines/${pipelineId}/eval-runs`;
 
-  const { data: runsPage, error: runsError, isLoading: runsLoading } = useSWR<PaginatedResponse<RunSummary>>(
-    runsUrl,
-    {
-      refreshInterval: (latestData) => {
-        if (!latestData) return 0;
-        const hasActive = latestData.data.some((r) => !isTerminalRunStatus(r.status));
-        return hasActive ? 3000 : 0;
-      },
+  const {
+    data: runsPage,
+    error: runsError,
+    isLoading: runsLoading,
+  } = useSWR<PaginatedResponse<RunSummary>>(runsUrl, {
+    refreshInterval: (latestData) => {
+      if (!latestData) return 0;
+      const hasActive = latestData.data.some(
+        (r) => !isTerminalRunStatus(r.status),
+      );
+      return hasActive ? 3000 : 0;
     },
-  );
+  });
   const runs = runsPage?.data;
 
-  const { data: evalRunsPage, error: evalError, isLoading: evalLoading } = useSWR<PaginatedResponse<EvalRunSummary>>(
-    evalRunsUrl,
-    {
-      refreshInterval: (latestData) => {
-        if (!latestData) return 0;
-        const hasActive = latestData.data.some((r) => !isTerminalRunStatus(r.status));
-        return hasActive ? 5000 : 0;
-      },
+  const {
+    data: evalRunsPage,
+    error: evalError,
+    isLoading: evalLoading,
+  } = useSWR<PaginatedResponse<EvalRunSummary>>(evalRunsUrl, {
+    refreshInterval: (latestData) => {
+      if (!latestData) return 0;
+      const hasActive = latestData.data.some(
+        (r) => !isTerminalRunStatus(r.status),
+      );
+      return hasActive ? 5000 : 0;
     },
-  );
+  });
   const evalRuns = evalRunsPage?.data;
 
-  const { data: datasetsPage } = useSWR<PaginatedResponse<DatasetInfo>>("/api/datasets");
+  const { data: datasetsPage } =
+    useSWR<PaginatedResponse<DatasetInfo>>("/api/datasets");
   const datasets = datasetsPage?.data;
   const datasetMap = useMemo(
     () => new Map((datasets ?? []).map((d) => [d.id, d.name])),
@@ -97,7 +104,8 @@ export function RunList({ pipelineId }: { pipelineId: string }) {
     }
     entries.sort(
       (a, b) =>
-        new Date(b.data.createdAt).getTime() - new Date(a.data.createdAt).getTime(),
+        new Date(b.data.createdAt).getTime() -
+        new Date(a.data.createdAt).getTime(),
     );
     return entries;
   }, [runs, evalRuns, datasetMap]);

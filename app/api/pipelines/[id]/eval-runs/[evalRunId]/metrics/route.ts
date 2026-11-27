@@ -18,10 +18,7 @@ export async function GET(_request: Request, { params }: RouteParams) {
   });
 
   if (!evalRun) {
-    return NextResponse.json(
-      { error: "Eval run not found" },
-      { status: 404 },
-    );
+    return NextResponse.json({ error: "Eval run not found" }, { status: 404 });
   }
 
   const runs = await db.query.pipelineRuns.findMany({

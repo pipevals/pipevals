@@ -2,7 +2,10 @@
 // bunx remotion render app/credits/remotion/index.tsx Credits --output public/credits.mp4
 
 import { registerRoot, Composition } from "remotion";
-import { TerminalComposition, getTerminalTotalDuration } from "./TerminalComposition";
+import {
+  TerminalComposition,
+  getTerminalTotalDuration,
+} from "./TerminalComposition";
 
 const FPS = 30;
 

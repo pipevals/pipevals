@@ -2,10 +2,7 @@ import type React from "react";
 import { create } from "zustand";
 import type { Node, Edge } from "@xyflow/react";
 import type { PipelineNodeData } from "./pipeline-builder";
-import {
-  runStatusEnum,
-  stepResultStatusEnum,
-} from "@/lib/db/pipeline-schema";
+import { runStatusEnum, stepResultStatusEnum } from "@/lib/db/pipeline-schema";
 
 export type RunNode = Node<PipelineNodeData>;
 export type RunEdge = Edge;
@@ -105,7 +102,10 @@ export function buildStepStatusMap(
 
 export type EdgeState = "traversed" | "active" | "inactive" | "pending";
 
-export const EDGE_STYLES: Record<EdgeState, { style: React.CSSProperties; animated: boolean }> = {
+export const EDGE_STYLES: Record<
+  EdgeState,
+  { style: React.CSSProperties; animated: boolean }
+> = {
   traversed: {
     style: { stroke: "var(--primary)", strokeWidth: 2, opacity: 1 },
     animated: false,
@@ -115,7 +115,12 @@ export const EDGE_STYLES: Record<EdgeState, { style: React.CSSProperties; animat
     animated: true,
   },
   inactive: {
-    style: { stroke: "var(--muted-foreground)", strokeWidth: 1, opacity: 0.25, strokeDasharray: "5 5" },
+    style: {
+      stroke: "var(--muted-foreground)",
+      strokeWidth: 1,
+      opacity: 0.25,
+      strokeDasharray: "5 5",
+    },
     animated: false,
   },
   pending: {
@@ -134,9 +139,14 @@ export function computeEdgeState(
   const targetStatus = statusMap[edge.targetNodeId];
   const sourceType = nodeTypeMap[edge.sourceNodeId];
 
-  if (sourceType === "condition" && sourceStatus && sourceStatus !== "pending") {
+  if (
+    sourceType === "condition" &&
+    sourceStatus &&
+    sourceStatus !== "pending"
+  ) {
     const sourceResult = resultMap[edge.sourceNodeId];
-    const activeBranch = (sourceResult?.output as { branch?: string } | null)?.branch;
+    const activeBranch = (sourceResult?.output as { branch?: string } | null)
+      ?.branch;
     if (activeBranch && edge.sourceHandle !== activeBranch) {
       return "inactive";
     }
@@ -144,11 +154,17 @@ export function computeEdgeState(
 
   if (sourceStatus === "skipped") return "inactive";
 
-  const sourceFinished = sourceStatus === "completed" || sourceStatus === "failed";
-  const targetFinished = targetStatus === "completed" || targetStatus === "failed";
+  const sourceFinished =
+    sourceStatus === "completed" || sourceStatus === "failed";
+  const targetFinished =
+    targetStatus === "completed" || targetStatus === "failed";
 
   if (sourceFinished && targetFinished) return "traversed";
-  if (sourceFinished && (targetStatus === "running" || targetStatus === "pending")) return "active";
+  if (
+    sourceFinished &&
+    (targetStatus === "running" || targetStatus === "pending")
+  )
+    return "active";
   if (targetStatus === "skipped") return "inactive";
   return "pending";
 }
@@ -214,19 +230,14 @@ export const useRunViewerStore = create<RunViewerState>((set) => ({
   selectNode: (nodeId) => set({ selectedNodeId: nodeId }),
 
   setRun: (run) => {
-    const { nodes, edges } = snapshotToFlow(
-      run.graphSnapshot,
-      run.stepResults,
-    );
+    const { nodes, edges } = snapshotToFlow(run.graphSnapshot, run.stepResults);
     set({ run, nodes, edges });
   },
 
   load: async (pipelineId, runId) => {
     set({ loading: true, error: null });
     try {
-      const res = await fetch(
-        `/api/pipelines/${pipelineId}/runs/${runId}`,
-      );
+      const res = await fetch(`/api/pipelines/${pipelineId}/runs/${runId}`);
       if (!res.ok) throw new Error("Failed to load run");
       const data: RunData = await res.json();
       const { nodes, edges } = snapshotToFlow(

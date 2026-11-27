@@ -56,13 +56,8 @@ export function TriggerNode({ id, selected }: NodeProps) {
       ) : (
         <div className="flex justify-around border-t border-green-200 dark:border-green-800 px-1 py-1">
           {keys.map((key) => (
-            <div
-              key={key}
-              className="relative flex flex-col items-center"
-            >
-              <span className="text-[10px] text-muted-foreground">
-                {key}
-              </span>
+            <div key={key} className="relative flex flex-col items-center">
+              <span className="text-[10px] text-muted-foreground">{key}</span>
               <Handle
                 type="source"
                 position={Position.Bottom}

@@ -16,7 +16,12 @@ function createAuth(db: DrizzleDb, baseURL = "http://localhost:3000") {
     secret: "test-secret-at-least-32-characters-long",
     baseURL,
     database: drizzleAdapter(db, { provider: "pg" }),
-    plugins: [organization(), admin(), apiKey({ apiKeyHeaders: ["x-api-key"] }), testUtils()],
+    plugins: [
+      organization(),
+      admin(),
+      apiKey({ apiKeyHeaders: ["x-api-key"] }),
+      testUtils(),
+    ],
   });
 }
 
@@ -30,7 +35,6 @@ const _cache = new Map<
   string,
   { pg: PGlite; db: DrizzleDb; auth: TestAuth; test: TestHelpers }
 >();
-
 
 export async function setupTestDb(): Promise<{
   pg: PGlite;
@@ -81,7 +85,9 @@ function createAuthWithGuestHooks(db: DrizzleDb, baseURL: string) {
 // files that need distinct auth instances can pass different URLs.
 const _guestCache = new Map<string, GuestTestContext>();
 
-export async function setupGuestTestDb(baseURL: string): Promise<GuestTestContext> {
+export async function setupGuestTestDb(
+  baseURL: string,
+): Promise<GuestTestContext> {
   const cached = _guestCache.get(baseURL);
   if (cached) return cached;
 
@@ -159,10 +165,16 @@ export async function setupMocks() {
   // in the same Bun process trigger transitive imports of the "ai" package.
   mock.module("ai", () => ({
     generateText: mock(() =>
-      Promise.resolve({ text: "", usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 } }),
+      Promise.resolve({
+        text: "",
+        usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
+      }),
     ),
     generateObject: mock(() =>
-      Promise.resolve({ object: {}, usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 } }),
+      Promise.resolve({
+        object: {},
+        usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
+      }),
     ),
     gateway: mock(() => "mock-model"),
     jsonSchema: (s: unknown) => s,
@@ -178,7 +190,9 @@ export async function setupMocks() {
 export async function createAuthenticatedUser(): Promise<TestContext> {
   const { db, auth, test } = await setupTestDb();
 
-  const user = test.createUser({ email: `test-${crypto.randomUUID()}@example.com` });
+  const user = test.createUser({
+    email: `test-${crypto.randomUUID()}@example.com`,
+  });
   const savedUser = await test.saveUser(user);
 
   const org = test.createOrganization!({ name: "Test Org" });
@@ -221,7 +235,9 @@ export async function createGuestInOrg(organizationId: string): Promise<{
 }> {
   const { auth, test } = await setupTestDb();
 
-  const user = test.createUser({ email: `guest-${crypto.randomUUID()}@example.com` });
+  const user = test.createUser({
+    email: `guest-${crypto.randomUUID()}@example.com`,
+  });
   const savedUser = await test.saveUser(user);
 
   await test.addMember!({

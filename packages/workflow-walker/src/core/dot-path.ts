@@ -4,7 +4,9 @@ const MISSING = Symbol("MISSING");
 
 export class DotPathError extends Error {
   constructor(public readonly path: string) {
-    super(`Cannot resolve dot-path "${path}": path not found or value is undefined`);
+    super(
+      `Cannot resolve dot-path "${path}": path not found or value is undefined`,
+    );
     this.name = "DotPathError";
   }
 }
@@ -40,7 +42,8 @@ const WHOLE_DOTPATH_RE = /^(?:steps|trigger)\.[\w.\[\]]+$/;
  * Matches interpolation expressions: ${steps.X.Y}, ${trigger.X},
  * {{steps.X.Y}}, or {{trigger.X}}.
  */
-const INTERPOLATION_RE = /\$\{((?:steps|trigger)\.[^}]+)\}|\{\{((?:steps|trigger)\.[^}]+)\}\}/g;
+const INTERPOLATION_RE =
+  /\$\{((?:steps|trigger)\.[^}]+)\}|\{\{((?:steps|trigger)\.[^}]+)\}\}/g;
 
 /**
  * Recursively walks a value and replaces dot-path expressions with their

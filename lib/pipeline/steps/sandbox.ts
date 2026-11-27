@@ -47,7 +47,9 @@ export const sandboxHandler: StepHandler<SandboxConfig> = async (
       const stderr = await result.stderr();
 
       if (result.exitCode !== 0) {
-        throw new Error(`Sandbox exited with code ${result.exitCode}: ${stderr}`);
+        throw new Error(
+          `Sandbox exited with code ${result.exitCode}: ${stderr}`,
+        );
       }
 
       const lastLine = stdout.trim().split("\n").pop() ?? "null";

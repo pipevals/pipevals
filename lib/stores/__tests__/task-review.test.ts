@@ -66,10 +66,7 @@ describe("setTasks", () => {
     const store = useTaskReviewStore;
     store.getState().selectTask("t2");
 
-    store.getState().setTasks([
-      makeTask({ id: "t1" }),
-      makeTask({ id: "t2" }),
-    ]);
+    store.getState().setTasks([makeTask({ id: "t1" }), makeTask({ id: "t2" })]);
 
     expect(store.getState().selectedTaskId).toBe("t2");
   });
@@ -78,10 +75,7 @@ describe("setTasks", () => {
     const store = useTaskReviewStore;
     store.getState().selectTask("t-gone");
 
-    store.getState().setTasks([
-      makeTask({ id: "t1" }),
-      makeTask({ id: "t2" }),
-    ]);
+    store.getState().setTasks([makeTask({ id: "t1" }), makeTask({ id: "t2" })]);
 
     expect(store.getState().selectedTaskId).toBe("t1");
   });
@@ -98,10 +92,12 @@ describe("setTasks", () => {
     const store = useTaskReviewStore;
     store.getState().setStatusFilter("completed");
 
-    store.getState().setTasks([
-      makeTask({ id: "t1", status: "pending" }),
-      makeTask({ id: "t2", status: "completed" }),
-    ]);
+    store
+      .getState()
+      .setTasks([
+        makeTask({ id: "t1", status: "pending" }),
+        makeTask({ id: "t2", status: "completed" }),
+      ]);
 
     // t1 is filtered out, so t2 should be auto-selected
     expect(store.getState().selectedTaskId).toBe("t2");
@@ -137,10 +133,12 @@ describe("setStatusFilter", () => {
 
   test("preserves selection if still visible after filter change", () => {
     const store = useTaskReviewStore;
-    store.getState().setTasks([
-      makeTask({ id: "t1", status: "pending" }),
-      makeTask({ id: "t2", status: "completed" }),
-    ]);
+    store
+      .getState()
+      .setTasks([
+        makeTask({ id: "t1", status: "pending" }),
+        makeTask({ id: "t2", status: "completed" }),
+      ]);
     store.getState().selectTask("t1");
 
     store.getState().setStatusFilter("pending");
@@ -150,10 +148,12 @@ describe("setStatusFilter", () => {
 
   test("re-selects first visible task if current selection is filtered out", () => {
     const store = useTaskReviewStore;
-    store.getState().setTasks([
-      makeTask({ id: "t1", status: "pending" }),
-      makeTask({ id: "t2", status: "completed" }),
-    ]);
+    store
+      .getState()
+      .setTasks([
+        makeTask({ id: "t1", status: "pending" }),
+        makeTask({ id: "t2", status: "completed" }),
+      ]);
     store.getState().selectTask("t1");
 
     store.getState().setStatusFilter("completed");
@@ -163,9 +163,7 @@ describe("setStatusFilter", () => {
 
   test("clears selection if no tasks match the filter", () => {
     const store = useTaskReviewStore;
-    store.getState().setTasks([
-      makeTask({ id: "t1", status: "pending" }),
-    ]);
+    store.getState().setTasks([makeTask({ id: "t1", status: "pending" })]);
     store.getState().selectTask("t1");
 
     store.getState().setStatusFilter("completed");
@@ -202,6 +200,8 @@ describe("filterTasks", () => {
   });
 
   test("returns empty array when no tasks match", () => {
-    expect(filterTasks(tasks, "completed").filter((t) => t.id === "none")).toEqual([]);
+    expect(
+      filterTasks(tasks, "completed").filter((t) => t.id === "none"),
+    ).toEqual([]);
   });
 });

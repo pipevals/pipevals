@@ -32,20 +32,20 @@ done
 
 ### Browser connection options
 
-| Env var | What it does |
-|---------|-------------|
-| `E2E_CDP=9222` | Connect to a running Chrome with `--remote-debugging-port=9222` |
-| `E2E_AUTO_CONNECT=1` | Auto-discover any running Chrome with debugging enabled |
-| `E2E_PROFILE=~/.foo` | Use a persistent browser profile (default: `~/.pipevals-e2e`) |
-| _(none)_ | Launch a standalone browser with the default profile |
+| Env var              | What it does                                                    |
+| -------------------- | --------------------------------------------------------------- |
+| `E2E_CDP=9222`       | Connect to a running Chrome with `--remote-debugging-port=9222` |
+| `E2E_AUTO_CONNECT=1` | Auto-discover any running Chrome with debugging enabled         |
+| `E2E_PROFILE=~/.foo` | Use a persistent browser profile (default: `~/.pipevals-e2e`)   |
+| _(none)_             | Launch a standalone browser with the default profile            |
 
 Each test exits with code 0 on PASS, 1 on FAIL.
 
 ## What these tests verify
 
-| Test | What it checks |
-|------|---------------|
-| `pipeline-list.ts` | Seed pipelines appear in the pipeline list |
-| `canvas-render-judge.ts` | AI-as-a-Judge pipeline renders correct nodes on canvas |
-| `canvas-render-ab.ts` | Model A/B pipeline renders correct nodes on canvas |
-| `run-trigger.ts` | A pipeline run can be triggered and appears in the run list |
+| Test                     | What it checks                                              |
+| ------------------------ | ----------------------------------------------------------- |
+| `pipeline-list.ts`       | Seed pipelines appear in the pipeline list                  |
+| `canvas-render-judge.ts` | AI-as-a-Judge pipeline renders correct nodes on canvas      |
+| `canvas-render-ab.ts`    | Model A/B pipeline renders correct nodes on canvas          |
+| `run-trigger.ts`         | A pipeline run can be triggered and appears in the run list |

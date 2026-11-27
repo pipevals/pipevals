@@ -41,9 +41,15 @@ export async function POST(request: Request, { params }: RouteParams) {
 
   // Validate the submission against the rubric
   const rubric = task.task.rubric as unknown as RubricField[];
-  const errors = validateRubricResponse(rubric, body as Record<string, unknown>);
+  const errors = validateRubricResponse(
+    rubric,
+    body as Record<string, unknown>,
+  );
   if (errors.length > 0) {
-    return NextResponse.json({ error: "Validation failed", details: errors }, { status: 400 });
+    return NextResponse.json(
+      { error: "Validation failed", details: errors },
+      { status: 400 },
+    );
   }
 
   // Atomic conditional update — only succeeds if task is still pending.

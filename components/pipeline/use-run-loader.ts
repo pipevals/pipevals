@@ -20,7 +20,8 @@ export function useRunLoader(pipelineId: string, runId: string) {
     {
       refreshInterval: (latestData) => {
         if (isTerminalRunStatus(latestData?.status)) return 0;
-        if (latestData?.status === "awaiting_review") return POLL_INTERVAL_SLOW_MS;
+        if (latestData?.status === "awaiting_review")
+          return POLL_INTERVAL_SLOW_MS;
         return POLL_INTERVAL_MS;
       },
       onSuccess: (run) => {
@@ -40,7 +41,8 @@ export function useRunLoader(pipelineId: string, runId: string) {
 
   return {
     loading: isLoading,
-    error: error instanceof Error ? error.message : error ? String(error) : null,
+    error:
+      error instanceof Error ? error.message : error ? String(error) : null,
     isPolling: !!data && !isTerminalRunStatus(data.status),
   };
 }

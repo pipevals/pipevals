@@ -120,7 +120,9 @@ const STEP_LABELS: Record<StepType, string> = {
   human_review: "Human Review",
 };
 
-function makeTriggerNode(position = TRIGGER_NODE_DEFAULT_POSITION): PipelineNode {
+function makeTriggerNode(
+  position = TRIGGER_NODE_DEFAULT_POSITION,
+): PipelineNode {
   return {
     id: TRIGGER_NODE_ID,
     type: "trigger",
@@ -140,7 +142,9 @@ function takeSnapshot(state: PipelineBuilderState): HistorySnapshot {
 }
 
 /** Push current state onto the undo stack and clear the redo stack. */
-function pushHistory(state: PipelineBuilderState): Pick<PipelineBuilderState, "_history" | "_future"> {
+function pushHistory(
+  state: PipelineBuilderState,
+): Pick<PipelineBuilderState, "_history" | "_future"> {
   const snapshot = takeSnapshot(state);
   const history = [...state._history, snapshot];
   if (history.length > MAX_HISTORY) history.shift();
@@ -170,9 +174,7 @@ export const usePipelineBuilderStore = create<PipelineBuilderState>(
         (c) => !(c.type === "remove" && c.id === TRIGGER_NODE_ID),
       );
       // Dimension changes are internal ReactFlow measurements, not user edits
-      const userChanges = safeChanges.filter(
-        (c) => c.type !== "dimensions",
-      );
+      const userChanges = safeChanges.filter((c) => c.type !== "dimensions");
       // While a node is being dragged, suppress history pushes — only push on
       // the final position event (dragging: false) so a full drag is one undo step.
       const isDragging = safeChanges.some(
@@ -217,9 +219,19 @@ export const usePipelineBuilderStore = create<PipelineBuilderState>(
         const fieldName = connection.sourceHandle;
         const targetHandle = connection.targetHandle;
         set((state) => {
-          const targetNode = state.nodes.find((n) => n.id === connection.target);
-          if (!targetNode || !(targetHandle in (targetNode.data.config ?? {}))) {
-            return { ...pushHistory(state), edges: [...state.edges, edge], dirty: true, saveError: null };
+          const targetNode = state.nodes.find(
+            (n) => n.id === connection.target,
+          );
+          if (
+            !targetNode ||
+            !(targetHandle in (targetNode.data.config ?? {}))
+          ) {
+            return {
+              ...pushHistory(state),
+              edges: [...state.edges, edge],
+              dirty: true,
+              saveError: null,
+            };
           }
           return {
             ...pushHistory(state),
@@ -252,7 +264,12 @@ export const usePipelineBuilderStore = create<PipelineBuilderState>(
         const targetNode = state.nodes.find((n) => n.id === connection.target);
 
         if (!sourceNode || !targetNode) {
-          return { ...pushHistory(state), edges: [...state.edges, edge], dirty: true, saveError: null };
+          return {
+            ...pushHistory(state),
+            edges: [...state.edges, edge],
+            dirty: true,
+            saveError: null,
+          };
         }
 
         const patch = autoWireInputs(
@@ -265,7 +282,12 @@ export const usePipelineBuilderStore = create<PipelineBuilderState>(
         );
 
         if (!patch) {
-          return { ...pushHistory(state), edges: [...state.edges, edge], dirty: true, saveError: null };
+          return {
+            ...pushHistory(state),
+            edges: [...state.edges, edge],
+            dirty: true,
+            saveError: null,
+          };
         }
 
         return {
@@ -312,9 +334,7 @@ export const usePipelineBuilderStore = create<PipelineBuilderState>(
       set((state) => ({
         ...pushHistory(state),
         nodes: state.nodes.map((n) =>
-          n.id === nodeId
-            ? { ...n, data: { ...n.data, config } }
-            : n,
+          n.id === nodeId ? { ...n, data: { ...n.data, config } } : n,
         ),
         dirty: true,
         saveError: null,
@@ -326,7 +346,14 @@ export const usePipelineBuilderStore = create<PipelineBuilderState>(
         ...pushHistory(state),
         nodes: state.nodes.map((n) =>
           n.id === nodeId
-            ? { ...n, data: { ...n.data, label, slug: stepSlugify(label) || n.data.slug } }
+            ? {
+                ...n,
+                data: {
+                  ...n.data,
+                  label,
+                  slug: stepSlugify(label) || n.data.slug,
+                },
+              }
             : n,
         ),
         dirty: true,
@@ -338,9 +365,7 @@ export const usePipelineBuilderStore = create<PipelineBuilderState>(
       set((state) => ({
         ...pushHistory(state),
         nodes: state.nodes.map((n) =>
-          n.id === nodeId
-            ? { ...n, data: { ...n.data, slug } }
-            : n,
+          n.id === nodeId ? { ...n, data: { ...n.data, slug } } : n,
         ),
         dirty: true,
         saveError: null,
@@ -429,8 +454,7 @@ export const usePipelineBuilderStore = create<PipelineBuilderState>(
       // Collect selected nodes (from xyflow `selected` flag or selectedNodeId)
       const selectedNodes = nodes.filter(
         (n) =>
-          n.id !== TRIGGER_NODE_ID &&
-          (n.selected || n.id === selectedNodeId),
+          n.id !== TRIGGER_NODE_ID && (n.selected || n.id === selectedNodeId),
       );
       if (selectedNodes.length === 0) return;
 
@@ -440,7 +464,13 @@ export const usePipelineBuilderStore = create<PipelineBuilderState>(
         (e) => selectedIds.has(e.source) && selectedIds.has(e.target),
       );
 
-      set({ clipboard: { nodes: selectedNodes, edges: selectedEdges, _pasteCount: 0 } });
+      set({
+        clipboard: {
+          nodes: selectedNodes,
+          edges: selectedEdges,
+          _pasteCount: 0,
+        },
+      });
     },
 
     pasteClipboard: () => {
@@ -477,7 +507,9 @@ export const usePipelineBuilderStore = create<PipelineBuilderState>(
         ...pushHistory(state),
         // Deselect existing nodes
         nodes: [
-          ...state.nodes.map((n) => (n.selected ? { ...n, selected: false } : n)),
+          ...state.nodes.map((n) =>
+            n.selected ? { ...n, selected: false } : n,
+          ),
           ...newNodes,
         ],
         edges: [...state.edges, ...newEdges],

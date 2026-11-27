@@ -18,7 +18,10 @@ import {
 await navigateAuthenticated("/pipelines");
 
 const snap = snapshot();
-assert(snap.includes("New Pipeline"), "Pipeline list page loaded (New Pipeline button visible)");
+assert(
+  snap.includes("New Pipeline"),
+  "Pipeline list page loaded (New Pipeline button visible)",
+);
 
 ensurePipeline(JUDGE_PIPELINE_NAME);
 ensurePipeline(AB_PIPELINE_NAME);

@@ -12,10 +12,7 @@ export async function POST(request: Request) {
 
   const body = await request.json().catch(() => null);
   if (!body || typeof body.name !== "string" || !body.name.trim()) {
-    return NextResponse.json(
-      { error: "name is required" },
-      { status: 400 },
-    );
+    return NextResponse.json({ error: "name is required" }, { status: 400 });
   }
 
   const schema = body.schema;
@@ -79,7 +76,10 @@ export async function GET(request: Request) {
   if ("error" in authResult) return authResult.error;
 
   const pagination = parsePagination(new URL(request.url));
-  const { data, totalCount } = await getDatasetsForOrg(authResult.organizationId, pagination);
+  const { data, totalCount } = await getDatasetsForOrg(
+    authResult.organizationId,
+    pagination,
+  );
 
   return paginatedResponse(data, totalCount);
 }

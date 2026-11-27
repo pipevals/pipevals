@@ -101,9 +101,7 @@ export function SignInCard({
     <Card className="w-full max-w-sm">
       <CardHeader className="text-center">
         <CardTitle className="text-lg">Sign in to Pipevals</CardTitle>
-        <CardDescription>
-          Continue with your GitHub account
-        </CardDescription>
+        <CardDescription>Continue with your GitHub account</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <Button

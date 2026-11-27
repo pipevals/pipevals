@@ -96,9 +96,7 @@ export async function POST(request: Request) {
               type: n.type as PipelineNodeType,
               label: (n.label as string) ?? null,
               slug:
-                typeof n.slug === "string" && n.slug.length > 0
-                  ? n.slug
-                  : null,
+                typeof n.slug === "string" && n.slug.length > 0 ? n.slug : null,
               config: (n.config as Record<string, unknown>) ?? {},
               positionX: n.positionX as number,
               positionY: n.positionY as number,
@@ -112,7 +110,9 @@ export async function POST(request: Request) {
               const sourceNodeId = idMap[e.sourceNodeId as string];
               const targetNodeId = idMap[e.targetNodeId as string];
               if (!sourceNodeId || !targetNodeId) {
-                throw new Error("Template snapshot has dangling edge reference");
+                throw new Error(
+                  "Template snapshot has dangling edge reference",
+                );
               }
               return {
                 id: crypto.randomUUID(),
@@ -132,7 +132,10 @@ export async function POST(request: Request) {
 
     return NextResponse.json(result, { status: 201 });
   } catch (err) {
-    const cause = err instanceof Error ? (err.cause as Record<string, unknown> | undefined) : undefined;
+    const cause =
+      err instanceof Error
+        ? (err.cause as Record<string, unknown> | undefined)
+        : undefined;
     const constraint =
       (err as Record<string, unknown>).constraint_name ??
       (err as Record<string, unknown>).constraint ??
@@ -140,7 +143,9 @@ export async function POST(request: Request) {
       cause?.constraint;
     if (constraint === "pipeline_slug_org_uidx") {
       return NextResponse.json(
-        { error: `A pipeline with this slug already exists in this organization` },
+        {
+          error: `A pipeline with this slug already exists in this organization`,
+        },
         { status: 409 },
       );
     }

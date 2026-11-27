@@ -19,7 +19,10 @@ interface SaveAsTemplateDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
-export function SaveAsTemplateDialog({ open, onOpenChange }: SaveAsTemplateDialogProps) {
+export function SaveAsTemplateDialog({
+  open,
+  onOpenChange,
+}: SaveAsTemplateDialogProps) {
   const pipelineName = usePipelineBuilderStore((s) => s.pipelineName);
   const nodes = usePipelineBuilderStore((s) => s.nodes);
   const edges = usePipelineBuilderStore((s) => s.edges);
@@ -99,13 +102,17 @@ export function SaveAsTemplateDialog({ open, onOpenChange }: SaveAsTemplateDialo
         <DialogHeader>
           <DialogTitle>Save as Template</DialogTitle>
           <DialogDescription>
-            Save the current pipeline as a reusable template for your organization.
+            Save the current pipeline as a reusable template for your
+            organization.
           </DialogDescription>
         </DialogHeader>
 
         <div className="flex flex-col gap-3 py-2">
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="template-name" className="text-xs font-medium text-foreground">
+            <label
+              htmlFor="template-name"
+              className="text-xs font-medium text-foreground"
+            >
               Name
             </label>
             <input
@@ -119,15 +126,19 @@ export function SaveAsTemplateDialog({ open, onOpenChange }: SaveAsTemplateDialo
               className="h-8 w-full rounded-md border border-border bg-background px-3 text-xs text-foreground placeholder:text-muted-foreground focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring"
             />
             {slug && (
-              <p className="text-xs text-muted-foreground">
-                Slug: {slug}
-              </p>
+              <p className="text-xs text-muted-foreground">Slug: {slug}</p>
             )}
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="template-description" className="text-xs font-medium text-foreground">
-              Description <span className="text-muted-foreground font-normal">(optional)</span>
+            <label
+              htmlFor="template-description"
+              className="text-xs font-medium text-foreground"
+            >
+              Description{" "}
+              <span className="text-muted-foreground font-normal">
+                (optional)
+              </span>
             </label>
             <textarea
               id="template-description"

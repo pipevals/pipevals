@@ -170,7 +170,10 @@ export function ensurePipeline(pipelineName: string): string {
   ab_exec("wait 1000");
 
   snap = snapshot();
-  assert(snap.includes(pipelineName), `"${pipelineName}" pipeline created from template`);
+  assert(
+    snap.includes(pipelineName),
+    `"${pipelineName}" pipeline created from template`,
+  );
   return snap;
 }
 

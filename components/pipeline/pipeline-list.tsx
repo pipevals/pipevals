@@ -94,13 +94,18 @@ interface PipelineListProps {
   templates: TemplateSummary[];
 }
 
-export function PipelineList({ initialPipelines, templates }: PipelineListProps) {
+export function PipelineList({
+  initialPipelines,
+  templates,
+}: PipelineListProps) {
   const readOnly = useOrgRoleStore(selectReadOnly);
   const keyPrefix = useApiKeyStore((s) => s.keyPrefix);
   const [pipelines, setPipelines] = useState(initialPipelines);
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState("");
-  const [selectedTemplateId, setSelectedTemplateId] = useState<string | null>(null);
+  const [selectedTemplateId, setSelectedTemplateId] = useState<string | null>(
+    null,
+  );
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -115,14 +120,24 @@ export function PipelineList({ initialPipelines, templates }: PipelineListProps)
       let cmd: string;
 
       if (type === "eval-run") {
-        cmd = `curl -X POST ${window.location.origin}/api/pipelines/${id}/eval-runs ${apiKeyLine}\\\n  -H "Content-Type: application/json" \\\n  -d '{"datasetId": "<DATASET_ID>"}'`.replace(/ {2,}\\/g, " \\");
+        cmd =
+          `curl -X POST ${window.location.origin}/api/pipelines/${id}/eval-runs ${apiKeyLine}\\\n  -H "Content-Type: application/json" \\\n  -d '{"datasetId": "<DATASET_ID>"}'`.replace(
+            / {2,}\\/g,
+            " \\",
+          );
       } else {
         const schema = pipeline?.triggerSchema;
         const hasSchema =
-          schema && typeof schema === "object" && Object.keys(schema).length > 0;
+          schema &&
+          typeof schema === "object" &&
+          Object.keys(schema).length > 0;
         const body = hasSchema ? JSON.stringify(schema) : "{}";
         const escaped = body.replace(/'/g, "'\\''");
-        cmd = `curl -X POST ${window.location.origin}/api/pipelines/${id}/runs ${apiKeyLine}\\\n  -H "Content-Type: application/json" \\\n  -d '${escaped}'`.replace(/ {2,}\\/g, " \\");
+        cmd =
+          `curl -X POST ${window.location.origin}/api/pipelines/${id}/runs ${apiKeyLine}\\\n  -H "Content-Type: application/json" \\\n  -d '${escaped}'`.replace(
+            / {2,}\\/g,
+            " \\",
+          );
       }
 
       navigator.clipboard.writeText(cmd);
@@ -227,7 +242,11 @@ export function PipelineList({ initialPipelines, templates }: PipelineListProps)
               className="h-6 pl-7 text-xs"
             />
           </div>
-          <Button onClick={() => setCreating(true)} size="sm" disabled={readOnly}>
+          <Button
+            onClick={() => setCreating(true)}
+            size="sm"
+            disabled={readOnly}
+          >
             New Pipeline
           </Button>
         </div>
@@ -242,7 +261,9 @@ export function PipelineList({ initialPipelines, templates }: PipelineListProps)
             {/* Template picker */}
             {templates.length > 0 && (
               <div className="flex flex-col gap-2">
-                <p className="text-xs text-muted-foreground">Start from a template</p>
+                <p className="text-xs text-muted-foreground">
+                  Start from a template
+                </p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
                   <button
                     type="button"
@@ -253,8 +274,12 @@ export function PipelineList({ initialPipelines, templates }: PipelineListProps)
                         : "border-border bg-background hover:bg-muted/40"
                     }`}
                   >
-                    <span className="font-medium text-foreground">Start from scratch</span>
-                    <span className="block text-muted-foreground mt-0.5">Empty pipeline</span>
+                    <span className="font-medium text-foreground">
+                      Start from scratch
+                    </span>
+                    <span className="block text-muted-foreground mt-0.5">
+                      Empty pipeline
+                    </span>
                   </button>
                   {templates.map((t) => (
                     <TemplateCard
@@ -282,8 +307,8 @@ export function PipelineList({ initialPipelines, templates }: PipelineListProps)
               placeholder="Pipeline name"
               className="h-8 w-full rounded-md border border-border bg-background px-3 text-xs text-foreground placeholder:text-muted-foreground focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring"
             />
-            {name && (
-              /[a-z0-9]/i.test(name) ? (
+            {name &&
+              (/[a-z0-9]/i.test(name) ? (
                 <p className="text-xs text-muted-foreground">
                   Slug: {slugify(name)}
                 </p>
@@ -291,8 +316,7 @@ export function PipelineList({ initialPipelines, templates }: PipelineListProps)
                 <p className="text-xs text-destructive">
                   Name must include at least one letter or number
                 </p>
-              )
-            )}
+              ))}
             {error && <p className="text-xs text-destructive">{error}</p>}
             <div className="flex gap-2">
               <Button size="sm" onClick={onCreate}>
@@ -337,7 +361,9 @@ export function PipelineList({ initialPipelines, templates }: PipelineListProps)
                     <HugeiconsIcon icon={BrowserIcon} size={24} aria-hidden />
                   </EmptyMedia>
                   <EmptyTitle>No pipelines match your search</EmptyTitle>
-                  <EmptyDescription>Try a different search term</EmptyDescription>
+                  <EmptyDescription>
+                    Try a different search term
+                  </EmptyDescription>
                 </EmptyHeader>
               </Empty>
             )}
@@ -345,7 +371,9 @@ export function PipelineList({ initialPipelines, templates }: PipelineListProps)
             {filtered.length === 0 && !search && (
               <div className="flex flex-col items-center gap-6 py-12">
                 <div className="text-center">
-                  <p className="text-sm font-medium text-foreground">No pipelines yet</p>
+                  <p className="text-sm font-medium text-foreground">
+                    No pipelines yet
+                  </p>
                   <p className="text-xs text-muted-foreground mt-1">
                     Get started with a template or create from scratch
                   </p>
@@ -430,7 +458,10 @@ export function PipelineList({ initialPipelines, templates }: PipelineListProps)
                       <TooltipTrigger asChild>
                         <DropdownMenuTrigger asChild>
                           <Button size="icon-sm" variant="ghost">
-                            <HugeiconsIcon icon={MoreHorizontalIcon} size={14} />
+                            <HugeiconsIcon
+                              icon={MoreHorizontalIcon}
+                              size={14}
+                            />
                           </Button>
                         </DropdownMenuTrigger>
                       </TooltipTrigger>
@@ -438,11 +469,27 @@ export function PipelineList({ initialPipelines, templates }: PipelineListProps)
                     </Tooltip>
                     <DropdownMenuContent align="end">
                       <DropdownMenuItem onClick={() => copyCurl(p.id, "run")}>
-                        <HugeiconsIcon icon={copiedId === p.id ? CheckmarkCircle01Icon : Copy01Icon} size={14} />
+                        <HugeiconsIcon
+                          icon={
+                            copiedId === p.id
+                              ? CheckmarkCircle01Icon
+                              : Copy01Icon
+                          }
+                          size={14}
+                        />
                         Copy run cURL
                       </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => copyCurl(p.id, "eval-run")}>
-                        <HugeiconsIcon icon={copiedId === p.id ? CheckmarkCircle01Icon : Copy01Icon} size={14} />
+                      <DropdownMenuItem
+                        onClick={() => copyCurl(p.id, "eval-run")}
+                      >
+                        <HugeiconsIcon
+                          icon={
+                            copiedId === p.id
+                              ? CheckmarkCircle01Icon
+                              : Copy01Icon
+                          }
+                          size={14}
+                        />
                         Copy eval run cURL
                       </DropdownMenuItem>
                       <DropdownMenuSeparator />
@@ -459,7 +506,9 @@ export function PipelineList({ initialPipelines, templates }: PipelineListProps)
                         </AlertDialogTrigger>
                         <AlertDialogContent>
                           <AlertDialogHeader>
-                            <AlertDialogTitle>Delete pipeline?</AlertDialogTitle>
+                            <AlertDialogTitle>
+                              Delete pipeline?
+                            </AlertDialogTitle>
                             <AlertDialogDescription>
                               <strong>{p.name}</strong> and all its runs will be
                               permanently deleted. This cannot be undone.

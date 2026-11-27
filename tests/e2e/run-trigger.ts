@@ -31,7 +31,10 @@ ab_exec(`open ${BASE_URL}/pipelines/${pipelineId}/runs`);
 ab_exec("wait --load networkidle");
 
 let runsSnap = snapshot();
-assert(runsSnap.includes("Trigger Run"), "Runs page loaded (Trigger Run button visible)");
+assert(
+  runsSnap.includes("Trigger Run"),
+  "Runs page loaded (Trigger Run button visible)",
+);
 
 // Open the trigger dialog, fill the prompt, and submit
 ab_exec('find text "Trigger Run" click');
@@ -43,7 +46,9 @@ const textboxMatch = dialogSnap.match(/textbox "JSON payload" \[ref=(\w+)\]/);
 assert(!!textboxMatch, "Trigger dialog opened (JSON payload field visible)");
 const textboxRef = textboxMatch![1];
 
-ab_exec(`fill @${textboxRef} '{"prompt": "Explain the theory of relativity in simple terms"}'`);
+ab_exec(
+  `fill @${textboxRef} '{"prompt": "Explain the theory of relativity in simple terms"}'`,
+);
 ab_exec("wait 500");
 ab_exec('find role button click --name "Trigger"');
 ab_exec("wait --load networkidle");

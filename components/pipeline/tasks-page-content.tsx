@@ -14,10 +14,7 @@ export function TasksPageContent({ pipelineId }: { pipelineId: string }) {
       <TaskQueueSidebar />
       <main className="flex flex-1 flex-col overflow-y-auto bg-muted/30">
         {selectedTaskId ? (
-          <TaskReviewPanel
-            key={selectedTaskId}
-            onSubmitted={() => refresh()}
-          />
+          <TaskReviewPanel key={selectedTaskId} onSubmitted={() => refresh()} />
         ) : (
           <div className="flex flex-1 items-center justify-center text-sm text-muted-foreground">
             Select a task from the sidebar to review

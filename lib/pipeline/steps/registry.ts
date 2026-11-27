@@ -49,4 +49,3 @@ export const stepRegistry: Record<StepType, StepDefinition<any>> = {
     ports: portRegistry.human_review,
   },
 };
-

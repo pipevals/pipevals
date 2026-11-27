@@ -55,7 +55,11 @@ function buildLines(): Line[] {
     lines.push({ text: "", className: "" });
   }
 
-  lines.push({ text: "---", className: "text-muted-foreground/50", pause: SECTION_PAUSE });
+  lines.push({
+    text: "---",
+    className: "text-muted-foreground/50",
+    pause: SECTION_PAUSE,
+  });
   lines.push({ text: "", className: "" });
   lines.push({
     text: "author: Gianluca Esposito",
@@ -155,10 +159,13 @@ export function TerminalCredits({ onEnd }: { onEnd?: () => void } = {}) {
       clearTimeout(pauseTimeoutRef.current);
 
       const direction = e.deltaY > 0 ? 1 : -1;
-      const next = Math.max(0, Math.min(
-        visibleLinesRef.current + direction * SCROLL_LINES,
-        ALL_LINES.length
-      ));
+      const next = Math.max(
+        0,
+        Math.min(
+          visibleLinesRef.current + direction * SCROLL_LINES,
+          ALL_LINES.length,
+        ),
+      );
 
       visibleLinesRef.current = next;
       setVisibleLines(next);
@@ -193,10 +200,13 @@ export function TerminalCredits({ onEnd }: { onEnd?: () => void } = {}) {
 
       const direction = deltaY > 0 ? 1 : -1;
       if (Math.abs(deltaY) > 20) {
-        const next = Math.max(0, Math.min(
-          visibleLinesRef.current + direction * SCROLL_LINES,
-          ALL_LINES.length
-        ));
+        const next = Math.max(
+          0,
+          Math.min(
+            visibleLinesRef.current + direction * SCROLL_LINES,
+            ALL_LINES.length,
+          ),
+        );
         visibleLinesRef.current = next;
         setVisibleLines(next);
       }
@@ -232,9 +242,7 @@ export function TerminalCredits({ onEnd }: { onEnd?: () => void } = {}) {
           <p className="text-foreground text-sm mb-1">
             <span className="text-muted-foreground">$ </span>
             {COMMAND.slice(0, typedChars)}
-            {phase === "typing" && (
-              <span className="animate-pulse">▊</span>
-            )}
+            {phase === "typing" && <span className="animate-pulse">▊</span>}
           </p>
 
           {/* Output lines */}
@@ -296,7 +304,9 @@ export function TerminalCredits({ onEnd }: { onEnd?: () => void } = {}) {
           {visibleLines}/{ALL_LINES.length} lines
           {isUserScrolled && " · scroll down to follow"}
         </span>
-        <span className="text-xs text-muted-foreground/30">scroll to control speed</span>
+        <span className="text-xs text-muted-foreground/30">
+          scroll to control speed
+        </span>
       </div>
     </div>
   );

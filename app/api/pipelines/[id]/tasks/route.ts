@@ -43,10 +43,7 @@ export async function GET(request: Request, { params }: RouteParams) {
       .orderBy(desc(tasks.createdAt))
       .limit(limit)
       .offset(offset),
-    db
-      .select({ totalCount: count() })
-      .from(tasks)
-      .where(where),
+    db.select({ totalCount: count() }).from(tasks).where(where),
   ]);
 
   return paginatedResponse(rows, totalCount);

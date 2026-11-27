@@ -11,10 +11,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import {
-  ToggleGroup,
-  ToggleGroupItem,
-} from "@/components/ui/toggle-group";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { formatShortDate, formatDateTime } from "@/lib/format";
 import type { MetricRunEntry } from "../metrics-dashboard";
 import { CHART_COLORS, TOOLTIP_CONTENT_STYLE } from "./chart-constants";
@@ -66,7 +63,11 @@ export function MetricTrendsChart({ runs, metricNames }: Props) {
       }
     }
 
-    const points: { createdAt: string; label: string; [key: string]: unknown }[] = [];
+    const points: {
+      createdAt: string;
+      label: string;
+      [key: string]: unknown;
+    }[] = [];
 
     // Ad-hoc runs as individual points
     for (const run of adhocRuns) {
@@ -78,7 +79,7 @@ export function MetricTrendsChart({ runs, metricNames }: Props) {
         const val = run.metrics[name];
         point[name] = typeof val === "number" ? val : undefined;
       }
-      points.push(point as typeof points[number]);
+      points.push(point as (typeof points)[number]);
     }
 
     // Eval runs as averaged points
@@ -106,12 +107,13 @@ export function MetricTrendsChart({ runs, metricNames }: Props) {
         }
       }
 
-      points.push(point as typeof points[number]);
+      points.push(point as (typeof points)[number]);
     }
 
     // Sort chronologically
-    points.sort((a, b) =>
-      new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
+    points.sort(
+      (a, b) =>
+        new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
     );
 
     return points;
@@ -144,7 +146,10 @@ export function MetricTrendsChart({ runs, metricNames }: Props) {
       </div>
       <div className="h-72 w-full">
         <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={chartData} margin={{ top: 8, right: 16, bottom: 8, left: 0 }}>
+          <LineChart
+            data={chartData}
+            margin={{ top: 8, right: 16, bottom: 8, left: 0 }}
+          >
             <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
             <XAxis
               dataKey={xKey}
@@ -168,8 +173,7 @@ export function MetricTrendsChart({ runs, metricNames }: Props) {
               labelFormatter={(label, payload) => {
                 if (xAxisMode === "time") {
                   const point = payload?.[0]?.payload as
-                    | { label?: string; createdAt?: string }
-                    | undefined;
+                    { label?: string; createdAt?: string } | undefined;
                   const timeStr = formatDateTime(String(label));
                   return point?.label ? `${point.label} — ${timeStr}` : timeStr;
                 }

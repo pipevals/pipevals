@@ -43,7 +43,11 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { CheckmarkCircle01Icon, Copy01Icon, Delete01Icon } from "@hugeicons/core-free-icons";
+import {
+  CheckmarkCircle01Icon,
+  Copy01Icon,
+  Delete01Icon,
+} from "@hugeicons/core-free-icons";
 import type { DatasetWithItems, DatasetItem } from "@/lib/api/datasets";
 import { handleApiError } from "@/lib/handle-api-error";
 import { useOrgRoleStore, selectReadOnly } from "@/lib/stores/org-role";
@@ -75,10 +79,9 @@ export function DatasetDetail({ dataset: initial }: DatasetDetailProps) {
 
   const onDeleteItem = async (itemId: string) => {
     try {
-      const res = await fetch(
-        `/api/datasets/${initial.id}/items/${itemId}`,
-        { method: "DELETE" },
-      );
+      const res = await fetch(`/api/datasets/${initial.id}/items/${itemId}`, {
+        method: "DELETE",
+      });
       if (!res.ok) {
         await handleApiError(res);
         return;
@@ -155,7 +158,10 @@ export function DatasetDetail({ dataset: initial }: DatasetDetailProps) {
                         }}
                       >
                         {idCopied ? (
-                          <HugeiconsIcon icon={CheckmarkCircle01Icon} size={12} />
+                          <HugeiconsIcon
+                            icon={CheckmarkCircle01Icon}
+                            size={12}
+                          />
                         ) : (
                           <HugeiconsIcon icon={Copy01Icon} size={12} />
                         )}
@@ -169,7 +175,11 @@ export function DatasetDetail({ dataset: initial }: DatasetDetailProps) {
               </BreadcrumbItem>
             </BreadcrumbList>
           </Breadcrumb>
-          <Button size="sm" onClick={() => setAddingItems(true)} disabled={readOnly}>
+          <Button
+            size="sm"
+            onClick={() => setAddingItems(true)}
+            disabled={readOnly}
+          >
             Add Items
           </Button>
         </div>
@@ -236,7 +246,12 @@ export function DatasetDetail({ dataset: initial }: DatasetDetailProps) {
                     <TableCell>
                       <AlertDialog>
                         <AlertDialogTrigger asChild>
-                          <Button size="sm" variant="ghost" aria-label="Delete item" disabled={readOnly}>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            aria-label="Delete item"
+                            disabled={readOnly}
+                          >
                             <HugeiconsIcon icon={Delete01Icon} size={14} />
                           </Button>
                         </AlertDialogTrigger>
@@ -287,9 +302,7 @@ export function DatasetDetail({ dataset: initial }: DatasetDetailProps) {
               rows={8}
               className="font-mono text-xs"
             />
-            {addError && (
-              <p className="text-xs text-destructive">{addError}</p>
-            )}
+            {addError && <p className="text-xs text-destructive">{addError}</p>}
             <div className="flex gap-2 justify-end">
               <Button
                 size="sm"

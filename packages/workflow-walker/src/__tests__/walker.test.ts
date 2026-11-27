@@ -107,7 +107,13 @@ function createHarness(opts: HarnessOptions) {
     },
     async recordStepCompleted(runId, nodeId, input, output, durationMs) {
       record(["recordStepCompleted", runId, nodeId, input, output, durationMs]);
-      await over.recordStepCompleted?.(runId, nodeId, input, output, durationMs);
+      await over.recordStepCompleted?.(
+        runId,
+        nodeId,
+        input,
+        output,
+        durationMs,
+      );
     },
     async recordStepFailed(runId, nodeId, input, error, durationMs) {
       record(["recordStepFailed", runId, nodeId, input, error, durationMs]);
@@ -269,7 +275,14 @@ describe("createWalker: linear pipeline", () => {
       ["loadRunData", RUN_ID],
       ["updateRunStatus", RUN_ID, "running"],
       ["recordStepRunning", RUN_ID, "A"],
-      ["recordStepCompleted", RUN_ID, "A", { steps: {}, trigger }, out("A"), duration],
+      [
+        "recordStepCompleted",
+        RUN_ID,
+        "A",
+        { steps: {}, trigger },
+        out("A"),
+        duration,
+      ],
       ["recordStepRunning", RUN_ID, "B"],
       [
         "recordStepCompleted",
@@ -553,7 +566,10 @@ describe("createWalker: failures", () => {
     const releaseC = deferred();
     const trigger = { q: 1 };
     const h = createHarness({
-      graph: snapshot(["A", "B", "C", "D", "E"], ["A->B", "A->C", "B->D", "C->E"]),
+      graph: snapshot(
+        ["A", "B", "C", "D", "E"],
+        ["A->B", "A->C", "B->D", "C->E"],
+      ),
       trigger,
       behaviours: {
         B: async () => {
@@ -612,7 +628,8 @@ describe("createWalker: failures", () => {
         },
       },
       onCall: (call) => {
-        if (call[0] === "recordStepFailed" && call[2] === "Y") yFailed.resolve();
+        if (call[0] === "recordStepFailed" && call[2] === "Y")
+          yFailed.resolve();
       },
     });
 
@@ -623,13 +640,21 @@ describe("createWalker: failures", () => {
 
   test("an unknown step type fails the node with 'Unknown step type'", async () => {
     const h = createHarness({
-      graph: snapshot(["A", { id: "Q", type: "mystery" }, "Z"], ["A->Q", "Q->Z"]),
+      graph: snapshot(
+        ["A", { id: "Q", type: "mystery" }, "Z"],
+        ["A->Q", "Q->Z"],
+      ),
     });
 
-    await expect(h.orchestrate()).rejects.toThrow('Unknown step type "mystery"');
+    await expect(h.orchestrate()).rejects.toThrow(
+      'Unknown step type "mystery"',
+    );
 
     const failed = h.callsFor("Q");
-    expect(failed.map((c) => c[0])).toEqual(["recordStepRunning", "recordStepFailed"]);
+    expect(failed.map((c) => c[0])).toEqual([
+      "recordStepRunning",
+      "recordStepFailed",
+    ]);
     expect(failed[1][3]).toEqual({ steps: { A: out("A") }, trigger: {} });
     expect((failed[1][4] as Error).message).toBe('Unknown step type "mystery"');
     expect(h.ran()).toEqual(["A"]);
@@ -719,7 +744,10 @@ describe("createWalker: hooks", () => {
     // The walker leaves step recording for suspendable nodes to the adapter.
     expect(h.callsFor("R")).toEqual([]);
     expect(h.ran()).toEqual(["A", "B"]);
-    expect(h.inputOf("B")?.steps).toEqual({ R: { score: 5 }, rev: { score: 5 } });
+    expect(h.inputOf("B")?.steps).toEqual({
+      R: { score: 5 },
+      rev: { score: 5 },
+    });
     expect(results).toEqual({ A: out("A"), R: { score: 5 }, B: out("B") });
     expect(h.statuses()).toEqual(["running", "completed"]);
   });
@@ -728,7 +756,10 @@ describe("createWalker: hooks", () => {
   //  └───→ B ─────────────┴→ C
   test("a suspendable node runs alongside a regular node in the same level", async () => {
     const releaseReview = deferred<StepOutput>();
-    const { hooks, suspended } = suspendOn("review", () => releaseReview.promise);
+    const { hooks, suspended } = suspendOn(
+      "review",
+      () => releaseReview.promise,
+    );
     const h = createHarness({
       graph: snapshot(
         ["A", { id: "R", type: "review" }, "B", "C"],
@@ -748,7 +779,10 @@ describe("createWalker: hooks", () => {
     releaseReview.resolve({ approved: true });
     await run;
 
-    expect(h.inputOf("C")?.steps).toEqual({ R: { approved: true }, B: out("B") });
+    expect(h.inputOf("C")?.steps).toEqual({
+      R: { approved: true },
+      B: out("B"),
+    });
     expect(h.statuses()).toEqual(["running", "completed"]);
   });
 
@@ -759,13 +793,23 @@ describe("createWalker: hooks", () => {
       throw reviewError;
     });
     const h = createHarness({
-      graph: snapshot(["A", { id: "R", type: "review" }, "B"], ["A->R", "R->B"]),
+      graph: snapshot(
+        ["A", { id: "R", type: "review" }, "B"],
+        ["A->R", "R->B"],
+      ),
       hooks,
     });
 
     await expect(h.orchestrate()).rejects.toBe(reviewError);
     expect(h.callsFor("R")).toEqual([
-      ["recordStepFailed", RUN_ID, "R", expect.objectContaining({ trigger: {} }), reviewError, expect.any(Number)],
+      [
+        "recordStepFailed",
+        RUN_ID,
+        "R",
+        expect.objectContaining({ trigger: {} }),
+        reviewError,
+        expect.any(Number),
+      ],
     ]);
     expect(h.ran()).toEqual(["A"]);
     expect(h.statuses()).toEqual(["running", "failed"]);
@@ -948,7 +992,10 @@ const takeTrue = { cond: async () => ({ branch: "true" }) };
 
 describe("createWalker: performance sanity", () => {
   test("a large region behind an untaken branch is skipped entirely", async () => {
-    const h = createHarness({ graph: skippedLayers(3, 6), behaviours: takeTrue });
+    const h = createHarness({
+      graph: skippedLayers(3, 6),
+      behaviours: takeTrue,
+    });
 
     await expect(h.orchestrate()).resolves.toEqual({
       cond: { branch: "true" },
@@ -978,16 +1025,12 @@ describe("createWalker: performance sanity", () => {
   });
 
   // Took about 5 s before reachability was memoised.
-  test(
-    "a worst-case 50-node graph (16 fully-connected layers of 3 behind an untaken branch) orchestrates in under 1 s",
-    async () => {
-      const graph = skippedLayers(3, 16);
-      expect(graph.nodes).toHaveLength(50);
+  test("a worst-case 50-node graph (16 fully-connected layers of 3 behind an untaken branch) orchestrates in under 1 s", async () => {
+    const graph = skippedLayers(3, 16);
+    expect(graph.nodes).toHaveLength(50);
 
-      const started = performance.now();
-      await createHarness({ graph, behaviours: takeTrue }).orchestrate();
-      expect(performance.now() - started).toBeLessThan(1000);
-    },
-    60_000,
-  );
+    const started = performance.now();
+    await createHarness({ graph, behaviours: takeTrue }).orchestrate();
+    expect(performance.now() - started).toBeLessThan(1000);
+  }, 60_000);
 });

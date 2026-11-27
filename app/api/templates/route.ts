@@ -19,18 +19,22 @@ const createTemplateSchema = z.object({
   description: z.string().nullable().optional(),
   graphSnapshot: z.object({
     nodes: z.array(
-      z.object({
-        id: z.string(),
-        type: z.string(),
-        positionX: z.number(),
-        positionY: z.number(),
-      }).passthrough(),
+      z
+        .object({
+          id: z.string(),
+          type: z.string(),
+          positionX: z.number(),
+          positionY: z.number(),
+        })
+        .passthrough(),
     ),
     edges: z.array(
-      z.object({
-        sourceNodeId: z.string(),
-        targetNodeId: z.string(),
-      }).passthrough(),
+      z
+        .object({
+          sourceNodeId: z.string(),
+          targetNodeId: z.string(),
+        })
+        .passthrough(),
     ),
   }),
   triggerSchema: z.record(z.string(), z.unknown()),

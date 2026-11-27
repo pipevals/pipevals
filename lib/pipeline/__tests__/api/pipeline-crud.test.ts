@@ -1,19 +1,22 @@
 import { describe, expect, test, mock, beforeAll } from "bun:test";
-import { setupMocks, setActiveHeaders, createAuthenticatedUser, type TestContext } from "./setup";
+import {
+  setupMocks,
+  setActiveHeaders,
+  createAuthenticatedUser,
+  type TestContext,
+} from "./setup";
 
 const { db: testDb } = await setupMocks();
 
-const { GET: listPipelines, POST: createPipeline } = await import(
-  "@/app/api/pipelines/route"
-);
+const { GET: listPipelines, POST: createPipeline } =
+  await import("@/app/api/pipelines/route");
 const {
   GET: getPipeline,
   PUT: updatePipeline,
   DELETE: deletePipeline,
 } = await import("@/app/api/pipelines/[id]/route");
-const { pipelines, pipelineNodes, pipelineEdges, pipelineTemplates } = await import(
-  "@/lib/db/pipeline-schema"
-);
+const { pipelines, pipelineNodes, pipelineEdges, pipelineTemplates } =
+  await import("@/lib/db/pipeline-schema");
 
 let ctx: TestContext;
 
@@ -54,8 +57,24 @@ async function seedGraph(pipelineId: string) {
   const n1 = crypto.randomUUID();
   const n2 = crypto.randomUUID();
   await testDb.insert(pipelineNodes).values([
-    { id: n1, pipelineId, type: "api_request", label: "Fetch", config: {}, positionX: 0, positionY: 0 },
-    { id: n2, pipelineId, type: "transform", label: "Map", config: {}, positionX: 200, positionY: 0 },
+    {
+      id: n1,
+      pipelineId,
+      type: "api_request",
+      label: "Fetch",
+      config: {},
+      positionX: 0,
+      positionY: 0,
+    },
+    {
+      id: n2,
+      pipelineId,
+      type: "transform",
+      label: "Map",
+      config: {},
+      positionX: 200,
+      positionY: 0,
+    },
   ]);
   await testDb.insert(pipelineEdges).values({
     id: crypto.randomUUID(),
@@ -133,7 +152,10 @@ describe("pipeline CRUD (PGlite integration)", () => {
         makeParams(pipelineId),
       );
 
-      const res = await getPipeline(new Request("http://localhost"), makeParams(pipelineId));
+      const res = await getPipeline(
+        new Request("http://localhost"),
+        makeParams(pipelineId),
+      );
       const data = await res.json();
       expect(data.triggerSchema).toEqual(schema);
     });
@@ -163,7 +185,10 @@ describe("pipeline CRUD (PGlite integration)", () => {
         makeParams(pipelineId),
       );
 
-      const res = await getPipeline(new Request("http://localhost"), makeParams(pipelineId));
+      const res = await getPipeline(
+        new Request("http://localhost"),
+        makeParams(pipelineId),
+      );
       const data = await res.json();
       expect(data.triggerSchema).toEqual(schema);
     });
@@ -205,12 +230,20 @@ describe("pipeline CRUD (PGlite integration)", () => {
       const body = {
         name: "Updated",
         nodes: [
-          { id: n1, type: "api_request", position: { x: 0, y: 0 }, data: { label: "API" } },
-          { id: n2, type: "transform", position: { x: 100, y: 0 }, data: { label: "T" } },
+          {
+            id: n1,
+            type: "api_request",
+            position: { x: 0, y: 0 },
+            data: { label: "API" },
+          },
+          {
+            id: n2,
+            type: "transform",
+            position: { x: 100, y: 0 },
+            data: { label: "T" },
+          },
         ],
-        edges: [
-          { id: crypto.randomUUID(), source: n1, target: n2 },
-        ],
+        edges: [{ id: crypto.randomUUID(), source: n1, target: n2 }],
       };
 
       const res = await updatePipeline(putJson(body), makeParams(pipelineId));
@@ -233,11 +266,14 @@ describe("pipeline CRUD (PGlite integration)", () => {
 
       const body = {
         nodes: [
-          { id: nId, type: "api_request", position: { x: 0, y: 0 }, data: { label: "A" } },
+          {
+            id: nId,
+            type: "api_request",
+            position: { x: 0, y: 0 },
+            data: { label: "A" },
+          },
         ],
-        edges: [
-          { id: crypto.randomUUID(), source: nId, target: nId },
-        ],
+        edges: [{ id: crypto.randomUUID(), source: nId, target: nId }],
       };
 
       const res = await updatePipeline(putJson(body), makeParams(pipelineId));
@@ -276,8 +312,18 @@ describe("pipeline CRUD (PGlite integration)", () => {
       const pipelineId = await seedPipeline();
       const body = {
         nodes: [
-          { id: crypto.randomUUID(), type: "ai_sdk", position: { x: 0, y: 0 }, data: { label: "A", slug: "generator" } },
-          { id: crypto.randomUUID(), type: "ai_sdk", position: { x: 200, y: 0 }, data: { label: "B", slug: "generator" } },
+          {
+            id: crypto.randomUUID(),
+            type: "ai_sdk",
+            position: { x: 0, y: 0 },
+            data: { label: "A", slug: "generator" },
+          },
+          {
+            id: crypto.randomUUID(),
+            type: "ai_sdk",
+            position: { x: 200, y: 0 },
+            data: { label: "B", slug: "generator" },
+          },
         ],
         edges: [],
       };
@@ -293,7 +339,12 @@ describe("pipeline CRUD (PGlite integration)", () => {
       const pipelineId = await seedPipeline();
       const body = {
         nodes: [
-          { id: crypto.randomUUID(), type: "ai_sdk", position: { x: 0, y: 0 }, data: { label: "A", slug: "Model A" } },
+          {
+            id: crypto.randomUUID(),
+            type: "ai_sdk",
+            position: { x: 0, y: 0 },
+            data: { label: "A", slug: "Model A" },
+          },
         ],
         edges: [],
       };
@@ -308,8 +359,18 @@ describe("pipeline CRUD (PGlite integration)", () => {
       const pipelineId = await seedPipeline();
       const body = {
         nodes: [
-          { id: crypto.randomUUID(), type: "trigger", position: { x: 0, y: 0 }, data: { label: "Trigger", slug: null } },
-          { id: crypto.randomUUID(), type: "ai_sdk", position: { x: 200, y: 0 }, data: { label: "Gen", slug: null } },
+          {
+            id: crypto.randomUUID(),
+            type: "trigger",
+            position: { x: 0, y: 0 },
+            data: { label: "Trigger", slug: null },
+          },
+          {
+            id: crypto.randomUUID(),
+            type: "ai_sdk",
+            position: { x: 200, y: 0 },
+            data: { label: "Gen", slug: null },
+          },
         ],
         edges: [],
       };
@@ -323,8 +384,18 @@ describe("pipeline CRUD (PGlite integration)", () => {
       const n1 = crypto.randomUUID();
       const body = {
         nodes: [
-          { id: n1, type: "ai_sdk", position: { x: 0, y: 0 }, data: { label: "Generator", slug: "generator" } },
-          { id: crypto.randomUUID(), type: "metric_capture", position: { x: 200, y: 0 }, data: { label: "Metrics", slug: "metrics" } },
+          {
+            id: n1,
+            type: "ai_sdk",
+            position: { x: 0, y: 0 },
+            data: { label: "Generator", slug: "generator" },
+          },
+          {
+            id: crypto.randomUUID(),
+            type: "metric_capture",
+            position: { x: 200, y: 0 },
+            data: { label: "Metrics", slug: "metrics" },
+          },
         ],
         edges: [],
       };
@@ -333,7 +404,10 @@ describe("pipeline CRUD (PGlite integration)", () => {
       expect(res.status).toBe(200);
 
       // Verify slug is returned in GET
-      const getRes = await getPipeline(new Request("http://localhost"), makeParams(pipelineId));
+      const getRes = await getPipeline(
+        new Request("http://localhost"),
+        makeParams(pipelineId),
+      );
       const data = await getRes.json();
       const gen = data.nodes.find((n: any) => n.id === n1);
       expect(gen.data.slug).toBe("generator");
@@ -394,7 +468,13 @@ describe("pipeline CRUD (PGlite integration)", () => {
         },
       ],
       edges: [
-        { id: "tmpl-e1", sourceNodeId: "tmpl-n1", sourceHandle: null, targetNodeId: "tmpl-n2", targetHandle: null },
+        {
+          id: "tmpl-e1",
+          sourceNodeId: "tmpl-n1",
+          sourceHandle: null,
+          targetNodeId: "tmpl-n2",
+          targetHandle: null,
+        },
       ],
     };
 
@@ -415,7 +495,10 @@ describe("pipeline CRUD (PGlite integration)", () => {
     test("201 creates pipeline pre-populated from template", async () => {
       const templateId = await seedTemplate();
       const res = await createPipeline(
-        postJson({ name: `From Tmpl ${crypto.randomUUID().slice(0, 8)}`, templateId }),
+        postJson({
+          name: `From Tmpl ${crypto.randomUUID().slice(0, 8)}`,
+          templateId,
+        }),
       );
       expect(res.status).toBe(201);
       const data = await res.json();
@@ -429,23 +512,41 @@ describe("pipeline CRUD (PGlite integration)", () => {
       expect(pipeline.nodes.length).toBe(2);
       expect(pipeline.edges.length).toBe(1);
       expect(pipeline.triggerSchema).toEqual({ prompt: "" });
-      const gen = pipeline.nodes.find((n: { data: { slug?: string | null } }) => n.data.slug === "generator");
+      const gen = pipeline.nodes.find(
+        (n: { data: { slug?: string | null } }) => n.data.slug === "generator",
+      );
       expect(gen).toBeDefined();
     });
 
     test("fresh UUIDs — no collision between two pipelines from same template", async () => {
       const templateId = await seedTemplate();
       const res1 = await createPipeline(
-        postJson({ name: `Clone A ${crypto.randomUUID().slice(0, 8)}`, templateId }),
+        postJson({
+          name: `Clone A ${crypto.randomUUID().slice(0, 8)}`,
+          templateId,
+        }),
       );
       const res2 = await createPipeline(
-        postJson({ name: `Clone B ${crypto.randomUUID().slice(0, 8)}`, templateId }),
+        postJson({
+          name: `Clone B ${crypto.randomUUID().slice(0, 8)}`,
+          templateId,
+        }),
       );
       expect(res1.status).toBe(201);
       expect(res2.status).toBe(201);
 
-      const p1 = await (await getPipeline(new Request("http://localhost"), makeParams((await res1.clone().json()).id))).json();
-      const p2 = await (await getPipeline(new Request("http://localhost"), makeParams((await res2.clone().json()).id))).json();
+      const p1 = await (
+        await getPipeline(
+          new Request("http://localhost"),
+          makeParams((await res1.clone().json()).id),
+        )
+      ).json();
+      const p2 = await (
+        await getPipeline(
+          new Request("http://localhost"),
+          makeParams((await res2.clone().json()).id),
+        )
+      ).json();
 
       const nodeIds1 = p1.nodes.map((n: any) => n.id);
       const nodeIds2 = p2.nodes.map((n: any) => n.id);
@@ -472,13 +573,18 @@ describe("pipeline CRUD (PGlite integration)", () => {
     test("404 on template from another org", async () => {
       // Create a second org via test helpers so the FK is satisfied
       const otherCtx = await createAuthenticatedUser();
-      const otherOrgTemplateId = await seedTemplate({ orgId: otherCtx.organizationId });
+      const otherOrgTemplateId = await seedTemplate({
+        orgId: otherCtx.organizationId,
+      });
 
       // Switch back to original user's headers
       setActiveHeaders(ctx.headers);
 
       const res = await createPipeline(
-        postJson({ name: "Other Org Template", templateId: otherOrgTemplateId }),
+        postJson({
+          name: "Other Org Template",
+          templateId: otherOrgTemplateId,
+        }),
       );
       expect(res.status).toBe(404);
     });

@@ -8,9 +8,10 @@ export const apiRequestHandler: StepHandler<ApiRequestConfig> = async (
   "use step";
   const context = { steps: input.steps, trigger: input.trigger };
 
-  const url = typeof config.url === "string"
-    ? String(resolveTemplate(config.url, context))
-    : config.url;
+  const url =
+    typeof config.url === "string"
+      ? String(resolveTemplate(config.url, context))
+      : config.url;
 
   const headers: Record<string, string> = config.headers
     ? (resolveTemplate(config.headers, context) as Record<string, string>)

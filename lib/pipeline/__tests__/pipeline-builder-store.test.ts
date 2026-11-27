@@ -7,15 +7,15 @@ mock.module("@xyflow/react", () => ({
     nodes: Array<{ id: string }>,
   ) =>
     changes.reduce(
-      (acc, c) => (c.type === "remove" ? acc.filter((n) => n.id !== c.id) : acc),
+      (acc, c) =>
+        c.type === "remove" ? acc.filter((n) => n.id !== c.id) : acc,
       nodes,
     ),
   applyEdgeChanges: (_changes: unknown, edges: unknown) => edges,
 }));
 
-const { usePipelineBuilderStore, TRIGGER_NODE_ID } = await import(
-  "@/lib/stores/pipeline-builder"
-);
+const { usePipelineBuilderStore, TRIGGER_NODE_ID } =
+  await import("@/lib/stores/pipeline-builder");
 
 function resetStore() {
   usePipelineBuilderStore.setState({
@@ -32,7 +32,9 @@ describe("pipeline builder store — trigger schema", () => {
   beforeEach(resetStore);
 
   test("setTriggerSchema replaces the schema and marks dirty", () => {
-    usePipelineBuilderStore.getState().setTriggerSchema({ prompt: "", temperature: 0 });
+    usePipelineBuilderStore
+      .getState()
+      .setTriggerSchema({ prompt: "", temperature: 0 });
     const { triggerSchema, dirty } = usePipelineBuilderStore.getState();
     expect(triggerSchema).toEqual({ prompt: "", temperature: 0 });
     expect(dirty).toBe(true);
@@ -104,7 +106,11 @@ describe("pipeline builder store — trigger edge wiring", () => {
           id: stepNodeId,
           type: "ai_sdk",
           position: { x: 200, y: 0 },
-          data: { label: "Model", slug: "model", config: { promptTemplate: "" } },
+          data: {
+            label: "Model",
+            slug: "model",
+            config: { promptTemplate: "" },
+          },
         },
       ],
       edges: [],

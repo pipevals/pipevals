@@ -180,7 +180,11 @@ export function DatasetList({ initialDatasets }: DatasetListProps) {
               className="h-6 pl-7 text-xs"
             />
           </div>
-          <Button onClick={() => setCreating(true)} size="sm" disabled={readOnly}>
+          <Button
+            onClick={() => setCreating(true)}
+            size="sm"
+            disabled={readOnly}
+          >
             New Dataset
           </Button>
         </div>
@@ -237,9 +241,7 @@ export function DatasetList({ initialDatasets }: DatasetListProps) {
                 </span>
                 <span className="flex items-center gap-3 text-xs text-muted-foreground">
                   <span>{d.itemCount} items</span>
-                  <span>
-                    {Object.keys(d.schema).join(", ")}
-                  </span>
+                  <span>{Object.keys(d.schema).join(", ")}</span>
                   {d.description && (
                     <span className="truncate">{d.description}</span>
                   )}
@@ -353,9 +355,7 @@ export function DatasetList({ initialDatasets }: DatasetListProps) {
                         next[i] = e.target.value;
                         setSchemaKeys(next);
                       }}
-                      placeholder={
-                        i === 0 ? "e.g., prompt" : "e.g., expected"
-                      }
+                      placeholder={i === 0 ? "e.g., prompt" : "e.g., expected"}
                       onKeyDown={(e) => {
                         if (e.key === "Enter") {
                           e.preventDefault();

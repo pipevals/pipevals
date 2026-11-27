@@ -38,7 +38,10 @@ export function EvalRunTrendsChart({ dataPoints, metricNames }: Props) {
       <h3 className="text-sm font-medium text-foreground">Eval Run Trends</h3>
       <div className="h-72 w-full">
         <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={chartData} margin={{ top: 8, right: 16, bottom: 8, left: 0 }}>
+          <LineChart
+            data={chartData}
+            margin={{ top: 8, right: 16, bottom: 8, left: 0 }}
+          >
             <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
             <XAxis
               dataKey="date"

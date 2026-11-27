@@ -13,10 +13,17 @@ type RouteParams = { params: Promise<{ id: string }> };
 
 export async function POST(request: Request, { params }: RouteParams) {
   const { id } = await params;
-  const result = await requirePipeline(id, { withGraph: true, write: true, apiKey: true });
+  const result = await requirePipeline(id, {
+    withGraph: true,
+    write: true,
+    apiKey: true,
+  });
   if ("error" in result) return result.error;
 
-  const graphSnapshot = buildGraphSnapshot(result.pipeline.nodes, result.pipeline.edges);
+  const graphSnapshot = buildGraphSnapshot(
+    result.pipeline.nodes,
+    result.pipeline.edges,
+  );
   if (!graphSnapshot) {
     return NextResponse.json(
       { error: "Pipeline has no nodes to execute" },
@@ -25,7 +32,10 @@ export async function POST(request: Request, { params }: RouteParams) {
   }
 
   const body = await request.json().catch(() => ({}));
-  const pipelineTriggerSchema = (result.pipeline.triggerSchema ?? {}) as Record<string, unknown>;
+  const pipelineTriggerSchema = (result.pipeline.triggerSchema ?? {}) as Record<
+    string,
+    unknown
+  >;
   const validator = buildTriggerValidator(pipelineTriggerSchema);
   const parsed = validator.safeParse(body);
   if (!parsed.success) {
@@ -79,7 +89,10 @@ export async function GET(request: Request, { params }: RouteParams) {
   const { limit, offset } = parsePagination(url);
 
   const filter = evalRunId
-    ? and(eq(pipelineRuns.pipelineId, id), eq(pipelineRuns.evalRunId, evalRunId))
+    ? and(
+        eq(pipelineRuns.pipelineId, id),
+        eq(pipelineRuns.evalRunId, evalRunId),
+      )
     : and(eq(pipelineRuns.pipelineId, id), isNull(pipelineRuns.evalRunId));
 
   const [runs, [{ totalCount }]] = await Promise.all([
@@ -97,10 +110,7 @@ export async function GET(request: Request, { params }: RouteParams) {
       .orderBy(desc(pipelineRuns.createdAt))
       .limit(limit)
       .offset(offset),
-    db
-      .select({ totalCount: count() })
-      .from(pipelineRuns)
-      .where(filter),
+    db.select({ totalCount: count() }).from(pipelineRuns).where(filter),
   ]);
 
   return paginatedResponse(runs, totalCount);

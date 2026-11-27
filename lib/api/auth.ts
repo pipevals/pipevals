@@ -45,7 +45,9 @@ type AuthOptions = { write?: boolean; withRole?: boolean; apiKey?: boolean };
 /**
  * Attempts API key authentication. Returns the verified userId or null.
  */
-async function verifyApiKey(reqHeaders: Headers): Promise<ApiKeyAuthResult | null> {
+async function verifyApiKey(
+  reqHeaders: Headers,
+): Promise<ApiKeyAuthResult | null> {
   const apiKeyHeader = reqHeaders.get("x-api-key");
   if (!apiKeyHeader) return null;
 
@@ -55,7 +57,11 @@ async function verifyApiKey(reqHeaders: Headers): Promise<ApiKeyAuthResult | nul
 
   if (!result.valid || !result.key) return null;
 
-  return { fromApiKey: true, userId: result.key.referenceId, organizationId: null };
+  return {
+    fromApiKey: true,
+    userId: result.key.referenceId,
+    organizationId: null,
+  };
 }
 
 /**
@@ -67,8 +73,12 @@ async function verifyApiKey(reqHeaders: Headers): Promise<ApiKeyAuthResult | nul
  * With `{ apiKey: true }`: also accepts x-api-key header (org inferred later by caller).
  */
 export async function requireAuth(): Promise<AuthError | AuthSuccessBase>;
-export async function requireAuth(options: AuthOptions & { apiKey: true }): Promise<AuthError | AuthSuccessFull | ApiKeyAuthResult>;
-export async function requireAuth(options: AuthOptions): Promise<AuthError | AuthSuccessFull>;
+export async function requireAuth(
+  options: AuthOptions & { apiKey: true },
+): Promise<AuthError | AuthSuccessFull | ApiKeyAuthResult>;
+export async function requireAuth(
+  options: AuthOptions,
+): Promise<AuthError | AuthSuccessFull>;
 export async function requireAuth(
   options?: AuthOptions,
 ): Promise<AuthError | AuthSuccess | ApiKeyAuthResult> {
@@ -86,7 +96,9 @@ export async function requireAuth(
   });
 
   if (!session) {
-    return { error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
+    return {
+      error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }),
+    };
   }
 
   const organizationId = session.session.activeOrganizationId;
@@ -99,12 +111,19 @@ export async function requireAuth(
     };
   }
 
-  const base: AuthSuccessBase = { session, userId: session.user.id, organizationId };
+  const base: AuthSuccessBase = {
+    session,
+    userId: session.user.id,
+    organizationId,
+  };
 
   if (!options) return base;
 
   const membership = await db.query.member.findFirst({
-    where: and(eq(member.userId, session.user.id), eq(member.organizationId, organizationId)),
+    where: and(
+      eq(member.userId, session.user.id),
+      eq(member.organizationId, organizationId),
+    ),
   });
 
   if (!membership) {
@@ -155,7 +174,10 @@ export async function requireSessionWithOrg() {
   if (!organizationId) redirect("/sign-in");
 
   const membership = await db.query.member.findFirst({
-    where: and(eq(member.userId, session.user.id), eq(member.organizationId, organizationId)),
+    where: and(
+      eq(member.userId, session.user.id),
+      eq(member.organizationId, organizationId),
+    ),
   });
   if (!membership) redirect("/sign-in");
 
@@ -167,7 +189,12 @@ type NodeRow = typeof pipelineNodes.$inferSelect;
 type EdgeRow = typeof pipelineEdges.$inferSelect;
 
 type PipelineWithGraph = PipelineRow & { nodes: NodeRow[]; edges: EdgeRow[] };
-type PipelineOptions = { withGraph?: boolean; write?: boolean; withRole?: boolean; apiKey?: boolean };
+type PipelineOptions = {
+  withGraph?: boolean;
+  write?: boolean;
+  withRole?: boolean;
+  apiKey?: boolean;
+};
 
 /**
  * Auth + pipeline ownership check. Returns 401/403/404 or the pipeline
@@ -183,34 +210,64 @@ type PipelineOptions = { withGraph?: boolean; write?: boolean; withRole?: boolea
 // skips the first overload (requires object with apiKey: true) and matches the second.
 export async function requirePipeline(
   pipelineId: string,
-  options: { withGraph: true; write?: boolean; withRole?: boolean; apiKey: true },
-): Promise<AuthError | (AuthSuccessFull & { pipeline: PipelineWithGraph }) | ApiKeyPipelineResult<PipelineWithGraph>>;
+  options: {
+    withGraph: true;
+    write?: boolean;
+    withRole?: boolean;
+    apiKey: true;
+  },
+): Promise<
+  | AuthError
+  | (AuthSuccessFull & { pipeline: PipelineWithGraph })
+  | ApiKeyPipelineResult<PipelineWithGraph>
+>;
 export async function requirePipeline(
   pipelineId: string,
-  options: true | { withGraph: true; write?: boolean; withRole?: boolean; apiKey?: false },
+  options:
+    | true
+    | { withGraph: true; write?: boolean; withRole?: boolean; apiKey?: false },
 ): Promise<AuthError | (AuthSuccessFull & { pipeline: PipelineWithGraph })>;
 export async function requirePipeline(
   pipelineId: string,
   options: { withGraph?: false; write?: boolean; withRole: true; apiKey: true },
-): Promise<AuthError | (AuthSuccessFull & { pipeline: PipelineRow }) | ApiKeyPipelineResult<PipelineRow>>;
+): Promise<
+  | AuthError
+  | (AuthSuccessFull & { pipeline: PipelineRow })
+  | ApiKeyPipelineResult<PipelineRow>
+>;
 export async function requirePipeline(
   pipelineId: string,
-  options: { withGraph?: false; write?: boolean; withRole: true; apiKey?: false },
+  options: {
+    withGraph?: false;
+    write?: boolean;
+    withRole: true;
+    apiKey?: false;
+  },
 ): Promise<AuthError | (AuthSuccessFull & { pipeline: PipelineRow })>;
 export async function requirePipeline(
   pipelineId: string,
-  options?: false | { withGraph?: false; write?: boolean; withRole?: false; apiKey?: false },
+  options?:
+    | false
+    | { withGraph?: false; write?: boolean; withRole?: false; apiKey?: false },
 ): Promise<AuthError | (AuthSuccessBase & { pipeline: PipelineRow })>;
 export async function requirePipeline(
   pipelineId: string,
   options?: boolean | PipelineOptions,
-): Promise<AuthError | (AuthSuccess & { pipeline: PipelineRow | PipelineWithGraph }) | ApiKeyPipelineResult<PipelineRow | PipelineWithGraph>> {
+): Promise<
+  | AuthError
+  | (AuthSuccess & { pipeline: PipelineRow | PipelineWithGraph })
+  | ApiKeyPipelineResult<PipelineRow | PipelineWithGraph>
+> {
   const opts: PipelineOptions =
-    typeof options === "boolean" ? { withGraph: options } : options ?? {};
+    typeof options === "boolean" ? { withGraph: options } : (options ?? {});
 
   const needsMember = opts.write || opts.withRole;
   const authResult = opts.apiKey
-    ? await requireAuth({ write: opts.write, withRole: opts.withRole, apiKey: true })
+    ? await requireAuth({
+        write: opts.write,
+        withRole: opts.withRole,
+        apiKey: true,
+      })
     : needsMember
       ? await requireAuth({ write: opts.write, withRole: opts.withRole })
       : await requireAuth();
@@ -229,7 +286,10 @@ export async function requirePipeline(
 
     if (!pipeline) {
       return {
-        error: NextResponse.json({ error: "Pipeline not found" }, { status: 404 }),
+        error: NextResponse.json(
+          { error: "Pipeline not found" },
+          { status: 404 },
+        ),
       };
     }
 
@@ -242,13 +302,19 @@ export async function requirePipeline(
 
     if (!membership) {
       return {
-        error: NextResponse.json({ error: "Pipeline not found" }, { status: 404 }),
+        error: NextResponse.json(
+          { error: "Pipeline not found" },
+          { status: 404 },
+        ),
       };
     }
 
     if (opts.write && membership.role === "guest") {
       return {
-        error: NextResponse.json({ error: "Insufficient permissions" }, { status: 403 }),
+        error: NextResponse.json(
+          { error: "Insufficient permissions" },
+          { status: 403 },
+        ),
       };
     }
 
@@ -268,7 +334,10 @@ export async function requirePipeline(
   );
 
   const pipeline = opts.withGraph
-    ? await db.query.pipelines.findFirst({ where, with: { nodes: true, edges: true } })
+    ? await db.query.pipelines.findFirst({
+        where,
+        with: { nodes: true, edges: true },
+      })
     : await db.query.pipelines.findFirst({ where });
 
   if (!pipeline) {
@@ -308,10 +377,7 @@ export async function requireDataset(
 
   if (!dataset) {
     return {
-      error: NextResponse.json(
-        { error: "Dataset not found" },
-        { status: 404 },
-      ),
+      error: NextResponse.json({ error: "Dataset not found" }, { status: 404 }),
     };
   }
 

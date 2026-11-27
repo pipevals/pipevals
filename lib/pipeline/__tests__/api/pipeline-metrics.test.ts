@@ -8,12 +8,10 @@ import {
 
 const { db: testDb } = await setupMocks();
 
-const { GET: getMetrics } = await import(
-  "@/app/api/pipelines/[id]/runs/metrics/route"
-);
-const { pipelines, pipelineNodes, pipelineRuns, stepResults } = await import(
-  "@/lib/db/pipeline-schema"
-);
+const { GET: getMetrics } =
+  await import("@/app/api/pipelines/[id]/runs/metrics/route");
+const { pipelines, pipelineNodes, pipelineRuns, stepResults } =
+  await import("@/lib/db/pipeline-schema");
 
 let ctx: TestContext;
 
@@ -252,7 +250,14 @@ describe("GET /api/pipelines/:id/runs/metrics", () => {
         triggerPayload: {},
         graphSnapshot: {
           nodes: [
-            { id: nodeId, type: "transform", label: "T", config: {}, positionX: 0, positionY: 0 },
+            {
+              id: nodeId,
+              type: "transform",
+              label: "T",
+              config: {},
+              positionX: 0,
+              positionY: 0,
+            },
           ],
           edges: [],
         },
@@ -268,8 +273,8 @@ describe("GET /api/pipelines/:id/runs/metrics", () => {
     const data = await res.json();
     expect(data.runs.length).toBeGreaterThanOrEqual(3);
 
-    const dates = data.runs.map(
-      (r: { createdAt: string }) => new Date(r.createdAt).getTime(),
+    const dates = data.runs.map((r: { createdAt: string }) =>
+      new Date(r.createdAt).getTime(),
     );
     for (let i = 1; i < dates.length; i++) {
       expect(dates[i]).toBeGreaterThanOrEqual(dates[i - 1]);

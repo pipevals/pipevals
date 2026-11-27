@@ -24,12 +24,20 @@ export async function GET(request: Request, { params }: RouteParams) {
 
   let where;
   if (evalRunId) {
-    where = and(eq(pipelineRuns.pipelineId, id), eq(pipelineRuns.evalRunId, evalRunId), terminalFilter);
+    where = and(
+      eq(pipelineRuns.pipelineId, id),
+      eq(pipelineRuns.evalRunId, evalRunId),
+      terminalFilter,
+    );
   } else if (scope === "all") {
     where = and(eq(pipelineRuns.pipelineId, id), terminalFilter);
   } else {
     // Default: ad-hoc runs only (consistent with GET /runs)
-    where = and(eq(pipelineRuns.pipelineId, id), isNull(pipelineRuns.evalRunId), terminalFilter);
+    where = and(
+      eq(pipelineRuns.pipelineId, id),
+      isNull(pipelineRuns.evalRunId),
+      terminalFilter,
+    );
   }
 
   const { limit, offset } = parsePagination(url);

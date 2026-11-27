@@ -1,4 +1,8 @@
-import { createAuthMiddleware, APIError, getSessionFromCtx } from "better-auth/api";
+import {
+  createAuthMiddleware,
+  APIError,
+  getSessionFromCtx,
+} from "better-auth/api";
 import { defaultAc } from "better-auth/plugins/organization/access";
 import type { Role } from "better-auth/plugins/access";
 import type { PgDatabase } from "drizzle-orm/pg-core";
@@ -36,16 +40,13 @@ export function createGuestHooks(db: PgDatabase<any, typeof schema>) {
       const session = await getSessionFromCtx(ctx);
       if (!session) return;
 
-      const activeOrgId = session.session
-        .activeOrganizationId as string | undefined;
+      const activeOrgId = session.session.activeOrganizationId as
+        string | undefined;
       if (!activeOrgId) return;
 
       const memberRecord = await db.query.member.findFirst({
         where: (m, { and, eq }) =>
-          and(
-            eq(m.userId, session.user.id),
-            eq(m.organizationId, activeOrgId),
-          ),
+          and(eq(m.userId, session.user.id), eq(m.organizationId, activeOrgId)),
       });
 
       if (memberRecord?.role === "guest") {

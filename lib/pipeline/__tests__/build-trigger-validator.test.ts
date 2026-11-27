@@ -63,17 +63,19 @@ describe("buildTriggerValidator", () => {
     });
 
     expect(
-      validator.safeParse({ prompt: "hi", temperature: 0.5, verbose: true }).success,
+      validator.safeParse({ prompt: "hi", temperature: 0.5, verbose: true })
+        .success,
     ).toBe(true);
 
     // missing required field
-    expect(
-      validator.safeParse({ prompt: "hi", verbose: true }).success,
-    ).toBe(false);
+    expect(validator.safeParse({ prompt: "hi", verbose: true }).success).toBe(
+      false,
+    );
 
     // wrong type
     expect(
-      validator.safeParse({ prompt: "hi", temperature: "warm", verbose: true }).success,
+      validator.safeParse({ prompt: "hi", temperature: "warm", verbose: true })
+        .success,
     ).toBe(false);
   });
 

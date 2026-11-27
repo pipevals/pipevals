@@ -26,5 +26,9 @@ export function useTaskLoader(pipelineId: string) {
     },
   );
 
-  return { loading: isLoading, error: error ? String(error) : null, refresh: mutate };
+  return {
+    loading: isLoading,
+    error: error ? String(error) : null,
+    refresh: mutate,
+  };
 }

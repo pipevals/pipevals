@@ -18,10 +18,7 @@ export async function GET(request: Request, { params }: RouteParams) {
   });
 
   if (!evalRun) {
-    return NextResponse.json(
-      { error: "Eval run not found" },
-      { status: 404 },
-    );
+    return NextResponse.json({ error: "Eval run not found" }, { status: 404 });
   }
 
   const evalRunFilter = eq(pipelineRuns.evalRunId, evalRunId);
@@ -45,9 +42,10 @@ export async function GET(request: Request, { params }: RouteParams) {
         status: derived.status,
         completedItems: derived.completedItems,
         failedItems: derived.failedItems,
-        completedAt: derived.status === "completed" || derived.status === "failed"
-          ? evalRun.completedAt ?? new Date()
-          : null,
+        completedAt:
+          derived.status === "completed" || derived.status === "failed"
+            ? (evalRun.completedAt ?? new Date())
+            : null,
       })
       .where(eq(evalRuns.id, evalRunId));
   }

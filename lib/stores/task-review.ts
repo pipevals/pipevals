@@ -33,7 +33,8 @@ export const useTaskReviewStore = create<TaskReviewState>((set, get) => ({
   selectedTaskId: null,
   statusFilter: "all",
 
-  init: (pipelineId) => set({ pipelineId, tasks: [], selectedTaskId: null, statusFilter: "all" }),
+  init: (pipelineId) =>
+    set({ pipelineId, tasks: [], selectedTaskId: null, statusFilter: "all" }),
 
   setTasks: (tasks) => {
     const { selectedTaskId, statusFilter } = get();

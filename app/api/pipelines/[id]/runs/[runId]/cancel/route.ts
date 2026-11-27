@@ -14,10 +14,7 @@ export async function POST(_request: Request, { params }: RouteParams) {
   if ("error" in result) return result.error;
 
   const run = await db.query.pipelineRuns.findFirst({
-    where: and(
-      eq(pipelineRuns.id, runId),
-      eq(pipelineRuns.pipelineId, id),
-    ),
+    where: and(eq(pipelineRuns.id, runId), eq(pipelineRuns.pipelineId, id)),
   });
 
   if (!run) {
@@ -53,10 +50,7 @@ export async function POST(_request: Request, { params }: RouteParams) {
       .update(stepResults)
       .set({ status: "failed", completedAt: now })
       .where(
-        and(
-          eq(stepResults.runId, runId),
-          eq(stepResults.status, "running"),
-        ),
+        and(eq(stepResults.runId, runId), eq(stepResults.status, "running")),
       ),
   ]);
 

@@ -17,7 +17,9 @@ async function seedDemoOrg() {
     where: (org, { eq }) => eq(org.slug, DEFAULT_ORG_SLUG),
   });
   if (existing) {
-    console.log(`Demo organization already exists (id: ${existing.id}). Skipping...`);
+    console.log(
+      `Demo organization already exists (id: ${existing.id}). Skipping...`,
+    );
     return;
   }
 
@@ -32,7 +34,9 @@ async function seedDemoOrg() {
       },
     });
     userId = user.id;
-    console.log(`Demo user created (email: ${SEED_USER_EMAIL}, password: ${SEED_USER_PASSWORD})`);
+    console.log(
+      `Demo user created (email: ${SEED_USER_EMAIL}, password: ${SEED_USER_PASSWORD})`,
+    );
   } catch (error) {
     console.error("Failed to create demo user:", error);
     const existingUser = await db.query.user.findFirst({

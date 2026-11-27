@@ -69,7 +69,10 @@ export function TaskDisplayData({
     return (
       <div className="grid grid-cols-2 gap-0">
         {entries.map(([label, value]) => (
-          <div key={label} className="border-b border-border p-6 first:border-r">
+          <div
+            key={label}
+            className="border-b border-border p-6 first:border-r"
+          >
             <DisplayEntry label={label} value={value} />
           </div>
         ))}

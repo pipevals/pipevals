@@ -17,7 +17,9 @@ const ENTRIES_PER_SECOND = 1.5;
 const CLOSING_DURATION = 5 * FPS;
 
 function tierDuration(entryCount: number) {
-  return Math.round(TIER_BASE_DURATION + (entryCount / ENTRIES_PER_SECOND) * FPS);
+  return Math.round(
+    TIER_BASE_DURATION + (entryCount / ENTRIES_PER_SECOND) * FPS,
+  );
 }
 
 export function getTerminalTotalDuration() {
@@ -38,7 +40,7 @@ export function TerminalComposition() {
   sequences.push(
     <Sequence key="title" from={offset} durationInFrames={TITLE_DURATION}>
       <TerminalTitleScene />
-    </Sequence>
+    </Sequence>,
   );
   offset += TITLE_DURATION;
 
@@ -48,7 +50,7 @@ export function TerminalComposition() {
     sequences.push(
       <Sequence key={tier.title} from={offset} durationInFrames={duration}>
         <TerminalTierScene tier={tier} />
-      </Sequence>
+      </Sequence>,
     );
     offset += duration;
   }
@@ -57,7 +59,7 @@ export function TerminalComposition() {
   sequences.push(
     <Sequence key="closing" from={offset} durationInFrames={CLOSING_DURATION}>
       <TerminalClosingScene />
-    </Sequence>
+    </Sequence>,
   );
 
   return (

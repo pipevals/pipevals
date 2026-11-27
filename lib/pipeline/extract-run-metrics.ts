@@ -22,7 +22,9 @@ interface RunWithStepResults {
   }[];
 }
 
-export function extractRunMetrics(runs: RunWithStepResults[]): MetricRunEntry[] {
+export function extractRunMetrics(
+  runs: RunWithStepResults[],
+): MetricRunEntry[] {
   return runs.map((run) => {
     const snapshot = run.graphSnapshot as { nodes?: unknown } | null;
     const snapshotNodes: SnapshotNode[] = Array.isArray(snapshot?.nodes)
@@ -30,9 +32,7 @@ export function extractRunMetrics(runs: RunWithStepResults[]): MetricRunEntry[] 
       : [];
 
     const metricNodeIds = new Set(
-      snapshotNodes
-        .filter((n) => n.type === "metric_capture")
-        .map((n) => n.id),
+      snapshotNodes.filter((n) => n.type === "metric_capture").map((n) => n.id),
     );
 
     const metrics: Record<string, unknown> = {};
@@ -57,8 +57,7 @@ export function extractRunMetrics(runs: RunWithStepResults[]): MetricRunEntry[] 
     let durationMs: number | null = null;
     if (run.startedAt && run.completedAt) {
       durationMs =
-        new Date(run.completedAt).getTime() -
-        new Date(run.startedAt).getTime();
+        new Date(run.completedAt).getTime() - new Date(run.startedAt).getTime();
     }
 
     return {

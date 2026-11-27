@@ -1,4 +1,9 @@
-import { AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
+import {
+  AbsoluteFill,
+  interpolate,
+  useCurrentFrame,
+  useVideoConfig,
+} from "remotion";
 import type { CreditTier } from "../../credits-data";
 
 export function TerminalTierScene({ tier }: { tier: CreditTier }) {
@@ -38,7 +43,7 @@ export function TerminalTierScene({ tier }: { tier: CreditTier }) {
           frame,
           [lineDelay, lineDelay + 6],
           [0, 1],
-          { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
+          { extrapolateLeft: "clamp", extrapolateRight: "clamp" },
         );
 
         return (

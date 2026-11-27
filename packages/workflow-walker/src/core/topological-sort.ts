@@ -15,10 +15,7 @@ export function topologicalSort(graph: PipelineGraph): WalkerNode[][] {
   }
 
   for (const edge of graph.edges) {
-    inDegree.set(
-      edge.targetNodeId,
-      (inDegree.get(edge.targetNodeId) ?? 0) + 1,
-    );
+    inDegree.set(edge.targetNodeId, (inDegree.get(edge.targetNodeId) ?? 0) + 1);
   }
 
   let currentLevel: WalkerNode[] = [];

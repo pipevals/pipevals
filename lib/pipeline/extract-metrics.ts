@@ -22,8 +22,8 @@ export function extractMetrics(run: {
   return run.stepResults
     .filter((sr) => metricNodeIds.has(sr.nodeId) && sr.status === "completed")
     .flatMap((sr) =>
-      Object.entries(
-        (sr.output?.metrics as Record<string, unknown>) ?? {},
-      ).map(([name, value]) => ({ name, value })),
+      Object.entries((sr.output?.metrics as Record<string, unknown>) ?? {}).map(
+        ([name, value]) => ({ name, value }),
+      ),
     );
 }

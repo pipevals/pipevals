@@ -10,16 +10,12 @@ import {
 
 const { db: testDb } = await setupMocks();
 
-const { POST: triggerRun } = await import(
-  "@/app/api/pipelines/[id]/runs/route"
-);
-const { PUT: updatePipeline } = await import(
-  "@/app/api/pipelines/[id]/route"
-);
+const { POST: triggerRun } =
+  await import("@/app/api/pipelines/[id]/runs/route");
+const { PUT: updatePipeline } = await import("@/app/api/pipelines/[id]/route");
 
-const { pipelines, pipelineNodes, pipelineEdges } = await import(
-  "@/lib/db/pipeline-schema"
-);
+const { pipelines, pipelineNodes, pipelineEdges } =
+  await import("@/lib/db/pipeline-schema");
 
 let owner: TestContext;
 let apiKeyHeaders: Headers;
@@ -63,8 +59,20 @@ async function seedPipeline(organizationId: string, createdBy: string) {
   const n1 = crypto.randomUUID();
   const n2 = crypto.randomUUID();
   await testDb.insert(pipelineNodes).values([
-    { id: n1, pipelineId: id, type: "api_request", label: "Fetch", config: { url: "https://example.com", method: "GET" } },
-    { id: n2, pipelineId: id, type: "transform", label: "Map", config: { mapping: {} } },
+    {
+      id: n1,
+      pipelineId: id,
+      type: "api_request",
+      label: "Fetch",
+      config: { url: "https://example.com", method: "GET" },
+    },
+    {
+      id: n2,
+      pipelineId: id,
+      type: "transform",
+      label: "Map",
+      config: { mapping: {} },
+    },
   ]);
   await testDb.insert(pipelineEdges).values({
     id: crypto.randomUUID(),
@@ -79,7 +87,9 @@ async function seedPipeline(organizationId: string, createdBy: string) {
 describe("API key authentication", () => {
   beforeAll(async () => {
     owner = await createAuthenticatedUser();
-    const { apiKeyHeaders: akHeaders } = await createApiKeyForUser(owner.headers);
+    const { apiKeyHeaders: akHeaders } = await createApiKeyForUser(
+      owner.headers,
+    );
     apiKeyHeaders = akHeaders;
     pipelineId = await seedPipeline(owner.organizationId, owner.userId);
   });
@@ -88,7 +98,10 @@ describe("API key authentication", () => {
     test("202 with valid API key", async () => {
       setActiveHeaders(apiKeyHeaders);
 
-      const res = await triggerRun(postJson({ prompt: "test" }), runsParams(pipelineId));
+      const res = await triggerRun(
+        postJson({ prompt: "test" }),
+        runsParams(pipelineId),
+      );
       expect(res.status).toBe(202);
 
       const data = await res.json();
@@ -98,35 +111,51 @@ describe("API key authentication", () => {
     test("401 with invalid API key", async () => {
       setActiveHeaders(new Headers({ "x-api-key": "invalid-key-value" }));
 
-      const res = await triggerRun(postJson({ prompt: "test" }), runsParams(pipelineId));
+      const res = await triggerRun(
+        postJson({ prompt: "test" }),
+        runsParams(pipelineId),
+      );
       expect(res.status).toBe(401);
     });
 
     test("401 with no auth at all", async () => {
       setActiveHeaders(new Headers());
 
-      const res = await triggerRun(postJson({ prompt: "test" }), runsParams(pipelineId));
+      const res = await triggerRun(
+        postJson({ prompt: "test" }),
+        runsParams(pipelineId),
+      );
       expect(res.status).toBe(401);
     });
 
     test("404 when API key user is not a member of the pipeline's org", async () => {
       // Create a separate user in a different org with their own API key
       const outsider = await createAuthenticatedUser();
-      const { apiKeyHeaders: outsiderKeyHeaders } = await createApiKeyForUser(outsider.headers);
+      const { apiKeyHeaders: outsiderKeyHeaders } = await createApiKeyForUser(
+        outsider.headers,
+      );
 
       setActiveHeaders(outsiderKeyHeaders);
 
-      const res = await triggerRun(postJson({ prompt: "test" }), runsParams(pipelineId));
+      const res = await triggerRun(
+        postJson({ prompt: "test" }),
+        runsParams(pipelineId),
+      );
       expect(res.status).toBe(404);
     });
 
     test("403 when API key user is a guest in the org", async () => {
       const guest = await createGuestInOrg(owner.organizationId);
-      const { apiKeyHeaders: guestKeyHeaders } = await createApiKeyForUser(guest.headers);
+      const { apiKeyHeaders: guestKeyHeaders } = await createApiKeyForUser(
+        guest.headers,
+      );
 
       setActiveHeaders(guestKeyHeaders);
 
-      const res = await triggerRun(postJson({ prompt: "test" }), runsParams(pipelineId));
+      const res = await triggerRun(
+        postJson({ prompt: "test" }),
+        runsParams(pipelineId),
+      );
       expect(res.status).toBe(403);
     });
   });

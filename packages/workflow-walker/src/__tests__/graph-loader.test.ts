@@ -4,7 +4,10 @@ import { loadGraph } from "../core/graph-loader";
 describe("loadGraph", () => {
   test("normalises optional node and edge fields", () => {
     const graph = loadGraph({
-      nodes: [{ id: "a", type: "transform" }, { id: "b", type: "transform" }],
+      nodes: [
+        { id: "a", type: "transform" },
+        { id: "b", type: "transform" },
+      ],
       edges: [{ id: "e1", sourceNodeId: "a", targetNodeId: "b" }],
     });
 

@@ -2,7 +2,11 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Key01Icon, MoreHorizontalIcon, Delete02Icon } from "@hugeicons/core-free-icons";
+import {
+  Key01Icon,
+  MoreHorizontalIcon,
+  Delete02Icon,
+} from "@hugeicons/core-free-icons";
 import { authClient } from "@/lib/auth-client";
 import { formatDateTime } from "@/lib/format";
 import { useOrgRoleStore, selectReadOnly } from "@/lib/stores/org-role";
@@ -57,7 +61,11 @@ interface ApiKeyRow {
 function extractApiKeys(data: unknown): ApiKeyRow[] {
   if (!data || typeof data !== "object") return [];
   const obj = data as Record<string, unknown>;
-  const list = Array.isArray(obj.apiKeys) ? obj.apiKeys : Array.isArray(data) ? data : [];
+  const list = Array.isArray(obj.apiKeys)
+    ? obj.apiKeys
+    : Array.isArray(data)
+      ? data
+      : [];
   return list as ApiKeyRow[];
 }
 
@@ -97,7 +105,9 @@ export function ApiKeyTable() {
   const handleRevoke = async () => {
     if (!revokeTarget) return;
     setRevokeError(null);
-    const { error } = await authClient.apiKey.delete({ keyId: revokeTarget.id });
+    const { error } = await authClient.apiKey.delete({
+      keyId: revokeTarget.id,
+    });
     if (error) {
       setRevokeError("Failed to revoke key. Please try again.");
       return;
@@ -135,11 +145,16 @@ export function ApiKeyTable() {
             </EmptyMedia>
             <EmptyTitle>No API keys</EmptyTitle>
             <EmptyDescription>
-              Create an API key to access your pipelines from CI, SDKs, or scripts.
+              Create an API key to access your pipelines from CI, SDKs, or
+              scripts.
             </EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
-            <Button size="sm" onClick={() => setCreateOpen(true)} disabled={readOnly}>
+            <Button
+              size="sm"
+              onClick={() => setCreateOpen(true)}
+              disabled={readOnly}
+            >
               Create API Key
             </Button>
           </EmptyContent>
@@ -156,7 +171,11 @@ export function ApiKeyTable() {
   return (
     <>
       <div className="mb-4 flex items-center justify-end">
-        <Button size="sm" onClick={() => setCreateOpen(true)} disabled={readOnly}>
+        <Button
+          size="sm"
+          onClick={() => setCreateOpen(true)}
+          disabled={readOnly}
+        >
           Create API Key
         </Button>
       </div>

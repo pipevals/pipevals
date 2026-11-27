@@ -12,10 +12,7 @@ export async function GET(_request: Request, { params }: RouteParams) {
   if ("error" in result) return result.error;
 
   const run = await db.query.pipelineRuns.findFirst({
-    where: and(
-      eq(pipelineRuns.id, runId),
-      eq(pipelineRuns.pipelineId, id),
-    ),
+    where: and(eq(pipelineRuns.id, runId), eq(pipelineRuns.pipelineId, id)),
     with: {
       stepResults: true,
       pipeline: { columns: { triggerSchema: true } },

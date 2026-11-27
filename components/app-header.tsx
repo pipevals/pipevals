@@ -6,7 +6,11 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Logout01Icon, Moon01Icon, Sun01Icon } from "@hugeicons/core-free-icons";
+import {
+  Logout01Icon,
+  Moon01Icon,
+  Sun01Icon,
+} from "@hugeicons/core-free-icons";
 import { PipevalsLogo } from "@/components/pipevals-logo";
 import { cn } from "@/lib/utils";
 import {
@@ -132,7 +136,10 @@ export function AppHeader({ user }: AppHeaderProps) {
                       <p className="text-sm font-medium">{user.name}</p>
                     )}
                     {role && (
-                      <Badge variant="secondary" className="text-[10px] capitalize">
+                      <Badge
+                        variant="secondary"
+                        className="text-[10px] capitalize"
+                      >
                         {role}
                       </Badge>
                     )}
@@ -149,7 +156,9 @@ export function AppHeader({ user }: AppHeaderProps) {
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 onClick={() =>
-                  signOut({ fetchOptions: { onSuccess: () => router.push("/sign-in") } })
+                  signOut({
+                    fetchOptions: { onSuccess: () => router.push("/sign-in") },
+                  })
                 }
               >
                 <HugeiconsIcon icon={Logout01Icon} size={16} />

@@ -14,7 +14,8 @@ function RatingInput({
 }) {
   const count = field.max - field.min + 1;
   const scores = Array.from({ length: count }, (_, i) => field.min + i);
-  const pct = value != null ? ((value - field.min) / (field.max - field.min)) * 100 : 0;
+  const pct =
+    value != null ? ((value - field.min) / (field.max - field.min)) * 100 : 0;
 
   return (
     <div className="rounded border border-border bg-background p-3">
@@ -154,7 +155,14 @@ export function TaskScoringReadonly({
   rubric: RubricField[];
   values: Record<string, unknown>;
 }) {
-  return <TaskScoringForm rubric={rubric} values={values} onChange={() => {}} disabled />;
+  return (
+    <TaskScoringForm
+      rubric={rubric}
+      values={values}
+      onChange={() => {}}
+      disabled
+    />
+  );
 }
 
 export function TaskScoringForm({

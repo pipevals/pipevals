@@ -35,7 +35,9 @@ describe("transformHandler", () => {
       mapping: { missing: "steps.nonexistent.field" },
     };
 
-    await expect(transformHandler(config, input)).rejects.toThrow("Cannot resolve dot-path");
+    await expect(transformHandler(config, input)).rejects.toThrow(
+      "Cannot resolve dot-path",
+    );
   });
 
   test("empty mapping returns empty object", async () => {

@@ -30,7 +30,9 @@ export function PipelineToolbar() {
         {saving ? (
           <span className="text-xs text-muted-foreground">Saving…</span>
         ) : saveError ? (
-          <span className="text-xs text-destructive" title={saveError}>Save failed</span>
+          <span className="text-xs text-destructive" title={saveError}>
+            Save failed
+          </span>
         ) : !dirty ? (
           <>
             <span className="relative flex h-1.5 w-1.5">

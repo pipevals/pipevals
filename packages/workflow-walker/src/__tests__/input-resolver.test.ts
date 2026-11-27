@@ -34,12 +34,7 @@ describe("resolveInputs", () => {
     results.set("a", { score: 0.9 });
     results.set("b", { text: "hello" });
 
-    const input = resolveInputs(
-      graph.nodeMap.get("c")!,
-      graph,
-      results,
-      {},
-    );
+    const input = resolveInputs(graph.nodeMap.get("c")!, graph, results, {});
 
     expect(input.steps.a).toEqual({ score: 0.9 });
     expect(input.steps.b).toEqual({ text: "hello" });
@@ -49,28 +44,21 @@ describe("resolveInputs", () => {
   test("includes trigger payload", () => {
     const graph = makeGraph([{ id: "a" }], []);
 
-    const input = resolveInputs(
-      graph.nodeMap.get("a")!,
-      graph,
-      new Map(),
-      { prompt: "test" },
-    );
+    const input = resolveInputs(graph.nodeMap.get("a")!, graph, new Map(), {
+      prompt: "test",
+    });
 
     expect(input.trigger).toEqual({ prompt: "test" });
   });
 
   //  a → b       (perspective of a)
   test("entry node with no upstream has empty steps", () => {
-    const graph = makeGraph([{ id: "a" }, { id: "b" }], [
-      { sourceNodeId: "a", targetNodeId: "b" },
-    ]);
-
-    const input = resolveInputs(
-      graph.nodeMap.get("a")!,
-      graph,
-      new Map(),
-      {},
+    const graph = makeGraph(
+      [{ id: "a" }, { id: "b" }],
+      [{ sourceNodeId: "a", targetNodeId: "b" }],
     );
+
+    const input = resolveInputs(graph.nodeMap.get("a")!, graph, new Map(), {});
 
     expect(input.steps).toEqual({});
   });
@@ -85,12 +73,7 @@ describe("resolveInputs", () => {
     const results = new Map<string, Record<string, unknown>>();
     results.set("a", { text: "hello" });
 
-    const input = resolveInputs(
-      graph.nodeMap.get("b")!,
-      graph,
-      results,
-      {},
-    );
+    const input = resolveInputs(graph.nodeMap.get("b")!, graph, results, {});
 
     expect(input.steps.a).toEqual({ text: "hello" });
     expect(input.steps.llm).toEqual({ text: "hello" });
@@ -106,12 +89,7 @@ describe("resolveInputs", () => {
     const results = new Map<string, Record<string, unknown>>();
     results.set("a", { val: 1 });
 
-    const input = resolveInputs(
-      graph.nodeMap.get("b")!,
-      graph,
-      results,
-      {},
-    );
+    const input = resolveInputs(graph.nodeMap.get("b")!, graph, results, {});
 
     expect(input.steps.a).toEqual({ val: 1 });
     expect(Object.keys(input.steps)).toEqual(["a"]);
@@ -127,12 +105,7 @@ describe("resolveInputs", () => {
     const results = new Map<string, Record<string, unknown>>();
     results.set("a", { val: 1 });
 
-    const input = resolveInputs(
-      graph.nodeMap.get("b")!,
-      graph,
-      results,
-      {},
-    );
+    const input = resolveInputs(graph.nodeMap.get("b")!, graph, results, {});
 
     expect(input.steps.a).toEqual({ val: 1 });
     expect(input.steps.Generator).toBeUndefined();
@@ -154,12 +127,7 @@ describe("resolveInputs", () => {
     const results = new Map<string, Record<string, unknown>>();
     results.set("a", { val: 1 });
 
-    const input = resolveInputs(
-      graph.nodeMap.get("c")!,
-      graph,
-      results,
-      {},
-    );
+    const input = resolveInputs(graph.nodeMap.get("c")!, graph, results, {});
 
     expect(input.steps.a).toEqual({ val: 1 });
     expect(input.steps.b).toBeUndefined();

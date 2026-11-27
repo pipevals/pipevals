@@ -46,7 +46,13 @@ export function PipelineCanvas() {
       // Ignore when typing in an input/textarea/contentEditable
       const el = e.target as HTMLElement;
       const tag = el?.tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || el?.isContentEditable) return;
+      if (
+        tag === "INPUT" ||
+        tag === "TEXTAREA" ||
+        tag === "SELECT" ||
+        el?.isContentEditable
+      )
+        return;
 
       if (e.key === "z" && e.shiftKey) {
         e.preventDefault();

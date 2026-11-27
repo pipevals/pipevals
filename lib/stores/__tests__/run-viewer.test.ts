@@ -187,7 +187,11 @@ describe("computeEdgeState", () => {
   });
 
   test("inactive for condition node edge on non-active branch", () => {
-    const statusMap = { cond: "completed" as const, a: "completed" as const, b: "skipped" as const };
+    const statusMap = {
+      cond: "completed" as const,
+      a: "completed" as const,
+      b: "skipped" as const,
+    };
     const resultMap = {
       cond: makeStepResult({
         nodeId: "cond",
@@ -331,18 +335,18 @@ describe("snapshotToFlow", () => {
 
   test("dims inactive conditional branch edges", () => {
     const snapshot = makeSnapshot({
-      nodes: [
-        { id: "cond", type: "condition" },
-        { id: "a" },
-        { id: "b" },
-      ],
+      nodes: [{ id: "cond", type: "condition" }, { id: "a" }, { id: "b" }],
       edges: [
         { sourceNodeId: "cond", targetNodeId: "a", sourceHandle: "true" },
         { sourceNodeId: "cond", targetNodeId: "b", sourceHandle: "false" },
       ],
     });
     const results = [
-      makeStepResult({ nodeId: "cond", status: "completed", output: { branch: "true" } }),
+      makeStepResult({
+        nodeId: "cond",
+        status: "completed",
+        output: { branch: "true" },
+      }),
       makeStepResult({ nodeId: "a", status: "completed" }),
       makeStepResult({ nodeId: "b", status: "skipped" }),
     ];
@@ -426,9 +430,7 @@ describe("useRunViewerStore", () => {
         startedAt: null,
         completedAt: null,
         createdAt: "2026-01-01",
-        stepResults: [
-          makeStepResult({ nodeId: "a", status: "completed" }),
-        ],
+        stepResults: [makeStepResult({ nodeId: "a", status: "completed" })],
       };
 
       const fetchMock = mockFetch(() =>
@@ -468,7 +470,10 @@ describe("useRunViewerStore", () => {
     test("sets loading=true during fetch", async () => {
       let resolveResponse!: (res: Response) => void;
       mockFetch(
-        () => new Promise<Response>((r) => { resolveResponse = r; }),
+        () =>
+          new Promise<Response>((r) => {
+            resolveResponse = r;
+          }),
       );
 
       const loadPromise = useRunViewerStore.getState().load("p-1", "run-1");

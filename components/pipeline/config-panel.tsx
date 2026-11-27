@@ -1,7 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { usePipelineBuilderStore, TRIGGER_NODE_ID } from "@/lib/stores/pipeline-builder";
+import {
+  usePipelineBuilderStore,
+  TRIGGER_NODE_ID,
+} from "@/lib/stores/pipeline-builder";
 import { TriggerInputsPanel } from "./trigger-inputs-panel";
 import { ModelCombobox } from "./model-combobox";
 import { portRegistry } from "@/lib/pipeline/steps/ports";
@@ -94,7 +97,13 @@ function Textarea({
   );
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+function Field({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
   return (
     <div className="flex flex-col gap-1">
       <Label>{label}</Label>
@@ -104,7 +113,11 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 }
 
 /** Rename a key in a record while preserving insertion order (prevents row reordering in map editors). */
-function renameKey<V>(record: Record<string, V>, oldKey: string, newKey: string): Record<string, V> {
+function renameKey<V>(
+  record: Record<string, V>,
+  oldKey: string,
+  newKey: string,
+): Record<string, V> {
   const next: Record<string, V> = {};
   for (const [k, v] of Object.entries(record)) {
     next[k === oldKey ? newKey : k] = v;
@@ -124,7 +137,9 @@ function ApiRequestFields({
       <Field label="Method">
         <Select
           value={config.method}
-          onChange={(v) => onUpdate({ method: v as ApiRequestConfig["method"] })}
+          onChange={(v) =>
+            onUpdate({ method: v as ApiRequestConfig["method"] })
+          }
           options={[
             { value: "GET", label: "GET" },
             { value: "POST", label: "POST" },
@@ -147,13 +162,19 @@ function ApiRequestFields({
             <div key={i} className="flex gap-1">
               <Input
                 value={key}
-                onChange={(v) => onUpdate({ bodyTemplate: renameKey(config.bodyTemplate ?? {}, key, v) })}
+                onChange={(v) =>
+                  onUpdate({
+                    bodyTemplate: renameKey(config.bodyTemplate ?? {}, key, v),
+                  })
+                }
                 placeholder="field_name"
               />
               <Input
                 value={String(val ?? "")}
                 onChange={(v) =>
-                  onUpdate({ bodyTemplate: { ...config.bodyTemplate, [key]: v } })
+                  onUpdate({
+                    bodyTemplate: { ...config.bodyTemplate, [key]: v },
+                  })
                 }
                 placeholder="steps.node.field"
               />
@@ -172,7 +193,9 @@ function ApiRequestFields({
           ))}
           <button
             type="button"
-            onClick={() => onUpdate({ bodyTemplate: { ...config.bodyTemplate, "": "" } })}
+            onClick={() =>
+              onUpdate({ bodyTemplate: { ...config.bodyTemplate, "": "" } })
+            }
             disabled={"" in (config.bodyTemplate ?? {})}
             className="h-7 rounded-md border border-dashed border-border text-xs text-muted-foreground hover:border-foreground hover:text-foreground disabled:opacity-40 disabled:pointer-events-none"
           >
@@ -184,9 +207,15 @@ function ApiRequestFields({
   );
 }
 
-let modelsCache: Promise<{ models: GatewayModel[]; fallback?: boolean }> | null = null;
+let modelsCache: Promise<{
+  models: GatewayModel[];
+  fallback?: boolean;
+}> | null = null;
 
-function fetchModels(): Promise<{ models: GatewayModel[]; fallback?: boolean }> {
+function fetchModels(): Promise<{
+  models: GatewayModel[];
+  fallback?: boolean;
+}> {
   if (!modelsCache) {
     modelsCache = fetch("/api/models")
       .then((r) => {
@@ -229,7 +258,11 @@ function AiSdkFields({
           models={models}
           value={config.model}
           onValueChange={(v) => onUpdate({ model: v })}
-          hint={fallback ? "Add AI_GATEWAY_API_KEY for account-specific availability." : undefined}
+          hint={
+            fallback
+              ? "Add AI_GATEWAY_API_KEY for account-specific availability."
+              : undefined
+          }
         />
       </Field>
       <Field label="Prompt Template">
@@ -328,7 +361,9 @@ function ConditionFields({
               {config.handles.length > 2 && (
                 <button
                   onClick={() =>
-                    onUpdate({ handles: config.handles.filter((_, j) => j !== i) })
+                    onUpdate({
+                      handles: config.handles.filter((_, j) => j !== i),
+                    })
                   }
                   className="shrink-0 rounded-md px-1.5 text-xs text-destructive hover:bg-destructive/10"
                 >
@@ -339,7 +374,11 @@ function ConditionFields({
           ))}
           <button
             type="button"
-            onClick={() => onUpdate({ handles: [...config.handles, `branch_${config.handles.length}`] })}
+            onClick={() =>
+              onUpdate({
+                handles: [...config.handles, `branch_${config.handles.length}`],
+              })
+            }
             className="h-7 rounded-md border border-dashed border-border text-xs text-muted-foreground hover:border-foreground hover:text-foreground"
           >
             + Add handle
@@ -366,12 +405,16 @@ function TransformFields({
           <div key={i} className="flex gap-1">
             <Input
               value={key}
-              onChange={(v) => onUpdate({ mapping: renameKey(config.mapping, key, v) })}
+              onChange={(v) =>
+                onUpdate({ mapping: renameKey(config.mapping, key, v) })
+              }
               placeholder="output_key"
             />
             <Input
               value={path}
-              onChange={(v) => onUpdate({ mapping: { ...config.mapping, [key]: v } })}
+              onChange={(v) =>
+                onUpdate({ mapping: { ...config.mapping, [key]: v } })
+              }
               placeholder="steps.node.field"
             />
             <button
@@ -414,12 +457,16 @@ function MetricCaptureFields({
           <div key={i} className="flex gap-1">
             <Input
               value={key}
-              onChange={(v) => onUpdate({ metrics: renameKey(config.metrics, key, v) })}
+              onChange={(v) =>
+                onUpdate({ metrics: renameKey(config.metrics, key, v) })
+              }
               placeholder="accuracy"
             />
             <Input
               value={path}
-              onChange={(v) => onUpdate({ metrics: { ...config.metrics, [key]: v } })}
+              onChange={(v) =>
+                onUpdate({ metrics: { ...config.metrics, [key]: v } })
+              }
               placeholder="steps.eval.score"
             />
             <button
@@ -507,9 +554,7 @@ function HumanReviewFields({
           ))}
           <button
             type="button"
-            onClick={() =>
-              onUpdate({ display: { ...config.display, "": "" } })
-            }
+            onClick={() => onUpdate({ display: { ...config.display, "": "" } })}
             disabled={"" in (config.display ?? {})}
             className="h-7 rounded-md border border-dashed border-border text-xs text-muted-foreground hover:border-foreground hover:text-foreground disabled:opacity-40 disabled:pointer-events-none"
           >
@@ -522,7 +567,10 @@ function HumanReviewFields({
       <Field label="Rubric">
         <div className="flex flex-col gap-2">
           {rubric.map((field, i) => (
-            <div key={i} className="flex flex-col gap-1 rounded-md border border-border p-2">
+            <div
+              key={i}
+              className="flex flex-col gap-1 rounded-md border border-border p-2"
+            >
               <div className="flex gap-1">
                 <Input
                   value={field.name}
@@ -536,13 +584,17 @@ function HumanReviewFields({
                     if (v === "rating")
                       onUpdate({
                         rubric: rubric.map((f, j) =>
-                          j === i ? { ...base, type: "rating", min: 1, max: 5 } : f,
+                          j === i
+                            ? { ...base, type: "rating", min: 1, max: 5 }
+                            : f,
                         ),
                       });
                     else if (v === "boolean")
                       onUpdate({
                         rubric: rubric.map((f, j) =>
-                          j === i ? { ...base, type: "boolean", label: field.name } : f,
+                          j === i
+                            ? { ...base, type: "boolean", label: field.name }
+                            : f,
                         ),
                       });
                     else if (v === "text")
@@ -554,7 +606,9 @@ function HumanReviewFields({
                     else if (v === "select")
                       onUpdate({
                         rubric: rubric.map((f, j) =>
-                          j === i ? { ...base, type: "select", options: [] } : f,
+                          j === i
+                            ? { ...base, type: "select", options: [] }
+                            : f,
                         ),
                       });
                   }}
@@ -578,13 +632,17 @@ function HumanReviewFields({
                   <Input
                     type="number"
                     value={field.min}
-                    onChange={(v) => updateRubricField(i, { min: parseInt(v) || 1 })}
+                    onChange={(v) =>
+                      updateRubricField(i, { min: parseInt(v) || 1 })
+                    }
                     placeholder="Min"
                   />
                   <Input
                     type="number"
                     value={field.max}
-                    onChange={(v) => updateRubricField(i, { max: parseInt(v) || 5 })}
+                    onChange={(v) =>
+                      updateRubricField(i, { max: parseInt(v) || 5 })
+                    }
                     placeholder="Max"
                   />
                 </div>
@@ -594,7 +652,10 @@ function HumanReviewFields({
                   value={field.options.join(", ")}
                   onChange={(v) =>
                     updateRubricField(i, {
-                      options: v.split(",").map((s) => s.trim()).filter(Boolean),
+                      options: v
+                        .split(",")
+                        .map((s) => s.trim())
+                        .filter(Boolean),
                     })
                   }
                   placeholder="option1, option2, option3"
@@ -603,7 +664,9 @@ function HumanReviewFields({
               {field.type === "text" && (
                 <Input
                   value={field.placeholder ?? ""}
-                  onChange={(v) => updateRubricField(i, { placeholder: v || undefined })}
+                  onChange={(v) =>
+                    updateRubricField(i, { placeholder: v || undefined })
+                  }
                   placeholder="Placeholder text (optional)"
                 />
               )}
@@ -651,8 +714,7 @@ function SlugField({
 }) {
   const slug = node.data.slug ?? "";
   const isDuplicate =
-    slug !== "" &&
-    nodes.some((n) => n.id !== node.id && n.data.slug === slug);
+    slug !== "" && nodes.some((n) => n.id !== node.id && n.data.slug === slug);
 
   const ports = node.type ? portRegistry[node.type as StepType] : null;
   const primaryOutputKey = ports?.outputs[0]?.key;
@@ -667,13 +729,17 @@ function SlugField({
         />
         {isDuplicate && (
           <p className="mt-0.5 text-[10px] text-destructive">
-            Duplicate slug &mdash; another node already uses &ldquo;{slug}&rdquo;
+            Duplicate slug &mdash; another node already uses &ldquo;{slug}
+            &rdquo;
           </p>
         )}
       </Field>
       {slug && primaryOutputKey && (
         <p className="-mt-2 text-[10px] text-muted-foreground">
-          Reference as: <code className="text-[10px]">steps.{slug}.{primaryOutputKey}</code>
+          Reference as:{" "}
+          <code className="text-[10px]">
+            steps.{slug}.{primaryOutputKey}
+          </code>
         </p>
       )}
     </>
@@ -728,25 +794,46 @@ export function ConfigPanel() {
         />
 
         {type === "api_request" && (
-          <ApiRequestFields config={config as unknown as ApiRequestConfig} onUpdate={onUpdate} />
+          <ApiRequestFields
+            config={config as unknown as ApiRequestConfig}
+            onUpdate={onUpdate}
+          />
         )}
         {type === "ai_sdk" && (
-          <AiSdkFields config={config as unknown as AiSdkConfig} onUpdate={onUpdate} />
+          <AiSdkFields
+            config={config as unknown as AiSdkConfig}
+            onUpdate={onUpdate}
+          />
         )}
         {type === "sandbox" && (
-          <SandboxFields config={config as unknown as SandboxConfig} onUpdate={onUpdate} />
+          <SandboxFields
+            config={config as unknown as SandboxConfig}
+            onUpdate={onUpdate}
+          />
         )}
         {type === "condition" && (
-          <ConditionFields config={config as unknown as ConditionConfig} onUpdate={onUpdate} />
+          <ConditionFields
+            config={config as unknown as ConditionConfig}
+            onUpdate={onUpdate}
+          />
         )}
         {type === "transform" && (
-          <TransformFields config={config as unknown as TransformConfig} onUpdate={onUpdate} />
+          <TransformFields
+            config={config as unknown as TransformConfig}
+            onUpdate={onUpdate}
+          />
         )}
         {type === "metric_capture" && (
-          <MetricCaptureFields config={config as unknown as MetricCaptureConfig} onUpdate={onUpdate} />
+          <MetricCaptureFields
+            config={config as unknown as MetricCaptureConfig}
+            onUpdate={onUpdate}
+          />
         )}
         {type === "human_review" && (
-          <HumanReviewFields config={config as unknown as HumanReviewConfig} onUpdate={onUpdate} />
+          <HumanReviewFields
+            config={config as unknown as HumanReviewConfig}
+            onUpdate={onUpdate}
+          />
         )}
       </div>
     </aside>

@@ -76,7 +76,11 @@ function makeNode(
 }
 
 function makeEdge(
-  overrides: Partial<PipelineEdge> & { id: string; source: string; target: string },
+  overrides: Partial<PipelineEdge> & {
+    id: string;
+    source: string;
+    target: string;
+  },
 ): PipelineEdge {
   return { ...overrides };
 }
@@ -104,7 +108,9 @@ describe("initial state", () => {
 
 describe("addNode", () => {
   test("adds a node with correct type, position, and default config", () => {
-    usePipelineBuilderStore.getState().addNode("api_request", { x: 100, y: 200 });
+    usePipelineBuilderStore
+      .getState()
+      .addNode("api_request", { x: 100, y: 200 });
 
     const { nodes, dirty } = usePipelineBuilderStore.getState();
     expect(nodes).toHaveLength(1);
@@ -170,8 +176,14 @@ describe("updateNodeConfig", () => {
 
 describe("updateNodeLabel", () => {
   test("updates label on the target node only", () => {
-    const n1 = makeNode({ id: "n1", data: { label: "Old", slug: "old", config: {} } });
-    const n2 = makeNode({ id: "n2", data: { label: "Other", slug: "other", config: {} } });
+    const n1 = makeNode({
+      id: "n1",
+      data: { label: "Old", slug: "old", config: {} },
+    });
+    const n2 = makeNode({
+      id: "n2",
+      data: { label: "Other", slug: "other", config: {} },
+    });
     usePipelineBuilderStore.setState({ nodes: [n1, n2], dirty: false });
 
     usePipelineBuilderStore.getState().updateNodeLabel("n1", "Renamed");
@@ -218,7 +230,11 @@ describe("onConnect", () => {
 
 describe("deleteSelected", () => {
   test("deletes a selected node and its connected edges", () => {
-    const nodes = [makeNode({ id: "n1" }), makeNode({ id: "n2" }), makeNode({ id: "n3" })];
+    const nodes = [
+      makeNode({ id: "n1" }),
+      makeNode({ id: "n2" }),
+      makeNode({ id: "n3" }),
+    ];
     const edges = [
       makeEdge({ id: "e1", source: "n1", target: "n2" }),
       makeEdge({ id: "e2", source: "n2", target: "n3" }),
@@ -262,7 +278,11 @@ describe("deleteSelected", () => {
 
   test("does nothing when nothing is selected", () => {
     const nodes = [makeNode({ id: "n1" })];
-    usePipelineBuilderStore.setState({ nodes, selectedNodeId: null, dirty: false });
+    usePipelineBuilderStore.setState({
+      nodes,
+      selectedNodeId: null,
+      dirty: false,
+    });
 
     usePipelineBuilderStore.getState().deleteSelected();
 
@@ -341,7 +361,10 @@ describe("load", () => {
   test("sets loading=true during fetch", async () => {
     let resolveResponse!: (res: Response) => void;
     mockFetch(
-      () => new Promise<Response>((r) => { resolveResponse = r; }),
+      () =>
+        new Promise<Response>((r) => {
+          resolveResponse = r;
+        }),
     );
 
     const loadPromise = usePipelineBuilderStore.getState().load("pid-123");
@@ -383,7 +406,11 @@ describe("save", () => {
     const [url, opts] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(url).toBe("/api/pipelines/pid-123");
     expect(opts.method).toBe("PUT");
-    expect(JSON.parse(opts.body as string)).toEqual({ nodes, edges, triggerSchema: {} });
+    expect(JSON.parse(opts.body as string)).toEqual({
+      nodes,
+      edges,
+      triggerSchema: {},
+    });
   });
 
   test("throws on non-ok response and resets saving", async () => {
@@ -398,9 +425,9 @@ describe("save", () => {
       Promise.resolve(new Response("Server Error", { status: 500 })),
     );
 
-    await expect(
-      usePipelineBuilderStore.getState().save(),
-    ).rejects.toThrow("Failed to save pipeline");
+    await expect(usePipelineBuilderStore.getState().save()).rejects.toThrow(
+      "Failed to save pipeline",
+    );
 
     const s = usePipelineBuilderStore.getState();
     expect(s.saving).toBe(false);
@@ -421,7 +448,10 @@ describe("save", () => {
 
     let resolveResponse!: (res: Response) => void;
     mockFetch(
-      () => new Promise<Response>((r) => { resolveResponse = r; }),
+      () =>
+        new Promise<Response>((r) => {
+          resolveResponse = r;
+        }),
     );
 
     const savePromise = usePipelineBuilderStore.getState().save();

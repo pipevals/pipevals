@@ -70,7 +70,9 @@ function applyPort(
       const currentValue = targetConfig[port.configField];
       if (currentValue !== "" && currentValue !== undefined) return null;
 
-      const value = port.valueSuffix ? `${dotPath}${port.valueSuffix}` : dotPath;
+      const value = port.valueSuffix
+        ? `${dotPath}${port.valueSuffix}`
+        : dotPath;
       return {
         config: { ...targetConfig, [port.configField]: value },
       };

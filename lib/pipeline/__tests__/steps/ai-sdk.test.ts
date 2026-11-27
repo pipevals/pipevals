@@ -87,7 +87,9 @@ describe("aiSdkHandler", () => {
 
     await aiSdkHandler(config, input);
 
-    const calls = mockGenerateText.mock.calls as unknown as [Record<string, unknown>][];
+    const calls = mockGenerateText.mock.calls as unknown as [
+      Record<string, unknown>,
+    ][];
     expect(calls[0][0].prompt).toBe("resolved prompt");
   });
 });

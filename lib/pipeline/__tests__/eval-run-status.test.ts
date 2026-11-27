@@ -33,10 +33,7 @@ describe("deriveEvalRunStatus", () => {
   });
 
   test("returns failed when all terminal and some failed", () => {
-    const runs = [
-      { status: "completed" },
-      { status: "failed" },
-    ];
+    const runs = [{ status: "completed" }, { status: "failed" }];
     expect(deriveEvalRunStatus(runs)).toEqual({
       status: "failed",
       completedItems: 1,
@@ -45,10 +42,7 @@ describe("deriveEvalRunStatus", () => {
   });
 
   test("counts cancelled runs as failed", () => {
-    const runs = [
-      { status: "completed" },
-      { status: "cancelled" },
-    ];
+    const runs = [{ status: "completed" }, { status: "cancelled" }];
     const result = deriveEvalRunStatus(runs);
     expect(result.failedItems).toBe(1);
     expect(result.completedItems).toBe(1);
@@ -56,20 +50,14 @@ describe("deriveEvalRunStatus", () => {
   });
 
   test("fully cancelled eval run resolves to failed, not running", () => {
-    const runs = [
-      { status: "cancelled" },
-      { status: "cancelled" },
-    ];
+    const runs = [{ status: "cancelled" }, { status: "cancelled" }];
     const result = deriveEvalRunStatus(runs);
     expect(result.status).toBe("failed");
     expect(result.failedItems).toBe(2);
   });
 
   test("awaiting_review counts as running", () => {
-    const runs = [
-      { status: "completed" },
-      { status: "awaiting_review" },
-    ];
+    const runs = [{ status: "completed" }, { status: "awaiting_review" }];
     expect(deriveEvalRunStatus(runs).status).toBe("running");
   });
 

@@ -6,13 +6,7 @@ import { cn } from "@/lib/utils";
 const Breadcrumb = React.forwardRef<
   HTMLElement,
   React.ComponentPropsWithoutRef<"nav">
->(({ ...props }, ref) => (
-  <nav
-    ref={ref}
-    aria-label="breadcrumb"
-    {...props}
-  />
-));
+>(({ ...props }, ref) => <nav ref={ref} aria-label="breadcrumb" {...props} />);
 Breadcrumb.displayName = "Breadcrumb";
 
 const BreadcrumbList = React.forwardRef<
@@ -23,7 +17,7 @@ const BreadcrumbList = React.forwardRef<
     ref={ref}
     className={cn(
       "flex flex-wrap items-center gap-1.5 break-words text-sm text-muted-foreground",
-      className
+      className,
     )}
     {...props}
   />
@@ -54,7 +48,7 @@ const BreadcrumbLink = React.forwardRef<
       ref={ref}
       className={cn(
         "transition-colors hover:text-foreground font-medium",
-        className
+        className,
       )}
       {...props}
     />
@@ -88,9 +82,7 @@ const BreadcrumbSeparator = ({
     className={cn("[&>svg]:size-3.5", className)}
     {...props}
   >
-    {children ?? (
-      <span className="text-muted-foreground/50">/</span>
-    )}
+    {children ?? <span className="text-muted-foreground/50">/</span>}
   </li>
 );
 BreadcrumbSeparator.displayName = "BreadcrumbSeparator";

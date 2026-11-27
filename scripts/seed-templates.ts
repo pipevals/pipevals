@@ -2,12 +2,19 @@ import "dotenv/config";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import * as schema from "../lib/db/schema";
-import { seedPipelineDefinitions, seedTemplates } from "../lib/db/seed-templates";
+import {
+  seedPipelineDefinitions,
+  seedTemplates,
+} from "../lib/db/seed-templates";
 import { validateGraph } from "../lib/pipeline/graph-validation";
 
 // Validate all seed definitions at startup (fail fast)
 for (const def of seedPipelineDefinitions) {
-  const nodes = def.nodes.map((n) => ({ id: n.id, type: n.type, config: n.config }));
+  const nodes = def.nodes.map((n) => ({
+    id: n.id,
+    type: n.type,
+    config: n.config,
+  }));
   const edges = def.edges.map((e) => ({
     id: e.id,
     sourceNodeId: e.sourceNodeId,

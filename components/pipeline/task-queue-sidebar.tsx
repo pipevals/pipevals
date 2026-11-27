@@ -17,7 +17,11 @@ function getProgress(
     (t) => t.runId === task.runId && t.nodeId === task.nodeId,
   );
   const completed = siblings.filter((t) => t.status === "completed");
-  return { completed: completed.length, total: siblings.length, reviewers: completed };
+  return {
+    completed: completed.length,
+    total: siblings.length,
+    reviewers: completed,
+  };
 }
 
 const FILTERS = ["all", "pending", "completed"] as const;
@@ -73,8 +77,7 @@ export function TaskQueueSidebar() {
             {filteredTasks.map((task) => {
               const isSelected = task.id === selectedTaskId;
               const progress = getProgress(task, tasks);
-              const allDone =
-                progress.completed === progress.total;
+              const allDone = progress.completed === progress.total;
 
               return (
                 <li

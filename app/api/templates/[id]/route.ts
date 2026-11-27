@@ -17,10 +17,7 @@ export async function DELETE(_request: Request, { params }: RouteParams) {
   });
 
   if (!template) {
-    return NextResponse.json(
-      { error: "Template not found" },
-      { status: 404 },
-    );
+    return NextResponse.json({ error: "Template not found" }, { status: 404 });
   }
 
   if (template.organizationId === null) {
@@ -31,15 +28,10 @@ export async function DELETE(_request: Request, { params }: RouteParams) {
   }
 
   if (template.organizationId !== authResult.organizationId) {
-    return NextResponse.json(
-      { error: "Template not found" },
-      { status: 404 },
-    );
+    return NextResponse.json({ error: "Template not found" }, { status: 404 });
   }
 
-  await db
-    .delete(pipelineTemplates)
-    .where(eq(pipelineTemplates.id, id));
+  await db.delete(pipelineTemplates).where(eq(pipelineTemplates.id, id));
 
   return new Response(null, { status: 204 });
 }

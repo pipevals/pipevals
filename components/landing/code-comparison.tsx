@@ -298,9 +298,13 @@ export function CodeComparison({ dark = false }: { dark?: boolean }) {
               fontFamily: "var(--font-jetbrains), ui-monospace, monospace",
             }}
           >
-            <span className="invisible" aria-hidden="true">{renderTokens(example.baseTokens)}{renderTokens(example.diffTokens)}</span>
+            <span className="invisible" aria-hidden="true">
+              {renderTokens(example.baseTokens)}
+              {renderTokens(example.diffTokens)}
+            </span>
             <span className="absolute top-0 left-0">
-              {renderTokens(example.baseTokens)}{renderTokens(visibleTokens)}
+              {renderTokens(example.baseTokens)}
+              {renderTokens(visibleTokens)}
               {playing && (
                 <span
                   className="text-[#569cd6]"

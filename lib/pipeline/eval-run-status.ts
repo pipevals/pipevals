@@ -30,9 +30,10 @@ export function deriveEvalRunStatus(runs: RunStatus[]): DerivedStatus {
 
   let status: DerivedStatus["status"];
   if (hasRunning || hasPending) {
-    status = hasPending && !hasRunning && completedItems === 0 && failedItems === 0
-      ? "pending"
-      : "running";
+    status =
+      hasPending && !hasRunning && completedItems === 0 && failedItems === 0
+        ? "pending"
+        : "running";
   } else if (failedItems > 0) {
     status = "failed";
   } else {

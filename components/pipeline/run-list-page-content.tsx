@@ -43,11 +43,7 @@ async function triggerRun(
   return res.json();
 }
 
-export function RunListPageContent({
-  pipelineId,
-}: {
-  pipelineId: string;
-}) {
+export function RunListPageContent({ pipelineId }: { pipelineId: string }) {
   return (
     <main className="px-8 py-10">
       <RunList pipelineId={pipelineId} />

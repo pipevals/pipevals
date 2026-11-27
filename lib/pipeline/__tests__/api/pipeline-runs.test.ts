@@ -1,20 +1,19 @@
 import { describe, expect, test, mock, beforeAll } from "bun:test";
-import { setupMocks, setActiveHeaders, createAuthenticatedUser, type TestContext } from "./setup";
+import {
+  setupMocks,
+  setActiveHeaders,
+  createAuthenticatedUser,
+  type TestContext,
+} from "./setup";
 
 const { db: testDb, mockWorkflowStart } = await setupMocks();
 
-const { POST: triggerRun, GET: listRuns } = await import(
-  "@/app/api/pipelines/[id]/runs/route"
-);
-const { GET: getRun } = await import(
-  "@/app/api/pipelines/[id]/runs/[runId]/route"
-);
-const {
-  pipelines,
-  pipelineNodes,
-  pipelineEdges,
-  stepResults,
-} = await import("@/lib/db/pipeline-schema");
+const { POST: triggerRun, GET: listRuns } =
+  await import("@/app/api/pipelines/[id]/runs/route");
+const { GET: getRun } =
+  await import("@/app/api/pipelines/[id]/runs/[runId]/route");
+const { pipelines, pipelineNodes, pipelineEdges, stepResults } =
+  await import("@/lib/db/pipeline-schema");
 
 let ctx: TestContext;
 
@@ -33,8 +32,20 @@ async function seedPipeline(opts: { nodes?: boolean } = {}) {
     const n1 = crypto.randomUUID();
     const n2 = crypto.randomUUID();
     await testDb.insert(pipelineNodes).values([
-      { id: n1, pipelineId, type: "api_request", label: "Fetch", config: { url: "https://example.com", method: "GET" } },
-      { id: n2, pipelineId, type: "transform", label: "Map", config: { mapping: {} } },
+      {
+        id: n1,
+        pipelineId,
+        type: "api_request",
+        label: "Fetch",
+        config: { url: "https://example.com", method: "GET" },
+      },
+      {
+        id: n2,
+        pipelineId,
+        type: "transform",
+        label: "Map",
+        config: { mapping: {} },
+      },
     ]);
     await testDb.insert(pipelineEdges).values({
       id: crypto.randomUUID(),
@@ -84,8 +95,20 @@ describe("run endpoints (PGlite integration)", () => {
       const stepNodeId = crypto.randomUUID();
 
       await testDb.insert(pipelineNodes).values([
-        { id: triggerNodeId, pipelineId, type: "trigger", label: "Trigger", config: {} },
-        { id: stepNodeId, pipelineId, type: "ai_sdk", label: "Model", config: { model: "openai/gpt-4o", promptTemplate: "trigger.prompt" } },
+        {
+          id: triggerNodeId,
+          pipelineId,
+          type: "trigger",
+          label: "Trigger",
+          config: {},
+        },
+        {
+          id: stepNodeId,
+          pipelineId,
+          type: "ai_sdk",
+          label: "Model",
+          config: { model: "openai/gpt-4o", promptTemplate: "trigger.prompt" },
+        },
       ]);
       await testDb.insert(pipelineEdges).values({
         id: crypto.randomUUID(),
@@ -104,10 +127,15 @@ describe("run endpoints (PGlite integration)", () => {
       expect(res.status).toBe(202);
 
       const { runId } = await res.json();
-      const runRes = await getRun(new Request("http://localhost"), runDetailParams(pipelineId, runId));
+      const runRes = await getRun(
+        new Request("http://localhost"),
+        runDetailParams(pipelineId, runId),
+      );
       const run = await runRes.json();
 
-      const snapshotNodeIds = run.graphSnapshot.nodes.map((n: { id: string }) => n.id);
+      const snapshotNodeIds = run.graphSnapshot.nodes.map(
+        (n: { id: string }) => n.id,
+      );
       expect(snapshotNodeIds).not.toContain(triggerNodeId);
       expect(snapshotNodeIds).toContain(stepNodeId);
       expect(run.graphSnapshot.edges).toHaveLength(0);
@@ -164,7 +192,9 @@ describe("run endpoints (PGlite integration)", () => {
       expect(data.length).toBeGreaterThanOrEqual(2);
       expect(totalCount).toBeGreaterThanOrEqual(2);
 
-      const dates = data.map((r: { createdAt: string }) => new Date(r.createdAt).getTime());
+      const dates = data.map((r: { createdAt: string }) =>
+        new Date(r.createdAt).getTime(),
+      );
       for (let i = 1; i < dates.length; i++) {
         expect(dates[i - 1]).toBeGreaterThanOrEqual(dates[i]);
       }

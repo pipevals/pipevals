@@ -11,15 +11,11 @@ const { db: testDb } = await setupMocks();
 
 // --- Route imports ---
 const { POST: createPipeline } = await import("@/app/api/pipelines/route");
-const {
-  PUT: updatePipeline,
-  DELETE: deletePipeline,
-} = await import("@/app/api/pipelines/[id]/route");
+const { PUT: updatePipeline, DELETE: deletePipeline } =
+  await import("@/app/api/pipelines/[id]/route");
 const { POST: createDataset } = await import("@/app/api/datasets/route");
-const {
-  PUT: updateDataset,
-  DELETE: deleteDataset,
-} = await import("@/app/api/datasets/[id]/route");
+const { PUT: updateDataset, DELETE: deleteDataset } =
+  await import("@/app/api/datasets/[id]/route");
 
 const { pipelines, datasets } = await import("@/lib/db/pipeline-schema");
 
@@ -61,7 +57,11 @@ beforeAll(async () => {
 
   // Seed a dataset in the owner's org
   const dRes = await createDataset(
-    postJson({ name: "RBAC Test Dataset", schema: { input: "string" }, items: [] }),
+    postJson({
+      name: "RBAC Test Dataset",
+      schema: { input: "string" },
+      items: [],
+    }),
   );
   const dBody = await dRes.json();
   datasetId = dBody.id;

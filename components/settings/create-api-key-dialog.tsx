@@ -134,15 +134,10 @@ export function CreateApiKeyDialog({
                 }}
                 autoFocus
               />
-              {error && (
-                <p className="text-xs text-destructive">{error}</p>
-              )}
+              {error && <p className="text-xs text-destructive">{error}</p>}
             </div>
             <DialogFooter>
-              <Button
-                variant="outline"
-                onClick={() => handleClose(false)}
-              >
+              <Button variant="outline" onClick={() => handleClose(false)}>
                 Cancel
               </Button>
               <Button onClick={handleCreate} disabled={creating}>

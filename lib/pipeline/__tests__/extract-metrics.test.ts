@@ -13,7 +13,8 @@ function makeRun(opts: {
     graphSnapshot: { nodes: opts.nodes },
     stepResults: opts.stepResults.map((sr) => ({
       nodeId: sr.nodeId,
-      status: sr.status as "completed" | "failed" | "running" | "pending" | "skipped",
+      status: sr.status as
+        "completed" | "failed" | "running" | "pending" | "skipped",
       output: sr.output ?? null,
     })),
   };
@@ -24,7 +25,11 @@ describe("extractMetrics", () => {
     const run = makeRun({
       nodes: [{ id: "m1", type: "metric_capture" }],
       stepResults: [
-        { nodeId: "m1", status: "completed", output: { metrics: { accuracy: 0.85 } } },
+        {
+          nodeId: "m1",
+          status: "completed",
+          output: { metrics: { accuracy: 0.85 } },
+        },
       ],
     });
 
@@ -58,8 +63,16 @@ describe("extractMetrics", () => {
       ],
       stepResults: [
         { nodeId: "n1", status: "completed", output: { text: "hello" } },
-        { nodeId: "m1", status: "completed", output: { metrics: { accuracy: 0.85 } } },
-        { nodeId: "m2", status: "completed", output: { metrics: { latency: 1200 } } },
+        {
+          nodeId: "m1",
+          status: "completed",
+          output: { metrics: { accuracy: 0.85 } },
+        },
+        {
+          nodeId: "m2",
+          status: "completed",
+          output: { metrics: { latency: 1200 } },
+        },
       ],
     });
 
@@ -135,7 +148,11 @@ describe("extractMetrics", () => {
       stepResults: [
         { nodeId: "n1", status: "completed", output: { result: "ok" } },
         { nodeId: "n2", status: "completed", output: { text: "hello" } },
-        { nodeId: "m1", status: "completed", output: { metrics: { accuracy: 0.9 } } },
+        {
+          nodeId: "m1",
+          status: "completed",
+          output: { metrics: { accuracy: 0.9 } },
+        },
       ],
     });
 

@@ -1,4 +1,9 @@
-import { AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
+import {
+  AbsoluteFill,
+  interpolate,
+  useCurrentFrame,
+  useVideoConfig,
+} from "remotion";
 import { closingLines } from "../../credits-data";
 
 export function TerminalClosingScene() {
@@ -67,7 +72,7 @@ export function TerminalClosingScene() {
             >
               # {line}
             </p>
-          )
+          ),
         )}
       </div>
 

@@ -8,12 +8,10 @@ import {
 
 const { db: testDb } = await setupMocks();
 
-const { GET: listTemplates, POST: createTemplate } = await import(
-  "@/app/api/templates/route"
-);
-const { DELETE: deleteTemplate } = await import(
-  "@/app/api/templates/[id]/route"
-);
+const { GET: listTemplates, POST: createTemplate } =
+  await import("@/app/api/templates/route");
+const { DELETE: deleteTemplate } =
+  await import("@/app/api/templates/[id]/route");
 const { pipelineTemplates } = await import("@/lib/db/pipeline-schema");
 
 let ctx: TestContext;
@@ -32,11 +30,35 @@ function postJson(body: unknown) {
 
 const sampleSnapshot = {
   nodes: [
-    { id: "n1", type: "trigger", label: "Trigger", config: {}, positionX: 0, positionY: 0 },
-    { id: "n2", type: "ai_sdk", label: "Gen", config: { type: "ai_sdk", model: "openai/gpt-4o", promptTemplate: "trigger.prompt" }, positionX: 300, positionY: 0 },
+    {
+      id: "n1",
+      type: "trigger",
+      label: "Trigger",
+      config: {},
+      positionX: 0,
+      positionY: 0,
+    },
+    {
+      id: "n2",
+      type: "ai_sdk",
+      label: "Gen",
+      config: {
+        type: "ai_sdk",
+        model: "openai/gpt-4o",
+        promptTemplate: "trigger.prompt",
+      },
+      positionX: 300,
+      positionY: 0,
+    },
   ],
   edges: [
-    { id: "e1", sourceNodeId: "n1", sourceHandle: null, targetNodeId: "n2", targetHandle: null },
+    {
+      id: "e1",
+      sourceNodeId: "n1",
+      sourceHandle: null,
+      targetNodeId: "n2",
+      targetHandle: null,
+    },
   ],
 };
 
@@ -63,7 +85,9 @@ describe("templates API (PGlite integration)", () => {
 
   describe("GET /api/templates", () => {
     test("returns built-in and org-scoped templates", async () => {
-      const builtInId = await seedBuiltInTemplate(`builtin-${crypto.randomUUID().slice(0, 8)}`);
+      const builtInId = await seedBuiltInTemplate(
+        `builtin-${crypto.randomUUID().slice(0, 8)}`,
+      );
 
       // Create an org-scoped template
       const orgId = crypto.randomUUID();
@@ -145,17 +169,23 @@ describe("templates API (PGlite integration)", () => {
       const { id } = await createRes.json();
 
       const res = await deleteTemplate(
-        new Request(`http://localhost/api/templates/${id}`, { method: "DELETE" }),
+        new Request(`http://localhost/api/templates/${id}`, {
+          method: "DELETE",
+        }),
         makeParams(id),
       );
       expect(res.status).toBe(204);
     });
 
     test("403 on delete built-in template", async () => {
-      const builtInId = await seedBuiltInTemplate(`no-del-${crypto.randomUUID().slice(0, 8)}`);
+      const builtInId = await seedBuiltInTemplate(
+        `no-del-${crypto.randomUUID().slice(0, 8)}`,
+      );
 
       const res = await deleteTemplate(
-        new Request(`http://localhost/api/templates/${builtInId}`, { method: "DELETE" }),
+        new Request(`http://localhost/api/templates/${builtInId}`, {
+          method: "DELETE",
+        }),
         makeParams(builtInId),
       );
       expect(res.status).toBe(403);
@@ -164,7 +194,9 @@ describe("templates API (PGlite integration)", () => {
     test("404 on non-existent template", async () => {
       const fakeId = crypto.randomUUID();
       const res = await deleteTemplate(
-        new Request(`http://localhost/api/templates/${fakeId}`, { method: "DELETE" }),
+        new Request(`http://localhost/api/templates/${fakeId}`, {
+          method: "DELETE",
+        }),
         makeParams(fakeId),
       );
       expect(res.status).toBe(404);

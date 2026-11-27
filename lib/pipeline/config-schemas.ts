@@ -10,7 +10,9 @@ export const apiRequestConfigSchema = z.object({
 
 export const aiSdkConfigSchema = z.object({
   type: z.literal("ai_sdk"),
-  model: z.string().regex(/^.+\/.+$/, "Must be in provider/model format, e.g. openai/gpt-4o"),
+  model: z
+    .string()
+    .regex(/^.+\/.+$/, "Must be in provider/model format, e.g. openai/gpt-4o"),
   promptTemplate: z.string().min(1),
   temperature: z.number().min(0).max(2).optional(),
   maxTokens: z.number().int().positive().optional(),
@@ -41,10 +43,26 @@ export const metricCaptureConfigSchema = z.object({
 });
 
 export const rubricFieldSchema = z.discriminatedUnion("type", [
-  z.object({ name: z.string(), type: z.literal("rating"), min: z.number(), max: z.number(), label: z.string().optional() }),
+  z.object({
+    name: z.string(),
+    type: z.literal("rating"),
+    min: z.number(),
+    max: z.number(),
+    label: z.string().optional(),
+  }),
   z.object({ name: z.string(), type: z.literal("boolean"), label: z.string() }),
-  z.object({ name: z.string(), type: z.literal("text"), label: z.string().optional(), placeholder: z.string().optional() }),
-  z.object({ name: z.string(), type: z.literal("select"), label: z.string().optional(), options: z.array(z.string()) }),
+  z.object({
+    name: z.string(),
+    type: z.literal("text"),
+    label: z.string().optional(),
+    placeholder: z.string().optional(),
+  }),
+  z.object({
+    name: z.string(),
+    type: z.literal("select"),
+    label: z.string().optional(),
+    options: z.array(z.string()),
+  }),
 ]);
 
 export const humanReviewConfigSchema = z.object({

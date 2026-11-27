@@ -48,7 +48,9 @@ describe("metricCaptureHandler", () => {
     };
 
     const result = await metricCaptureHandler(config, input);
-    expect(result).toEqual({ metrics: { model_used: "anthropic/claude-sonnet-4.5" } });
+    expect(result).toEqual({
+      metrics: { model_used: "anthropic/claude-sonnet-4.5" },
+    });
   });
 
   test("captures a trigger value", async () => {
@@ -83,6 +85,8 @@ describe("metricCaptureHandler", () => {
     };
     const input: StepInput = { steps: {}, trigger: {} };
 
-    await expect(metricCaptureHandler(config, input)).rejects.toThrow("Cannot resolve dot-path");
+    await expect(metricCaptureHandler(config, input)).rejects.toThrow(
+      "Cannot resolve dot-path",
+    );
   });
 });

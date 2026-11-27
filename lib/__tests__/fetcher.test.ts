@@ -10,7 +10,9 @@ describe("fetcher", () => {
 
   test("returns parsed JSON on success", async () => {
     globalThis.fetch = mock(() =>
-      Promise.resolve(new Response(JSON.stringify({ id: "123" }), { status: 200 })),
+      Promise.resolve(
+        new Response(JSON.stringify({ id: "123" }), { status: 200 }),
+      ),
     ) as unknown as typeof fetch;
 
     const result = await fetcher<{ id: string }>("/api/test");
@@ -20,7 +22,9 @@ describe("fetcher", () => {
   test("throws with server error message on non-ok response", async () => {
     globalThis.fetch = mock(() =>
       Promise.resolve(
-        new Response(JSON.stringify({ error: "Pipeline not found" }), { status: 404 }),
+        new Response(JSON.stringify({ error: "Pipeline not found" }), {
+          status: 404,
+        }),
       ),
     ) as unknown as typeof fetch;
 

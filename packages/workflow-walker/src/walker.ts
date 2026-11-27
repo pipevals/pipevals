@@ -65,8 +65,18 @@ export function createWalker(config: WalkerConfig) {
         const reachability = new Map<string, boolean>();
         const readyNodes = level.filter(
           (node) =>
-            branchResolver.isNodeReady(node.id, graph, completedNodes, reachability) &&
-            branchResolver.isNodeReachable(node.id, graph, completedNodes, reachability),
+            branchResolver.isNodeReady(
+              node.id,
+              graph,
+              completedNodes,
+              reachability,
+            ) &&
+            branchResolver.isNodeReachable(
+              node.id,
+              graph,
+              completedNodes,
+              reachability,
+            ),
         );
 
         if (readyNodes.length === 0) continue;

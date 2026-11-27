@@ -1,20 +1,22 @@
 import { describe, expect, test, beforeAll } from "bun:test";
-import { setupMocks, setActiveHeaders, createAuthenticatedUser, type TestContext } from "./setup";
+import {
+  setupMocks,
+  setActiveHeaders,
+  createAuthenticatedUser,
+  type TestContext,
+} from "./setup";
 
 const { db: testDb } = await setupMocks();
 
 const { POST: createPipeline } = await import("@/app/api/pipelines/route");
 const { PUT: updatePipeline } = await import("@/app/api/pipelines/[id]/route");
-const { GET: listRuns, POST: triggerRun } = await import(
-  "@/app/api/pipelines/[id]/runs/route"
-);
-const { GET: getMetrics } = await import(
-  "@/app/api/pipelines/[id]/runs/metrics/route"
-);
+const { GET: listRuns, POST: triggerRun } =
+  await import("@/app/api/pipelines/[id]/runs/route");
+const { GET: getMetrics } =
+  await import("@/app/api/pipelines/[id]/runs/metrics/route");
 const { POST: createDataset } = await import("@/app/api/datasets/route");
-const { POST: triggerEvalRun } = await import(
-  "@/app/api/pipelines/[id]/eval-runs/route"
-);
+const { POST: triggerEvalRun } =
+  await import("@/app/api/pipelines/[id]/eval-runs/route");
 
 let ctx: TestContext;
 let pipelineId: string;
@@ -47,7 +49,9 @@ describe("pipeline runs evalRunId filter (PGlite integration)", () => {
 
     // Create pipeline with graph + schema
     const pRes = await createPipeline(
-      postJson("/api/pipelines", { name: `Filter Test ${crypto.randomUUID().slice(0, 8)}` }),
+      postJson("/api/pipelines", {
+        name: `Filter Test ${crypto.randomUUID().slice(0, 8)}`,
+      }),
     );
     pipelineId = (await pRes.json()).id;
 
@@ -55,7 +59,12 @@ describe("pipeline runs evalRunId filter (PGlite integration)", () => {
     await updatePipeline(
       putJson({
         nodes: [
-          { id: n1, type: "api_request", position: { x: 0, y: 0 }, data: { label: "Fetch" } },
+          {
+            id: n1,
+            type: "api_request",
+            position: { x: 0, y: 0 },
+            data: { label: "Fetch" },
+          },
         ],
         edges: [],
         triggerSchema: { prompt: "" },
@@ -118,7 +127,9 @@ describe("pipeline runs evalRunId filter (PGlite integration)", () => {
   describe("GET /api/pipelines/:id/runs/metrics", () => {
     test("default scope returns only ad-hoc terminal runs", async () => {
       const res = await getMetrics(
-        new Request(`http://localhost/api/pipelines/${pipelineId}/runs/metrics`),
+        new Request(
+          `http://localhost/api/pipelines/${pipelineId}/runs/metrics`,
+        ),
         makePipelineParams(pipelineId),
       );
       expect(res.status).toBe(200);
@@ -131,7 +142,9 @@ describe("pipeline runs evalRunId filter (PGlite integration)", () => {
 
     test("scope=all returns ad-hoc and eval runs", async () => {
       const res = await getMetrics(
-        new Request(`http://localhost/api/pipelines/${pipelineId}/runs/metrics?scope=all`),
+        new Request(
+          `http://localhost/api/pipelines/${pipelineId}/runs/metrics?scope=all`,
+        ),
         makePipelineParams(pipelineId),
       );
       expect(res.status).toBe(200);

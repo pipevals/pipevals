@@ -1,7 +1,10 @@
 import { eq, and } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { pipelineRuns, stepResults } from "@/lib/db/pipeline-schema";
-import type { PersistenceAdapter, GraphSnapshot } from "@pipevals/workflow-walker";
+import type {
+  PersistenceAdapter,
+  GraphSnapshot,
+} from "@pipevals/workflow-walker";
 
 /**
  * Each method carries "use step" so the workflow builder places
@@ -73,9 +76,7 @@ export const persistenceAdapter: PersistenceAdapter = {
         durationMs: Math.round(durationMs),
         completedAt: new Date(),
       })
-      .where(
-        and(eq(stepResults.runId, runId), eq(stepResults.nodeId, nodeId)),
-      );
+      .where(and(eq(stepResults.runId, runId), eq(stepResults.nodeId, nodeId)));
   },
 
   async recordStepFailed(
@@ -100,8 +101,6 @@ export const persistenceAdapter: PersistenceAdapter = {
         durationMs: Math.round(durationMs),
         completedAt: new Date(),
       })
-      .where(
-        and(eq(stepResults.runId, runId), eq(stepResults.nodeId, nodeId)),
-      );
+      .where(and(eq(stepResults.runId, runId), eq(stepResults.nodeId, nodeId)));
   },
 };

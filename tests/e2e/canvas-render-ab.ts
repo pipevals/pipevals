@@ -28,7 +28,13 @@ ab_exec("wait 2000");
 
 const snap = fullSnapshot();
 
-const expectedNodes = ["Model A", "Model B", "Collect Responses", "Judge", "Metrics"];
+const expectedNodes = [
+  "Model A",
+  "Model B",
+  "Collect Responses",
+  "Judge",
+  "Metrics",
+];
 for (const label of expectedNodes) {
   assert(snap.includes(label), `Node "${label}" is visible on canvas`);
 }

@@ -115,7 +115,9 @@ export function validateGraph(
 
   for (const node of executableNodes) {
     if (node.type === "condition") {
-      const outEdges = executableEdges.filter((e) => e.sourceNodeId === node.id);
+      const outEdges = executableEdges.filter(
+        (e) => e.sourceNodeId === node.id,
+      );
       const handles = new Set(
         outEdges.map((e) => e.sourceHandle).filter(Boolean),
       );

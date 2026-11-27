@@ -41,7 +41,7 @@ describe("sandboxHandler", () => {
     const config: SandboxConfig = {
       type: "sandbox",
       runtime: "node",
-      code: 'return { score: 0.9 };',
+      code: "return { score: 0.9 };",
       timeout: 5000,
     };
 
