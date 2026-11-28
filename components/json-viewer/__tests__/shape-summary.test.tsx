@@ -68,6 +68,25 @@ describe("parseBlocks", () => {
       { type: "code", text: "code" },
     ]);
   });
+
+  test.each([
+    ["a carriage return", "\r"],
+    ["a line separator", "\u2028"],
+    ["a paragraph separator", "\u2029"],
+  ])("splits a heading at %s instead of stalling", (_name, separator) => {
+    expect(parseBlocks(`# Title${separator}more text`)).toEqual([
+      { type: "heading", text: "Title" },
+      { type: "paragraph", lines: ["more text"] },
+    ]);
+  });
+
+  test("ends on lines that look like a heading but are not one", () => {
+    expect(parseBlocks("#\u2028\n##\t\n#")).toEqual([
+      { type: "paragraph", lines: ["#"] },
+      { type: "heading", text: "" },
+      { type: "paragraph", lines: ["#"] },
+    ]);
+  });
 });
 
 describe("ShapeSummary", () => {

@@ -38,6 +38,14 @@ describe("TaskDisplayData", () => {
     expect(screen.queryByRole("button", { name: /^Copy path/ })).toBeNull();
   });
 
+  test("renders a prompt with a line separator inside a heading", () => {
+    renderWithProviders(
+      <TaskDisplayData displayData={{ Prompt: "# Title\u2028more text" }} />,
+    );
+    expect(screen.getByText("Title")).toBeInTheDocument();
+    expect(screen.getByText("more text")).toBeInTheDocument();
+  });
+
   test("shows long answers in full", () => {
     const text = "A long answer. ".repeat(80);
     renderWithProviders(<TaskDisplayData displayData={{ Answer: text }} />);

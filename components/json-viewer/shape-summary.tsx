@@ -881,9 +881,11 @@ type Block =
   | { type: "code"; text: string }
   | { type: "paragraph"; lines: string[] };
 
+const HEADING = /^#{1,6}\s+(.*)$/s;
+
 export function parseBlocks(text: string): Block[] {
   const blocks: Block[] = [];
-  const lines = text.replace(/\r\n/g, "\n").split("\n");
+  const lines = text.replace(/\r\n?|\u2028|\u2029/g, "\n").split("\n");
   let i = 0;
   while (i < lines.length) {
     const line = lines[i];
@@ -900,7 +902,7 @@ export function parseBlocks(text: string): Block[] {
       blocks.push({ type: "code", text: body.join("\n") });
       continue;
     }
-    const heading = /^#{1,6}\s+(.*)$/.exec(line);
+    const heading = HEADING.exec(line);
     if (heading) {
       blocks.push({ type: "heading", text: heading[1] });
       i++;
@@ -915,13 +917,15 @@ export function parseBlocks(text: string): Block[] {
       blocks.push({ type: "list", ordered, items });
       continue;
     }
-    const para: string[] = [];
+    // Taking the first line unconditionally keeps every pass moving, so no
+    // input can stall the loop.
+    const para: string[] = [lines[i++]];
     while (
       i < lines.length &&
       lines[i].trim() !== "" &&
       !bullet.test(lines[i]) &&
       !lines[i].trimStart().startsWith("```") &&
-      !/^#{1,6}\s/.test(lines[i])
+      !HEADING.test(lines[i])
     )
       para.push(lines[i++]);
     blocks.push({ type: "paragraph", lines: para });
