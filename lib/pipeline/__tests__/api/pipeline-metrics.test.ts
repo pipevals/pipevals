@@ -281,6 +281,49 @@ describe("GET /api/pipelines/:id/runs/metrics", () => {
     }
   });
 
+  describe("with more runs than the limit", () => {
+    // Five runs created a day apart, inserted out of order.
+    const DAYS = [3, 1, 5, 2, 4];
+    let pipelineId: string;
+    const runIdByDay = new Map<number, string>();
+
+    beforeAll(async () => {
+      pipelineId = await seedPipeline();
+      for (const day of DAYS) {
+        const runId = crypto.randomUUID();
+        runIdByDay.set(day, runId);
+        await testDb.insert(pipelineRuns).values({
+          id: runId,
+          pipelineId,
+          status: "completed",
+          triggerPayload: {},
+          graphSnapshot: { nodes: [], edges: [] },
+          createdAt: new Date(`2026-03-0${day}T10:00:00Z`),
+        });
+      }
+    });
+
+    const idsOfDays = (days: number[]) => days.map((d) => runIdByDay.get(d)!);
+
+    async function fetchRunIds(query: string): Promise<string[]> {
+      const res = await getMetrics(
+        new Request(`http://localhost/metrics?${query}`),
+        metricsParams(pipelineId),
+      );
+      expect(res.status).toBe(200);
+      const data = await res.json();
+      return data.runs.map((r: { id: string }) => r.id);
+    }
+
+    test("returns the latest runs, oldest first", async () => {
+      expect(await fetchRunIds("limit=3")).toEqual(idsOfDays([3, 4, 5]));
+    });
+
+    test("offset counts back from the newest run", async () => {
+      expect(await fetchRunIds("limit=2&offset=1")).toEqual(idsOfDays([3, 4]));
+    });
+  });
+
   test("returns empty metrics object when run has no metric_capture nodes", async () => {
     const pipelineId = await seedPipeline();
     const nodeId = crypto.randomUUID();

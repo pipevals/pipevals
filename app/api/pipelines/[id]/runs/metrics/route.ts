@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { asc, eq, and, isNull, inArray } from "drizzle-orm";
+import { desc, eq, and, isNull, inArray } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { pipelineRuns } from "@/lib/db/pipeline-schema";
 import { requirePipeline } from "@/lib/api/auth";
@@ -40,9 +40,11 @@ export async function GET(request: Request, { params }: RouteParams) {
     );
   }
 
+  // The window holds the latest runs: fetch newest first so `limit` and
+  // `offset` count back from the newest run, then reverse for charting.
   const { limit, offset } = parsePagination(url);
 
-  const runs = await db.query.pipelineRuns.findMany({
+  const latestRuns = await db.query.pipelineRuns.findMany({
     where,
     columns: {
       id: true,
@@ -53,7 +55,8 @@ export async function GET(request: Request, { params }: RouteParams) {
       completedAt: true,
       createdAt: true,
     },
-    orderBy: asc(pipelineRuns.createdAt),
+    // Eval-run items share one createdAt, so the id keeps pages stable.
+    orderBy: [desc(pipelineRuns.createdAt), desc(pipelineRuns.id)],
     with: {
       stepResults: {
         columns: { nodeId: true, status: true, output: true, durationMs: true },
@@ -63,7 +66,7 @@ export async function GET(request: Request, { params }: RouteParams) {
     offset,
   });
 
-  const entries = extractRunMetrics(runs);
+  const entries = extractRunMetrics(latestRuns.reverse());
 
   return NextResponse.json({ runs: entries });
 }
