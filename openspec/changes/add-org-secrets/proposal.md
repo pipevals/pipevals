@@ -26,6 +26,6 @@ The API request step sends headers such as `Authorization: Bearer …`, and the 
 
 ## Impact
 
-- A new `org_secret` table and migration, `lib/secrets.ts`, `app/api/secrets/**`, `app/settings/secrets/page.tsx` and the settings sidebar.
+- A new `org_secret` table and migration, `lib/secrets/`, `app/api/secrets/**`, `app/settings/secrets/page.tsx` and the settings sidebar.
 - A new required environment variable, `SECRETS_ENCRYPTION_KEY`, in local `.env` and on Vercel. Until it is set, secrets are refused, and nothing else changes.
 - No step uses secrets yet. The API request and sandbox changes do.

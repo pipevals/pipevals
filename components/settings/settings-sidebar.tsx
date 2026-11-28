@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Key01Icon } from "@hugeicons/core-free-icons";
+import { Key01Icon, SquareLockPasswordIcon } from "@hugeicons/core-free-icons";
 import { cn } from "@/lib/utils";
 
 const navItems = [
   { href: "/settings/api-keys", label: "API Keys", icon: Key01Icon },
+  { href: "/settings/secrets", label: "Secrets", icon: SquareLockPasswordIcon },
 ];
 
 export function SettingsSidebar() {
