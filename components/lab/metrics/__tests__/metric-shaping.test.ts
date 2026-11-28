@@ -3,21 +3,15 @@ import type { MetricRunEntry } from "@/lib/pipeline/types/metrics";
 import {
   DAY_MS,
   classifyChange,
-  comparePeriods,
   dayDomain,
   dayTicks,
   detectJointShift,
   detectShift,
   findMetricShifts,
-  listLabel,
   metricDirection,
   metricFormat,
   metricLabel,
-  niceScale,
   quantile,
-  rangeLabel,
-  trailingMean,
-  windowLabel,
 } from "../metric-shaping";
 
 function run(
@@ -82,17 +76,6 @@ describe("statistics", () => {
     expect(quantile([1, 2, 3, 4], 0.5)).toBe(2.5);
     expect(quantile([5], 0.95)).toBe(5);
     expect(quantile([], 0.5)).toBeNull();
-  });
-
-  test("trailingMean averages the last values at each point", () => {
-    expect(trailingMean([1, 2, 3, 4, 5], 3)).toEqual([1, 1.5, 2, 3, 4]);
-  });
-
-  test("niceScale covers the values with round ticks", () => {
-    const { domain, ticks } = niceScale([0.55, 0.91], 3);
-    expect(domain[0]).toBeLessThanOrEqual(0.55);
-    expect(domain[1]).toBeGreaterThanOrEqual(0.91);
-    expect(ticks).toEqual([0.4, 0.6, 0.8, 1]);
   });
 });
 
@@ -198,62 +181,6 @@ describe("findMetricShifts", () => {
   });
 });
 
-describe("comparePeriods", () => {
-  const end = Date.parse("2026-11-28T00:00:00Z");
-  const runs = [
-    run("2026-11-10T12:00:00Z", { accuracy: 0.5 }), // outside both windows
-    run("2026-11-15T12:00:00Z", { accuracy: 0.6 }),
-    run("2026-11-18T12:00:00Z", { accuracy: 0.7 }),
-    run("2026-11-22T12:00:00Z", { accuracy: 0.8 }),
-    run("2026-11-27T12:00:00Z", { accuracy: 0.9 }),
-    run("2026-11-27T13:00:00Z", {}, "failed"),
-  ];
-
-  test("compares the last days with the days before", () => {
-    const p = comparePeriods(runs, "accuracy", end, 7);
-    expect(p.current.mean).toBeCloseTo(0.85);
-    expect(p.current.count).toBe(2);
-    expect(p.previous.mean).toBeCloseTo(0.65);
-    expect(p.delta).toBeCloseTo(0.2);
-    expect(p.kind).toBe("better");
-  });
-
-  test("has no delta when a window has no values", () => {
-    const p = comparePeriods(runs.slice(3), "accuracy", end, 7);
-    expect(p.previous.count).toBe(0);
-    expect(p.delta).toBeNull();
-    expect(p.kind).toBeNull();
-  });
-
-  test("calls a difference inside the run-to-run noise flat", () => {
-    const noisy = [
-      run("2026-11-14T12:00:00Z", { accuracy: 0.5 }),
-      run("2026-11-17T12:00:00Z", { accuracy: 0.9 }),
-      run("2026-11-19T12:00:00Z", { accuracy: 0.6 }),
-      run("2026-11-22T12:00:00Z", { accuracy: 0.95 }),
-      run("2026-11-24T12:00:00Z", { accuracy: 0.55 }),
-      run("2026-11-26T12:00:00Z", { accuracy: 0.7 }),
-    ];
-    const p = comparePeriods(noisy, "accuracy", end, 7);
-    expect(p.delta).toBeCloseTo(0.0667, 3);
-    expect(p.kind).toBe("flat");
-  });
-
-  test("does not compare against a period the runs only partly reach", () => {
-    // The first run is two days into the previous week.
-    const young = runs
-      .slice(1)
-      .map((r, i) =>
-        i === 0 ? { ...r, createdAt: "2026-11-16T12:00:00Z" } : r,
-      );
-    const p = comparePeriods(young, "accuracy", end, 7);
-    expect(p.covered).toBe(false);
-    expect(p.previous.mean).toBeNull();
-    expect(p.delta).toBeNull();
-    expect(p.current.mean).toBeCloseTo(0.85);
-  });
-});
-
 describe("dates", () => {
   test("dayDomain widens to whole days and dayTicks steps through it", () => {
     const [start, end] = dayDomain([
@@ -265,39 +192,5 @@ describe("dates", () => {
     const ticks = dayTicks(start, end, 7);
     expect(ticks).toHaveLength(4);
     expect(ticks[1] - ticks[0]).toBe(7 * DAY_MS);
-  });
-
-  test("rangeLabel shortens ranges inside one month", () => {
-    const utc = { timeZone: "UTC" };
-    expect(
-      rangeLabel(
-        Date.parse("2026-11-21T00:00:00Z"),
-        Date.parse("2026-11-27T00:00:00Z"),
-        utc,
-      ),
-    ).toBe("Nov 21–27");
-    expect(
-      rangeLabel(
-        Date.parse("2026-10-30T00:00:00Z"),
-        Date.parse("2026-11-05T00:00:00Z"),
-        utc,
-      ),
-    ).toBe("Oct 30 – Nov 5");
-  });
-
-  test("windowLabel names the days between two midnights", () => {
-    expect(
-      windowLabel(
-        Date.parse("2026-11-21T00:00:00Z"),
-        Date.parse("2026-11-28T00:00:00Z"),
-        { timeZone: "UTC" },
-      ),
-    ).toBe("Nov 21–27");
-  });
-
-  test("listLabel joins with commas and a final and", () => {
-    expect(listLabel(["A"])).toBe("A");
-    expect(listLabel(["A", "B"])).toBe("A and B");
-    expect(listLabel(["A", "B", "C"])).toBe("A, B and C");
   });
 });

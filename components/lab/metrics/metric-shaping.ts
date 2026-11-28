@@ -66,18 +66,6 @@ export function quantile(values: number[], q: number): number | null {
   return sorted[lo] + (sorted[hi] - sorted[lo]) * (pos - lo);
 }
 
-/** Mean of the last `window` values at each position. */
-export function trailingMean(values: number[], window: number): number[] {
-  const out: number[] = [];
-  let sum = 0;
-  for (let i = 0; i < values.length; i++) {
-    sum += values[i];
-    if (i >= window) sum -= values[i - window];
-    out.push(sum / Math.min(i + 1, window));
-  }
-  return out;
-}
-
 const MINUS = "−";
 
 export function formatDuration(ms: number): string {
@@ -326,29 +314,6 @@ export function niceStep(rough: number): number {
   return nice * 10 ** exp;
 }
 
-/** A padded domain and round ticks that cover `values`. */
-export function niceScale(
-  values: number[],
-  tickCount = 3,
-): { domain: [number, number]; ticks: number[] } {
-  if (values.length === 0) return { domain: [0, 1], ticks: [0, 0.5, 1] };
-  let min = Math.min(...values);
-  let max = Math.max(...values);
-  if (min === max) {
-    const pad = Math.abs(min) * 0.1 || 1;
-    min -= pad;
-    max += pad;
-  }
-  const step = niceStep((max - min) / Math.max(1, tickCount - 1));
-  const lo = Math.floor(min / step) * step;
-  const hi = Math.ceil(max / step) * step;
-  const ticks: number[] = [];
-  for (let v = lo; v <= hi + step / 2; v += step) {
-    ticks.push(Number(v.toFixed(10)));
-  }
-  return { domain: [lo, hi], ticks };
-}
-
 export function parseTime(iso: string): number | null {
   const t = Date.parse(iso);
   return Number.isNaN(t) ? null : t;
@@ -381,33 +346,6 @@ export function dateTimeLabel(
   });
 }
 
-/** "Nov 21–27", or "Oct 30 – Nov 5" across months. */
-export function rangeLabel(
-  start: number,
-  end: number,
-  options: DateFormatOptions = {},
-): string {
-  const a = dayLabel(start, options);
-  const b = dayLabel(end, options);
-  if (a === b) return a;
-  const [monthA] = a.split(" ");
-  const [monthB, dayB] = b.split(" ");
-  return monthA === monthB ? `${a}–${dayB}` : `${a} – ${b}`;
-}
-
-/**
- * Label for a window between two UTC midnights, such as "Nov 21–27". Labels
- * use the viewer's time zone, so the edges are nudged half a day inwards to
- * name the days the window covers rather than the midnight it ends on.
- */
-export function windowLabel(
-  start: number,
-  end: number,
-  options: DateFormatOptions = {},
-): string {
-  return rangeLabel(start + DAY_MS / 2, end - DAY_MS / 2, options);
-}
-
 /** A time domain widened to whole (UTC) days. */
 export function dayDomain(times: number[]): [number, number] {
   const min = Math.min(...times);
@@ -432,15 +370,6 @@ export function sortByTime<T extends { createdAt: string }>(runs: T[]): T[] {
   );
 }
 
-export interface PeriodComparison {
-  current: { start: number; end: number; mean: number | null; count: number };
-  previous: { start: number; end: number; mean: number | null; count: number };
-  /** Whether the runs reach back to the start of the previous period. */
-  covered: boolean;
-  delta: number | null;
-  kind: ChangeKind | null;
-}
-
 /** Sample variance (n − 1); zero for fewer than two values. */
 function variance(values: number[]): number {
   const m = mean(values);
@@ -448,67 +377,4 @@ function variance(values: number[]): number {
   return (
     values.reduce((sum, v) => sum + (v - m) * (v - m), 0) / (values.length - 1)
   );
-}
-
-/**
- * Mean of a metric over the `days` up to `end` against the `days` before
- * that. Per-run values are noisy, so a difference only counts as better or
- * worse when it is large against that noise (Welch's t ≥ `minScore`) as well
- * as over the relative tolerance; otherwise it is flat.
- */
-export function comparePeriods(
-  runs: MetricRunEntry[],
-  name: string,
-  end: number,
-  days = 7,
-  minScore = 2,
-): PeriodComparison {
-  const span = days * DAY_MS;
-  const windows = {
-    current: { start: end - span, end },
-    previous: { start: end - 2 * span, end: end - span },
-  };
-  const bucket = (start: number, stop: number) => {
-    const values: number[] = [];
-    for (const run of runs) {
-      const t = parseTime(run.createdAt);
-      const v = numericMetric(run, name);
-      if (t != null && v != null && t > start && t <= stop) values.push(v);
-    }
-    return values;
-  };
-  const cur = bucket(windows.current.start, windows.current.end);
-  const prev = bucket(windows.previous.start, windows.previous.end);
-  // A previous window the runs only partly reach (a pipeline younger than
-  // two periods) is not a fair baseline, so there is nothing to compare.
-  const firstRun = Math.min(
-    ...runs.map((r) => parseTime(r.createdAt) ?? Infinity),
-  );
-  const covered = firstRun <= windows.previous.start + DAY_MS;
-  const curMean = mean(cur);
-  const prevMean = covered ? mean(prev) : null;
-  let kind: ChangeKind | null = null;
-  if (curMean != null && prevMean != null) {
-    kind = classifyChange(metricDirection(name), prevMean, curMean);
-    const se = Math.sqrt(
-      variance(cur) / cur.length + variance(prev) / prev.length,
-    );
-    const score = se > 0 ? Math.abs(curMean - prevMean) / se : Infinity;
-    if (cur.length >= 2 && prev.length >= 2 && score < minScore) {
-      kind = "flat";
-    }
-  }
-  return {
-    current: { ...windows.current, mean: curMean, count: cur.length },
-    previous: { ...windows.previous, mean: prevMean, count: prev.length },
-    covered,
-    delta: curMean != null && prevMean != null ? curMean - prevMean : null,
-    kind,
-  };
-}
-
-/** "Accuracy", "Accuracy and relevance", "Accuracy, relevance and latency". */
-export function listLabel(items: string[]): string {
-  if (items.length <= 1) return items.join("");
-  return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
 }
