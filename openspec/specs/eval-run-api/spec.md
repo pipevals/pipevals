@@ -28,8 +28,8 @@ The system SHALL expose `POST /api/pipelines/:id/eval-runs` to trigger an evalua
 5. Snapshot the graph once (same logic as single-run trigger)
 6. Create an `eval_run` record with `totalItems` set to the dataset item count
 7. For each dataset item, create a `pipeline_run` record with the item's `data` as `triggerPayload`, the shared `graphSnapshot`, and `evalRunId` set to the eval run's id
-8. Start a Vercel Workflow for each pipeline run, in batches as described in "Eval run workflow start"
-9. Return 202 with the eval run id
+8. Set the eval run's `startedAt` and start one eval run starter workflow for it, as described in "Eval run starter"
+9. Return 202 with the eval run id, without waiting for the items' workflows to start
 
 #### Scenario: Guest tries to start eval run
 - **WHEN** a guest user sends `POST /api/pipelines/[id]/eval-runs`
@@ -37,7 +37,7 @@ The system SHALL expose `POST /api/pipelines/:id/eval-runs` to trigger an evalua
 
 #### Scenario: Trigger eval run successfully
 - **WHEN** an authenticated user sends `POST /api/pipelines/:id/eval-runs` with `{ "datasetId": "ds-123" }` and the dataset has 5 items with matching schema
-- **THEN** the system creates an eval_run, 5 pipeline_runs (each with the corresponding item data as triggerPayload), starts 5 workflows, and returns 202 with `{ "evalRunId": "..." }`
+- **THEN** the system creates an eval_run and 5 pipeline_runs (each with the corresponding item data as triggerPayload), starts one starter workflow for the eval run, and returns 202 with `{ "evalRunId": "..." }`
 
 #### Scenario: Trigger eval run via API key
 - **WHEN** an external client sends `POST /api/pipelines/:id/eval-runs` with a valid `x-api-key` header of a non-guest member of the pipeline's organization and the `datasetId` of a dataset in that organization
@@ -157,21 +157,28 @@ The system MUST save the derived status, counters and `completedAt` whenever one
 - **WHEN** the last two running items of an eval run complete at the same moment
 - **THEN** the stored eval run ends with status `completed` and both items counted in `completedItems`
 
-### Requirement: Eval run workflow start
-The eval run trigger SHALL start the item runs' workflows in sequential batches of `max(1, floor(DB_POOL_MAX / 3))` runs, with `DB_POOL_MAX` defaulting to 10. A run whose workflow fails to start MUST be set to `failed` with `completed_at` set, like a single run whose workflow fails to start, while the other runs continue. Afterwards the eval run MUST get `startedAt` and then the status and counters derived from its runs (see "Eval run status derivation"), so that `failedItems` counts the start failures and the status is `running`, or `failed` with `completedAt` when every start failed. Items that already finished while later batches were starting MUST be counted, not overwritten.
+### Requirement: Eval run starter
+The eval run starter SHALL start the item runs' workflows in passes. Each pass MUST be one Workflow step that takes the eval run's next 50 runs that are still `pending` and have no workflow id, oldest first, starts their workflows at most 10 at a time, and records each workflow id on its run. When a pass finds no runs, the starter MUST save the eval run's status and counters derived from its runs (see "Eval run status derivation").
 
-#### Scenario: Default batch size
-- **WHEN** `DB_POOL_MAX` is unset and an eval run has 7 items
-- **THEN** workflows start in batches of 3, 3, and 1, each batch after the previous one has finished starting
+#### Scenario: Passes of fifty
+- **WHEN** an eval run has 120 queued items
+- **THEN** the starter starts 50, then 50, then 20, finds none on the fourth pass, and saves the eval run's status and counters
+
+#### Scenario: A cancelled item is skipped
+- **WHEN** an item's run is cancelled before the starter reaches it
+- **THEN** the starter does not start a workflow for it
+
+#### Scenario: Item finishes while later passes start
+- **WHEN** an eval run has 7 items and the first item's run completes before the starter's last pass
+- **THEN** once the starter is done the eval run has `completedItems: 1` and status `running`
+
+### Requirement: Eval run start failures
+A run whose workflow fails to start MUST be set to `failed` with `completed_at` set, while the starter goes on with the other runs. If the eval run starter itself cannot be started, every run of the eval run MUST be set to `failed` with `completed_at` set, and the eval run's status MUST be derived from them; the trigger still returns 202.
 
 #### Scenario: Some starts fail
 - **WHEN** 2 of 5 item workflows fail to start
 - **THEN** those 2 runs have status `failed` and `completed_at` set, the other 3 start normally, and the eval run has status `running` with `failedItems: 2`
 
-#### Scenario: All starts fail
-- **WHEN** every item workflow fails to start
+#### Scenario: The starter cannot be started
+- **WHEN** starting the eval run starter fails
 - **THEN** every run has status `failed` and `completed_at` set, the eval run has status `failed`, `failedItems` equal to `totalItems`, and `completedAt` set, and the endpoint still returns 202
-
-#### Scenario: Item finishes while later batches start
-- **WHEN** an eval run has 7 items and the first item's run completes before the last batch has started
-- **THEN** once all starts are done the eval run has `completedItems: 1` and status `running`
