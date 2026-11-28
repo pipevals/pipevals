@@ -20,6 +20,11 @@ updates:
       default-days: 7
       exclude: ["@pipevals/*"]
     open-pull-requests-limit: 5
+    ignore:
+      # Matches the Node.js major version Vercel runs (24). Raise it with the
+      # runtime, not before.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
     groups:
       minor-and-patch:
         update-types: [minor, patch]
