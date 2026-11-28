@@ -11,7 +11,7 @@ import {
   stepDurations,
   summarizeRuns,
 } from "../analyst-grid-data";
-import { stubResizeObserver } from "./stub-resize-observer";
+import { stubResizeObserver } from "@/components/__tests__/stub-resize-observer";
 
 stubResizeObserver();
 

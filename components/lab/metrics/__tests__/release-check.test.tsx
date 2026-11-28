@@ -8,7 +8,7 @@ import {
   compareByDataset,
   releaseVerdict,
 } from "../release-check-data";
-import { stubResizeObserver } from "./stub-resize-observer";
+import { stubResizeObserver } from "@/components/__tests__/stub-resize-observer";
 
 stubResizeObserver();
 

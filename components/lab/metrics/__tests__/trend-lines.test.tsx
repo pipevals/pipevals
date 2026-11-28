@@ -4,7 +4,7 @@ import { evalRunPoints, metricNames, metricRuns } from "@/lib/lab/fixtures";
 import type { MetricRunEntry } from "@/lib/pipeline/types/metrics";
 import { TrendLines } from "../trend-lines";
 import { buildTrendModel, summarizeShifts } from "../trend-lines-data";
-import { stubResizeObserver } from "./stub-resize-observer";
+import { stubResizeObserver } from "@/components/__tests__/stub-resize-observer";
 
 stubResizeObserver();
 

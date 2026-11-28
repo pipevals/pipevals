@@ -1,10 +1,7 @@
 import { afterAll, beforeAll } from "bun:test";
 
-/**
- * jsdom has no ResizeObserver, which recharts' ResponsiveContainer needs.
- * A no-op one lets the charts mount (at zero size) so the text around
- * them can be tested; the shaping itself is tested as pure functions.
- */
+// jsdom has no ResizeObserver, which recharts' ResponsiveContainer and
+// Radix's positioned popups need. A no-op one lets them mount at zero size.
 export function stubResizeObserver() {
   const original = globalThis.ResizeObserver;
   beforeAll(() => {
