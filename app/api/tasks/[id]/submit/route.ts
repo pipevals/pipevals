@@ -67,8 +67,18 @@ export async function POST(request: Request, { params }: RouteParams) {
     .returning({ id: tasks.id });
 
   if (!updated) {
+    // Re-read: the task may have been cancelled after the lookup above.
+    const current = await db.query.tasks.findFirst({
+      where: eq(tasks.id, id),
+      columns: { status: true },
+    });
     return NextResponse.json(
-      { error: "Task already completed" },
+      {
+        error:
+          current?.status === "cancelled"
+            ? "Task was cancelled"
+            : "Task already completed",
+      },
       { status: 409 },
     );
   }

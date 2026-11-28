@@ -1,12 +1,19 @@
 import { NextResponse } from "next/server";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { getRun } from "workflow/api";
 import { db } from "@/lib/db";
-import { pipelineRuns, stepResults } from "@/lib/db/pipeline-schema";
+import {
+  pipelineRuns,
+  runStatusEnum,
+  stepResults,
+  tasks,
+} from "@/lib/db/pipeline-schema";
 import { requirePipeline } from "@/lib/api/auth";
 import { isCancellableRunStatus } from "@/lib/stores/run-viewer";
 
 type RouteParams = { params: Promise<{ id: string; runId: string }> };
+
+const CANCELLABLE_STATUSES = runStatusEnum.filter(isCancellableRunStatus);
 
 export async function POST(_request: Request, { params }: RouteParams) {
   const { id, runId } = await params;
@@ -21,12 +28,7 @@ export async function POST(_request: Request, { params }: RouteParams) {
     return NextResponse.json({ error: "Run not found" }, { status: 404 });
   }
 
-  if (!isCancellableRunStatus(run.status)) {
-    return NextResponse.json(
-      { error: "Run is not cancellable" },
-      { status: 409 },
-    );
-  }
+  if (!isCancellableRunStatus(run.status)) return notCancellable();
 
   // Cancel the underlying workflow run
   if (run.workflowRunId) {
@@ -40,19 +42,46 @@ export async function POST(_request: Request, { params }: RouteParams) {
 
   const now = new Date();
 
-  // Mark the run as cancelled and any in-flight steps as failed
-  await Promise.all([
-    db
+  // Mark the run cancelled, its in-flight and awaiting steps failed, and its
+  // unreviewed tasks cancelled so they can no longer be submitted. The status
+  // guard keeps a run that finished in the meantime from being overwritten.
+  const cancelled = await db.transaction(async (tx) => {
+    const [updated] = await tx
       .update(pipelineRuns)
       .set({ status: "cancelled", completedAt: now })
-      .where(eq(pipelineRuns.id, runId)),
-    db
+      .where(
+        and(
+          eq(pipelineRuns.id, runId),
+          inArray(pipelineRuns.status, CANCELLABLE_STATUSES),
+        ),
+      )
+      .returning({ id: pipelineRuns.id });
+    if (!updated) return false;
+
+    await tx
       .update(stepResults)
       .set({ status: "failed", completedAt: now })
       .where(
-        and(eq(stepResults.runId, runId), eq(stepResults.status, "running")),
-      ),
-  ]);
+        and(
+          eq(stepResults.runId, runId),
+          inArray(stepResults.status, ["running", "awaiting_review"]),
+        ),
+      );
+    await tx
+      .update(tasks)
+      .set({ status: "cancelled" })
+      .where(and(eq(tasks.runId, runId), eq(tasks.status, "pending")));
+    return true;
+  });
+
+  if (!cancelled) return notCancellable();
 
   return NextResponse.json({ status: "cancelled" });
+}
+
+function notCancellable() {
+  return NextResponse.json(
+    { error: "Run is not cancellable" },
+    { status: 409 },
+  );
 }

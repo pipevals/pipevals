@@ -19,6 +19,7 @@ const TERMINAL_RUN_STATUSES: ReadonlySet<RunStatus> = new Set([
 const CANCELLABLE_RUN_STATUSES: ReadonlySet<RunStatus> = new Set([
   "pending",
   "running",
+  "awaiting_review",
 ]);
 
 export function isTerminalRunStatus(status: string | undefined): boolean {

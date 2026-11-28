@@ -5,6 +5,7 @@ import {
   createAuthenticatedUser,
   type TestContext,
 } from "./setup";
+import { eq } from "drizzle-orm";
 
 const { db: testDb, mockResumeHook } = await setupMocks();
 
@@ -15,7 +16,9 @@ const { pipelines, pipelineRuns, tasks } =
 
 let ctx: TestContext;
 
-async function seedTask(opts: { status?: "pending" | "completed" } = {}) {
+async function seedTask(
+  opts: { status?: "pending" | "completed" | "cancelled" } = {},
+) {
   const pipelineId = crypto.randomUUID();
   await testDb.insert(pipelines).values({
     id: pipelineId,
@@ -94,6 +97,28 @@ describe("POST /api/tasks/:id/submit", () => {
 
     const data = await res.json();
     expect(data.error).toContain("already completed");
+  });
+
+  test("409 for a task cancelled with its run", async () => {
+    const { taskId } = await seedTask({ status: "cancelled" });
+    const resumeCalls = mockResumeHook.mock.calls.length;
+
+    const req = new Request("http://localhost/submit", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ accuracy: 4, notes: "Too late" }),
+    });
+
+    const res = await submitReview(req, submitParams(taskId));
+    expect(res.status).toBe(409);
+    expect((await res.json()).error).toBe("Task was cancelled");
+    expect(mockResumeHook.mock.calls.length).toBe(resumeCalls);
+
+    const [task] = await testDb
+      .select({ status: tasks.status, response: tasks.response })
+      .from(tasks)
+      .where(eq(tasks.id, taskId));
+    expect(task).toEqual({ status: "cancelled", response: null });
   });
 
   test("400 on missing required field", async () => {

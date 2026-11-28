@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { desc, eq, and, count } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { tasks } from "@/lib/db/pipeline-schema";
+import { tasks, taskStatusEnum } from "@/lib/db/pipeline-schema";
 import { user } from "@/lib/db/auth-schema";
 import { requirePipeline } from "@/lib/api/auth";
 import { parsePagination, paginatedResponse } from "@/lib/api/pagination";
@@ -14,13 +14,13 @@ export async function GET(request: Request, { params }: RouteParams) {
   if ("error" in result) return result.error;
 
   const url = new URL(request.url);
-  const statusFilter = url.searchParams.get("status");
+  const statusFilter = taskStatusEnum.find(
+    (s) => s === url.searchParams.get("status"),
+  );
   const { limit, offset } = parsePagination(url);
 
   const conditions = [eq(tasks.pipelineId, id)];
-  if (statusFilter === "pending" || statusFilter === "completed") {
-    conditions.push(eq(tasks.status, statusFilter));
-  }
+  if (statusFilter) conditions.push(eq(tasks.status, statusFilter));
 
   const where = and(...conditions);
 

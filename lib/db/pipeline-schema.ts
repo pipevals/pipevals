@@ -217,7 +217,8 @@ export const stepResults = pgTable(
   ],
 );
 
-export const taskStatusEnum = ["pending", "completed"] as const;
+// `cancelled`: the task's run was cancelled before it was reviewed.
+export const taskStatusEnum = ["pending", "completed", "cancelled"] as const;
 
 export const tasks = pgTable(
   "task",

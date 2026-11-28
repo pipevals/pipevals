@@ -64,3 +64,37 @@ The system SHALL expose `GET /api/pipelines/:pipelineId/runs/:runId` to retrieve
 #### Scenario: Legacy array schema
 - **WHEN** a pipeline's stored trigger schema is `[{ "name": "prompt" }]` and a client posts `{}`
 - **THEN** the run is created and the endpoint returns 202
+
+### Requirement: Cancel pipeline run
+The system SHALL allow authenticated users to cancel a run via `POST /api/pipelines/:id/runs/:runId/cancel`. The endpoint SHALL require write permission and return 403 for guest users, and MUST return 404 when the run does not exist in that pipeline. Runs in `pending`, `running` or `awaiting_review` status MUST be cancellable; runs in `completed`, `failed`, or `cancelled` status MUST be rejected with 409 `{ "error": "Run is not cancellable" }`, including a run that reaches one of those statuses while the cancellation is in progress.
+
+#### Scenario: Guest tries to cancel run
+- **WHEN** a guest user sends `POST /api/pipelines/[id]/runs/[runId]/cancel`
+- **THEN** the system returns 403 with `{ error: "Insufficient permissions" }`
+
+#### Scenario: Run awaiting review
+- **WHEN** a member cancels a run in `awaiting_review` status
+- **THEN** the system cancels it and returns 200 with `{ "status": "cancelled" }`
+
+#### Scenario: Run already finished
+- **WHEN** a member cancels a run in `completed` status
+- **THEN** the system returns 409 with `{ "error": "Run is not cancellable" }` and the run is unchanged
+
+#### Scenario: Run not found
+- **WHEN** a member cancels a run id that does not belong to the pipeline
+- **THEN** the system returns 404
+
+### Requirement: Cancellation effects
+Cancelling a run SHALL ask the workflow service to cancel the run's workflow, ignoring any error it returns, then, in one transaction, set the run to `cancelled` with `completed_at`, set the run's `running` and `awaiting_review` step results to `failed` with `completed_at`, and set the run's `pending` review tasks to `cancelled`, and respond 200 `{ "status": "cancelled" }`. Completed step results and completed tasks MUST be left unchanged.
+
+#### Scenario: Cancel a running run
+- **WHEN** a member cancels a run in `running` status
+- **THEN** the system cancels its workflow, marks the run `cancelled` with `completed_at`, marks its `running` steps `failed`, and returns 200 with `{ "status": "cancelled" }`
+
+#### Scenario: Cancel a run awaiting review
+- **WHEN** a member cancels an `awaiting_review` run whose human_review step has one completed and two pending tasks
+- **THEN** the system cancels its workflow, marks the run `cancelled` with `completed_at`, marks the `awaiting_review` step `failed` with `completed_at`, sets the two pending tasks to `cancelled`, leaves the completed task unchanged, and returns 200 with `{ "status": "cancelled" }`
+
+#### Scenario: Workflow already gone
+- **WHEN** a member cancels a `pending` run whose workflow cannot be found by the workflow service
+- **THEN** the run is still marked `cancelled` and the endpoint returns 200

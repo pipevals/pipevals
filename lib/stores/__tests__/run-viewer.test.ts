@@ -2,6 +2,7 @@ import { describe, test, expect, beforeEach, mock } from "bun:test";
 
 import {
   useRunViewerStore,
+  isCancellableRunStatus,
   buildStepStatusMap,
   computeEdgeState,
   snapshotToFlow,
@@ -534,4 +535,20 @@ describe("useRunViewerStore", () => {
       expect(useRunViewerStore.getState().error).toBeNull();
     });
   });
+});
+
+describe("isCancellableRunStatus", () => {
+  test.each(["pending", "running", "awaiting_review"])(
+    "%s runs can be cancelled",
+    (status) => {
+      expect(isCancellableRunStatus(status)).toBe(true);
+    },
+  );
+
+  test.each(["completed", "failed", "cancelled", undefined])(
+    "%s runs cannot be cancelled",
+    (status) => {
+      expect(isCancellableRunStatus(status)).toBe(false);
+    },
+  );
 });

@@ -153,9 +153,12 @@ export async function setupMocks() {
     Promise.resolve({ runId: `wf-${crypto.randomUUID()}` }),
   );
   const mockResumeHook = mock(() => Promise.resolve());
+  const mockWorkflowCancel = mock(() => Promise.resolve());
+  const mockGetRun = mock((_runId: string) => ({ cancel: mockWorkflowCancel }));
   mock.module("workflow/api", () => ({
     start: mockWorkflowStart,
     resumeHook: mockResumeHook,
+    getRun: mockGetRun,
   }));
   mock.module("@/lib/pipeline/walker/workflow", () => ({
     runPipelineWorkflow: () => {},
@@ -180,7 +183,14 @@ export async function setupMocks() {
     jsonSchema: (s: unknown) => s,
   }));
 
-  return { db: testDb, auth: testAuth, mockWorkflowStart, mockResumeHook };
+  return {
+    db: testDb,
+    auth: testAuth,
+    mockWorkflowStart,
+    mockResumeHook,
+    mockGetRun,
+    mockWorkflowCancel,
+  };
 }
 
 /**
