@@ -15,7 +15,6 @@ import { useCallback, useEffect, type DragEvent } from "react";
 
 import {
   usePipelineBuilderStore,
-  TRIGGER_NODE_ID,
   type PipelineNode,
 } from "@/lib/stores/pipeline-builder";
 import { wouldCreateCycle } from "@/lib/pipeline/graph-validation";

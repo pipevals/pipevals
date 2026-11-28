@@ -6,7 +6,7 @@ import {
   type TestContext,
 } from "./setup";
 
-const { db: testDb } = await setupMocks();
+await setupMocks();
 
 const { GET: listDatasets, POST: createDataset } =
   await import("@/app/api/datasets/route");

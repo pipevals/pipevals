@@ -220,7 +220,7 @@ function useTypewriter(tokens: Token[], speed = 20) {
 export function CodeComparison({ dark = false }: { dark?: boolean }) {
   const [lang, setLang] = useState<Language>("python");
   const example = examples[lang];
-  const { visibleTokens, playing, done, skip, replay } = useTypewriter(
+  const { visibleTokens, playing, skip, replay } = useTypewriter(
     example.diffTokens,
   );
 

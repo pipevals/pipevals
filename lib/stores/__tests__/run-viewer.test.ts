@@ -8,9 +8,7 @@ import {
   snapshotToFlow,
   EDGE_STYLES,
   type StepResult,
-  type StepResultStatus,
   type RunData,
-  type EdgeState,
 } from "@/lib/stores/run-viewer";
 
 function resetStore() {

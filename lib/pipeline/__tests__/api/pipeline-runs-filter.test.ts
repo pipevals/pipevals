@@ -6,7 +6,7 @@ import {
   type TestContext,
 } from "./setup";
 
-const { db: testDb } = await setupMocks();
+await setupMocks();
 
 const { POST: createPipeline } = await import("@/app/api/pipelines/route");
 const { PUT: updatePipeline } = await import("@/app/api/pipelines/[id]/route");

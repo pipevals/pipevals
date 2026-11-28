@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server";
 import { desc, eq, and, count } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { tasks, taskStatusEnum } from "@/lib/db/pipeline-schema";

@@ -10,7 +10,7 @@ const { db: testDb } = await setupMocks();
 
 const { GET: getMetrics } =
   await import("@/app/api/pipelines/[id]/runs/metrics/route");
-const { pipelines, pipelineNodes, pipelineRuns, stepResults } =
+const { pipelines, pipelineRuns, stepResults } =
   await import("@/lib/db/pipeline-schema");
 
 let ctx: TestContext;

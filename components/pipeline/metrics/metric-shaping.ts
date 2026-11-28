@@ -369,12 +369,3 @@ export function sortByTime<T extends { createdAt: string }>(runs: T[]): T[] {
     (a, b) => (parseTime(a.createdAt) ?? 0) - (parseTime(b.createdAt) ?? 0),
   );
 }
-
-/** Sample variance (n − 1); zero for fewer than two values. */
-function variance(values: number[]): number {
-  const m = mean(values);
-  if (m == null || values.length < 2) return 0;
-  return (
-    values.reduce((sum, v) => sum + (v - m) * (v - m), 0) / (values.length - 1)
-  );
-}

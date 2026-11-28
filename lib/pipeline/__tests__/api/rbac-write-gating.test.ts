@@ -7,7 +7,7 @@ import {
   type TestContext,
 } from "./setup";
 
-const { db: testDb } = await setupMocks();
+await setupMocks();
 
 // --- Route imports ---
 const { POST: createPipeline } = await import("@/app/api/pipelines/route");
@@ -16,8 +16,6 @@ const { PUT: updatePipeline, DELETE: deletePipeline } =
 const { POST: createDataset } = await import("@/app/api/datasets/route");
 const { PUT: updateDataset, DELETE: deleteDataset } =
   await import("@/app/api/datasets/[id]/route");
-
-const { pipelines, datasets } = await import("@/lib/db/pipeline-schema");
 
 let owner: TestContext;
 let guestHeaders: Headers;

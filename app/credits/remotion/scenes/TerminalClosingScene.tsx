@@ -8,7 +8,7 @@ import { closingLines } from "../../credits-data";
 
 export function TerminalClosingScene() {
   const frame = useCurrentFrame();
-  const { width, height } = useVideoConfig();
+  const { width } = useVideoConfig();
   const scale = width / 720;
   const padding = Math.round(60 * scale);
 
