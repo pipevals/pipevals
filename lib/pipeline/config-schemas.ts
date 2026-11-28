@@ -26,6 +26,8 @@ export const sandboxConfigSchema = z.object({
   runtime: z.enum(["node", "python"]),
   code: z.string().min(1),
   timeout: z.number().int().positive().max(300_000),
+  allowDomains: z.array(z.string().min(1)).optional(),
+  env: z.record(z.string(), z.string()).optional(),
 });
 
 export const conditionConfigSchema = z.object({

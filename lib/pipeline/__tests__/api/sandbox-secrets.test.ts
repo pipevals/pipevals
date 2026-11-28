@@ -1,0 +1,95 @@
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { randomBytes } from "node:crypto";
+import { FatalError } from "workflow";
+import { setupMocks, createAuthenticatedUser, type TestContext } from "./setup";
+
+process.env.SECRETS_ENCRYPTION_KEY = randomBytes(32).toString("base64");
+await setupMocks();
+
+const { runSandbox } = await import("@/lib/pipeline/sandbox-runner");
+const { createSecret } = await import("@/lib/secrets/store");
+type SandboxConfig = import("@/lib/pipeline/types").SandboxConfig;
+type CreateSandbox = import("@/lib/pipeline/sandbox-runner").CreateSandbox;
+
+const VALUE = "scorer-key-0123456789";
+let owner: TestContext;
+let seenEnv: Record<string, string> = {};
+
+function fake(behaviour: {
+  exitCode: number;
+  stdout: string;
+  result?: string;
+}): CreateSandbox {
+  return async () => ({
+    writeFiles: async () => {},
+    runCommand: async ({ env }) => {
+      seenEnv = env;
+      return {
+        exitCode: behaviour.exitCode,
+        stdout: async () => behaviour.stdout,
+        stderr: async () => "",
+      };
+    },
+    readFileToBuffer: async () => Buffer.from(behaviour.result ?? "{}"),
+    stop: async () => {},
+  });
+}
+
+beforeAll(async () => {
+  process.env.SANDBOX_STEPS = "enabled";
+  owner = await createAuthenticatedUser();
+  await createSecret(owner.organizationId, "SCORER_KEY", VALUE, owner.userId);
+});
+afterAll(() => {
+  delete process.env.SANDBOX_STEPS;
+});
+
+function config(): SandboxConfig {
+  return {
+    type: "sandbox",
+    runtime: "node",
+    code: "export default () => ({})",
+    timeout: 30_000,
+    env: { API_KEY: "{{secrets.SCORER_KEY}}", MODE: "test" },
+    organizationId: owner.organizationId,
+  };
+}
+
+describe("sandbox secrets", () => {
+  test("passes the secret in the environment and redacts it from the result", async () => {
+    const result = await runSandbox(
+      config(),
+      { steps: {}, trigger: {} },
+      fake({
+        exitCode: 0,
+        stdout: "",
+        result: JSON.stringify({ echoed: VALUE }),
+      }),
+    );
+    expect(seenEnv).toEqual({ API_KEY: VALUE, MODE: "test" });
+    expect(result).toEqual({ echoed: "[secret SCORER_KEY]" });
+  });
+
+  test("redacts a printed secret from the failure message", async () => {
+    const error = (await runSandbox(
+      config(),
+      { steps: {}, trigger: {} },
+      fake({ exitCode: 1, stdout: `key is ${VALUE}` }),
+    ).catch((e) => e)) as Error;
+    expect(error).toBeInstanceOf(FatalError);
+    expect(error.message).toContain("key is [secret SCORER_KEY]");
+    expect(error.message).not.toContain(VALUE);
+  });
+
+  test("an unknown secret fails once", async () => {
+    const promise = runSandbox(
+      { ...config(), env: { K: "{{secrets.MISSING}}" } },
+      { steps: {}, trigger: {} },
+      fake({ exitCode: 0, stdout: "" }),
+    );
+    await expect(promise).rejects.toBeInstanceOf(FatalError);
+    await expect(promise).rejects.toThrow(
+      "Secret MISSING is not defined in this organization",
+    );
+  });
+});

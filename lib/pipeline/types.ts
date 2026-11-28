@@ -1,3 +1,4 @@
+import { SANDBOX_TEMPLATES } from "./sandbox-limits";
 import type {
   stepTypeEnum,
   pipelineNodeTypeEnum,
@@ -43,8 +44,16 @@ export interface AiSdkConfig {
 export interface SandboxConfig {
   type: "sandbox";
   runtime: "node" | "python";
+  /** Node: a module with a default export. Python: a module defining main(input). */
   code: string;
+  /** Milliseconds; defaults to 30 000, at most 300 000. */
   timeout: number;
+  /** Domains the code may reach. Without any, the network is off. */
+  allowDomains?: string[];
+  /** Environment variables; values may reference {{secrets.NAME}}. */
+  env?: Record<string, string>;
+  /** Set by the run loader from the pipeline's organization; never stored. */
+  organizationId?: string;
 }
 
 export interface ConditionConfig {
@@ -157,7 +166,7 @@ export const defaultConfigs: Record<StepType, NodeConfig> = {
   sandbox: {
     type: "sandbox",
     runtime: "node",
-    code: "",
+    code: SANDBOX_TEMPLATES.node,
     timeout: 30000,
   },
   condition: {
