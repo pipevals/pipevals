@@ -565,7 +565,7 @@ function MetricHistogram({ distribution }: { distribution: Distribution }) {
           data={data}
           margin={{ top: 4, right: 4, bottom: 0, left: 0 }}
           barCategoryGap={2}
-          accessibilityLayer
+          title={`${label}: runs per value range`}
         >
           <CartesianGrid vertical={false} stroke="var(--border)" />
           <XAxis

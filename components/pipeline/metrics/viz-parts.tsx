@@ -108,8 +108,12 @@ export function TooltipCard({
   children: ReactNode;
   style?: React.CSSProperties;
 }) {
+  // A live region, so screen readers hear the readout as the keyboard moves
+  // between bars.
   return (
     <div
+      role="status"
+      aria-live="polite"
       className={cn(
         "pointer-events-none grid min-w-36 gap-1 rounded-md bg-popover px-2.5 py-2 text-xs text-popover-foreground shadow-lg ring-1 ring-foreground/10",
         className,

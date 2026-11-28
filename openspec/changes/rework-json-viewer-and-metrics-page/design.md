@@ -33,7 +33,7 @@ Each heatmap cell is shaded by the run's rank within its metric, in four steps, 
 
 ### recharts 3.10.1, pinned
 
-The histograms are the only recharts chart left. 3.11.x is under two weeks old, so the change pins 3.10.1, the latest 3.10 release. recharts 3 turns its accessibility layer on by default. That conflicts with the `role="figure"` and label the chart container already sets, so the histograms pass `accessibilityLayer={false}`.
+The histograms are the only recharts chart left. 3.11.x is under two weeks old, so the change pins 3.10.1, the latest 3.10 release, and takes shadcn's recharts 3 `chart` component. recharts 3 turns its accessibility layer on by default. The histograms keep it, so each one is a tab stop whose arrow keys move the tooltip between bars. Each chart gets a `title` for its accessible name, and the tooltip card is a polite live region so screen readers hear each bar.
 
 ### Keep the lab as a harness
 

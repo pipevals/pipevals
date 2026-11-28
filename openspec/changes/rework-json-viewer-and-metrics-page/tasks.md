@@ -10,7 +10,7 @@
 
 - [ ] 2.1 Move the analyst grid and its data shaping from `components/lab/metrics/` to `components/pipeline/metrics/` with their tests, dropping helpers only the other variants used; verified by `bun run test`
 - [ ] 2.2 Pass ISO eval-run dates and the numeric metric names to the view, and render the analyst grid in `MetricsDashboardView`; remove the stat cards and `components/pipeline/charts/`; verified by `metrics-dashboard-view.test.tsx`
-- [ ] 2.3 Upgrade `recharts` to 3.10.1 and `components/ui/chart.tsx` to shadcn's recharts 3 version; the histograms opt out of recharts' accessibility layer; verified by `bun check`, the histogram tests and the page in a browser
+- [ ] 2.3 Upgrade `recharts` to 3.10.1 and `components/ui/chart.tsx` to shadcn's recharts 3 version; the histograms keep recharts' accessibility layer, with a title and a live-region tooltip; verified by `bun check`, the histogram tests and the page in a browser
 
 ## 3. Lab
 
