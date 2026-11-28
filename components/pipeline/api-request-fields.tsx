@@ -1,137 +1,16 @@
 "use client";
 
 import { useId, useState } from "react";
-import Link from "next/link";
-import useSWR from "swr";
-import { HugeiconsIcon } from "@hugeicons/react";
-import { SquareLockPasswordIcon } from "@hugeicons/core-free-icons";
-import { fetcher } from "@/lib/fetcher";
 import {
   DEFAULT_TIMEOUT_MS,
   MAX_TIMEOUT_MS,
 } from "@/lib/pipeline/api-request-limits";
 import type { ApiRequestConfig } from "@/lib/pipeline/types";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { Field, Input, Label, Select, Textarea } from "./config-fields";
+import { KeyValueRows, SecretMenu } from "./secret-fields";
 
 const METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"] as const;
-
-function SecretMenu({
-  label,
-  onPick,
-}: {
-  label: string;
-  onPick: (reference: string) => void;
-}) {
-  const { data, error } = useSWR<{ secrets: { name: string }[] }>(
-    "/api/secrets",
-    fetcher,
-  );
-  // Guests can't list secrets, so there is nothing to offer them.
-  if (error) return null;
-  const names = data?.secrets.map((s) => s.name) ?? [];
-
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <button
-          type="button"
-          aria-label={label}
-          title="Insert a secret"
-          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-        >
-          <HugeiconsIcon icon={SquareLockPasswordIcon} size={14} />
-        </button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        <DropdownMenuLabel className="text-xs">
-          Insert a secret
-        </DropdownMenuLabel>
-        {names.map((name) => (
-          <DropdownMenuItem
-            key={name}
-            onClick={() => onPick(`{{secrets.${name}}}`)}
-          >
-            <code className="text-xs">{name}</code>
-          </DropdownMenuItem>
-        ))}
-        {data && names.length === 0 && (
-          <DropdownMenuItem asChild>
-            <Link href="/settings/secrets" className="text-xs">
-              No secrets yet. Add one in Settings
-            </Link>
-          </DropdownMenuItem>
-        )}
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-}
-
-function HeaderRows({
-  headers,
-  onChange,
-}: {
-  headers: Record<string, string>;
-  onChange: (headers: Record<string, string>) => void;
-}) {
-  const entries = Object.entries(headers);
-  const rename = (from: string, to: string) =>
-    onChange(
-      Object.fromEntries(entries.map(([k, v]) => [k === from ? to : k, v])),
-    );
-
-  return (
-    <div className="flex flex-col gap-1">
-      {entries.map(([name, value], i) => (
-        <div key={i} className="flex gap-1">
-          <Input
-            value={name}
-            onChange={(v) => rename(name, v)}
-            placeholder="Authorization"
-            ariaLabel={`Header ${i + 1} name`}
-          />
-          <Input
-            value={value}
-            onChange={(v) => onChange({ ...headers, [name]: v })}
-            placeholder="Bearer {{secrets.API_KEY}}"
-            ariaLabel={`Header ${i + 1} value`}
-          />
-          <SecretMenu
-            label={`Insert a secret into header ${i + 1}`}
-            onPick={(ref) => onChange({ ...headers, [name]: value + ref })}
-          />
-          <button
-            type="button"
-            aria-label={`Remove header ${i + 1}`}
-            onClick={() => {
-              const next = { ...headers };
-              delete next[name];
-              onChange(next);
-            }}
-            className="shrink-0 rounded-md px-1.5 text-xs text-destructive hover:bg-destructive/10"
-          >
-            ×
-          </button>
-        </div>
-      ))}
-      <button
-        type="button"
-        onClick={() => onChange({ ...headers, "": "" })}
-        disabled={"" in headers}
-        className="h-7 rounded-md border border-dashed border-border text-xs text-muted-foreground hover:border-foreground hover:text-foreground disabled:pointer-events-none disabled:opacity-40"
-      >
-        + Add header
-      </button>
-    </div>
-  );
-}
 
 function BodyField({
   value,
@@ -246,9 +125,12 @@ export function ApiRequestFields({
       </div>
 
       <Field label="Headers">
-        <HeaderRows
-          headers={config.headers ?? {}}
+        <KeyValueRows
+          rows={config.headers ?? {}}
           onChange={(headers) => onUpdate({ headers })}
+          itemLabel="header"
+          namePlaceholder="Authorization"
+          valuePlaceholder="Bearer {{secrets.API_KEY}}"
         />
       </Field>
 
