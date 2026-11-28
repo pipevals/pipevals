@@ -1,0 +1,25 @@
+# open-sourcing DEP-01 (updates for every ecosystem, Actions included, so SHA
+# pins stay fresh) and DEP-02 (7-day cooldown; security updates aren't delayed).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: bun
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+      exclude: ["@pipevals/*"]
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
