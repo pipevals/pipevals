@@ -19,6 +19,6 @@ On Vercel both keys are Sensitive environment variables, so nobody can read them
 
 `redactSecrets(value, resolved)` walks the step's output, or its error message and stack, and replaces every occurrence of a resolved value with `[secret NAME]` before the persistence adapter saves it. Values shorter than 4 characters aren't redacted, so a secret like `1` doesn't turn every "1" into `[secret …]`. The settings page warns that such short values aren't protected.
 
-## Open questions
+## Previews
 
-- **Previews.** Preview deployments share the production database (a known issue), so with the same key they can decrypt production secrets. Give previews their own database first, or use a different key there, which leaves production secrets unreadable on previews. Recommendation: a separate preview database.
+Preview deployments share the production database today, so with the production key they could decrypt production secrets. Before this ships, previews get their own database, a Neon branch of production, and their own `SECRETS_ENCRYPTION_KEY`. Preview builds then also stop running migrations against production.

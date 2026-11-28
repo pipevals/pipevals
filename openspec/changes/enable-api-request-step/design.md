@@ -27,7 +27,7 @@
 
 With `failOnErrorStatus: false`, any final status becomes output and nothing is thrown, except for 429 and 5xx, which are retried first.
 
-## Open questions
+## Decided
 
-- **An allowlist.** Organizations could restrict which domains their pipelines may call, on top of the blocklist. Not needed to ship; it fits a later settings change.
-- **Plain HTTP in production.** This design refuses it. Some internal APIs only speak HTTP, but allowing it would also allow cleartext credentials. Recommendation: keep refusing it.
+- **Plain HTTP in production is refused.** Some internal APIs only speak HTTP, but allowing it would also send credentials in cleartext.
+- **No allowlist yet.** Organizations could later restrict which domains their pipelines may call, on top of the blocklist. That fits a later settings change.

@@ -28,6 +28,6 @@ path       := ("steps" | "trigger") ("." name | "[" (number | string) "]")+
 
 The config stays `{ expression, handles }`, so stored pipelines need no migration. The editor shows the two entries as "When true" and "When false" labels. Edges already use the labels as `sourceHandle`, so renaming a label in the editor also updates its edges.
 
-## Open questions
+## Decided
 
-- **Several outputs.** A future "switch" step could pick one of N labelled outputs by value. It's out of scope here; the condition step stays true/false.
+- **Two outputs only.** A future "switch" step could pick one of N labelled outputs by value. It's out of scope here; the condition step stays true/false.

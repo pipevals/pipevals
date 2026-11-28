@@ -43,7 +43,7 @@ Your code becomes its own module, unchanged, so indentation and multi-line strin
 
 Each run of the step starts one sandbox. A deployment-wide switch keeps the cost in the operator's hands until per-organization quotas exist. The editor states that each run starts a billable sandbox.
 
-## Open questions
+## Decided
 
-- **Per-organization switch.** A deployment-wide `SANDBOX_STEPS` is enough while one operator pays for every organization. Hosted multi-tenant use would need a per-organization setting and a quota. Recommendation: deployment-wide for now.
-- **Reusing sandboxes.** An eval run could run all its items in one sandbox, which would be faster and cheaper, but items would no longer be isolated from each other, and the walker runs items as separate workflows. Out of scope.
+- **One switch for the deployment.** `SANDBOX_STEPS` is enough while one operator pays for every organization. Hosted multi-tenant use would need a per-organization setting and a quota, in a later change.
+- **No sandbox reuse.** An eval run could run all its items in one sandbox, which would be faster and cheaper, but items would no longer be isolated from each other, and the walker runs items as separate workflows. Out of scope.
