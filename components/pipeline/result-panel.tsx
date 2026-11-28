@@ -5,6 +5,8 @@ import { useRunViewerStore, type RunData } from "@/lib/stores/run-viewer";
 import { extractMetrics } from "@/lib/pipeline/extract-metrics";
 import { formatDuration, formatTimestamp } from "@/lib/format";
 import { StatusBadge } from "./nodes/status-badge";
+import { ShapeSummary } from "@/components/json-viewer/shape-summary";
+import { stepOutputPath } from "@/components/json-viewer/dot-path";
 import { Button } from "@/components/ui/button";
 import {
   Tooltip,
@@ -70,24 +72,14 @@ function TriggerPayloadPanel({ run }: { run: RunData | null }) {
             {payload ? "Empty payload" : "No trigger payload recorded"}
           </p>
         ) : (
-          <JsonBlock data={payload} />
+          <ShapeSummary
+            value={payload}
+            label="Trigger payload"
+            rootPath="trigger"
+          />
         )}
       </div>
     </div>
-  );
-}
-
-function JsonBlock({ data }: { data: unknown }) {
-  if (data == null) {
-    return (
-      <span className="text-[11px] italic text-muted-foreground">null</span>
-    );
-  }
-
-  return (
-    <pre className="max-h-48 overflow-auto rounded-md border border-border bg-muted/50 p-2 text-[11px] leading-relaxed text-foreground">
-      {JSON.stringify(data, null, 2)}
-    </pre>
   );
 }
 
@@ -214,7 +206,11 @@ export function ResultPanel() {
           label="Input"
           copyValue={JSON.stringify(stepResult?.input ?? null, null, 2)}
         >
-          <JsonBlock data={stepResult?.input ?? null} />
+          <ShapeSummary
+            value={stepResult?.input ?? null}
+            label="Input"
+            rootPath=""
+          />
         </Section>
 
         {status === "failed" && stepResult?.error != null && (
@@ -222,11 +218,7 @@ export function ResultPanel() {
             label="Error"
             copyValue={JSON.stringify(stepResult.error, null, 2)}
           >
-            <div className="rounded-md border border-red-500/30 bg-red-500/5 p-2">
-              <pre className="max-h-32 overflow-auto text-[11px] leading-relaxed text-red-600 dark:text-red-400">
-                {JSON.stringify(stepResult.error, null, 2)}
-              </pre>
-            </div>
+            <ShapeSummary value={stepResult.error} label="Error" />
           </Section>
         )}
 
@@ -234,7 +226,11 @@ export function ResultPanel() {
           label="Output"
           copyValue={JSON.stringify(stepResult?.output ?? null, null, 2)}
         >
-          <JsonBlock data={stepResult?.output ?? null} />
+          <ShapeSummary
+            value={stepResult?.output ?? null}
+            label="Output"
+            rootPath={stepOutputPath(node.data.slug || node.id)}
+          />
         </Section>
       </div>
     </aside>
