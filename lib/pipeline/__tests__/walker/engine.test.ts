@@ -328,6 +328,23 @@ describe("persistenceAdapter", () => {
     expect(steps.n1.completedAt).toBeInstanceOf(Date);
   });
 
+  test("updateRunStatus never overwrites a cancelled run", async () => {
+    const runId = await seedRun({ nodes: [], edges: [] });
+    const cancelledAt = new Date("2026-11-01T12:00:00Z");
+    await testDb
+      .update(pipelineRuns)
+      .set({ status: "cancelled", completedAt: cancelledAt })
+      .where(eq(pipelineRuns.id, runId));
+
+    for (const status of ["running", "completed", "failed"] as const) {
+      await persistenceAdapter.updateRunStatus(runId, status);
+    }
+
+    const run = await getRun(runId);
+    expect(run.status).toBe("cancelled");
+    expect(run.completedAt).toEqual(cancelledAt);
+  });
+
   test("recordStepFailed serializes Error instances and non-Error values", async () => {
     const runId = await seedRun({ nodes: [], edges: [] });
     await persistenceAdapter.recordStepRunning(runId, "e1");
@@ -622,6 +639,36 @@ describe("human review (hookAdapter)", () => {
       .from(tasks)
       .where(and(eq(tasks.runId, runId), eq(tasks.nodeId, "review")));
     expect(taskRows).toHaveLength(1);
+  });
+
+  test("keeps a run cancelled while its review suspends and resumes", async () => {
+    const runId = await seedRun(reviewGraph(), { answer: "42" });
+    await testDb
+      .update(pipelineRuns)
+      .set({ status: "cancelled" })
+      .where(eq(pipelineRuns.id, runId));
+    const reviewNode = {
+      id: "review",
+      type: "human_review",
+      slug: "review",
+      label: "review",
+      config: { ...reviewConfig, requiredReviewers: 1 },
+    };
+
+    const done = hookAdapter.executeSuspendable(runId, reviewNode, {
+      steps: { draft: { answer: "42" } },
+      trigger: { answer: "42" },
+    });
+    await waitForHooks(1);
+    expect((await getRun(runId)).status).toBe("cancelled");
+
+    createdHooks[0].resolve({
+      reviewerId: "u1",
+      reviewerIndex: 0,
+      scores: { accuracy: 3 },
+    });
+    await done;
+    expect((await getRun(runId)).status).toBe("cancelled");
   });
 
   test("rejects when the run does not exist", async () => {

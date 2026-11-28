@@ -1,4 +1,4 @@
-import { eq, and } from "drizzle-orm";
+import { eq, and, ne } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { pipelineRuns, stepResults } from "@/lib/db/pipeline-schema";
 import { refreshEvalRunStatus } from "./refresh-eval-run-status";
@@ -39,7 +39,10 @@ export const persistenceAdapter: PersistenceAdapter = {
         status,
         ...(status === "running" ? { startedAt: now } : { completedAt: now }),
       })
-      .where(eq(pipelineRuns.id, runId))
+      // A cancelled run stays cancelled, whatever finishes after the cancel.
+      .where(
+        and(eq(pipelineRuns.id, runId), ne(pipelineRuns.status, "cancelled")),
+      )
       .returning({ evalRunId: pipelineRuns.evalRunId });
 
     // Keep the eval run's status and counters current as its items finish.

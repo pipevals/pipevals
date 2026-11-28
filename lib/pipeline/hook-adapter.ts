@@ -1,4 +1,4 @@
-import { eq, and } from "drizzle-orm";
+import { eq, and, ne } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { pipelineRuns, stepResults, tasks } from "@/lib/db/pipeline-schema";
 import type {
@@ -99,7 +99,9 @@ async function createReviewTasks(
   await db
     .update(pipelineRuns)
     .set({ status: "awaiting_review" })
-    .where(eq(pipelineRuns.id, runId));
+    .where(
+      and(eq(pipelineRuns.id, runId), ne(pipelineRuns.status, "cancelled")),
+    );
 
   return hookTokens;
 }
@@ -127,6 +129,8 @@ async function recordHumanReviewCompleted(
     db
       .update(pipelineRuns)
       .set({ status: "running" })
-      .where(eq(pipelineRuns.id, runId)),
+      .where(
+        and(eq(pipelineRuns.id, runId), ne(pipelineRuns.status, "cancelled")),
+      ),
   ]);
 }
