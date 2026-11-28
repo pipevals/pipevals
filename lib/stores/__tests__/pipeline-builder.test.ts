@@ -404,6 +404,28 @@ describe("save", () => {
     expect(s.dirty).toBe(true);
   });
 
+  test("reports the first validation message", async () => {
+    usePipelineBuilderStore.setState({ pipelineId: "pid-123", dirty: true });
+    mockFetch(() =>
+      Promise.resolve(
+        Response.json(
+          {
+            error: "Invalid graph",
+            details: [{ message: "First problem" }, { message: "Second" }],
+          },
+          { status: 400 },
+        ),
+      ),
+    );
+
+    await expect(usePipelineBuilderStore.getState().save()).rejects.toThrow(
+      "First problem (and 1 more)",
+    );
+    expect(usePipelineBuilderStore.getState().saveError).toBe(
+      "First problem (and 1 more)",
+    );
+  });
+
   test("does nothing when pipelineId is null", async () => {
     const fetchMock = mockFetch(() => Promise.resolve(new Response()));
     usePipelineBuilderStore.setState({ pipelineId: null, dirty: true });

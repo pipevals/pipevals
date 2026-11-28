@@ -10,8 +10,20 @@ function node(id: string, type = "transform"): GraphNode {
   return { id, type };
 }
 
-function conditionNode(id: string): GraphNode {
-  return { id, type: "condition", config: { handles: ["true", "false"] } };
+function conditionNode(
+  id: string,
+  config: Record<string, unknown> = {},
+): GraphNode {
+  return {
+    id,
+    type: "condition",
+    label: "Gate",
+    config: {
+      expression: "steps.score.value > 0.5",
+      handles: ["true", "false"],
+      ...config,
+    },
+  };
 }
 
 function edge(
@@ -128,6 +140,87 @@ describe("validateGraph", () => {
     expect(
       result.errors.some((e) => e.code === "CONDITION_INSUFFICIENT_HANDLES"),
     ).toBe(true);
+  });
+
+  test("condition with an unparsable expression is invalid", () => {
+    const nodes = [
+      conditionNode("cond", { expression: "steps.a.score >" }),
+      node("a"),
+      node("b"),
+    ];
+    const edges = [edge("cond", "a", "true"), edge("cond", "b", "false")];
+    const result = validateGraph(nodes, edges);
+    expect(result.valid).toBe(false);
+    expect(result.errors).toEqual([
+      {
+        code: "CONDITION_INVALID_EXPRESSION",
+        message:
+          'Condition "Gate" has an invalid expression: Expected a value after ">" at the end',
+        nodeId: "cond",
+      },
+    ]);
+  });
+
+  test("condition with no expression is invalid", () => {
+    const nodes = [
+      conditionNode("cond", { expression: undefined }),
+      node("a"),
+      node("b"),
+    ];
+    const edges = [edge("cond", "a", "true"), edge("cond", "b", "false")];
+    const result = validateGraph(nodes, edges);
+    expect(result.errors.map((e) => e.code)).toEqual([
+      "CONDITION_INVALID_EXPRESSION",
+    ]);
+  });
+
+  test("edge from a stale branch label is invalid", () => {
+    const nodes = [
+      conditionNode("cond", { handles: ["pass", "fail"] }),
+      node("a"),
+      node("b"),
+    ];
+    const edges = [edge("cond", "a", "true"), edge("cond", "b", "fail")];
+    const result = validateGraph(nodes, edges);
+    expect(result.valid).toBe(false);
+    expect(result.errors).toEqual([
+      {
+        code: "CONDITION_UNKNOWN_HANDLE",
+        message:
+          'Edge "cond-a" leaves condition "Gate" from "true", which isn\'t one of its branches (pass, fail)',
+        nodeId: "cond",
+      },
+    ]);
+  });
+
+  test("edge from a third stored handle is invalid", () => {
+    const nodes = [
+      conditionNode("cond", { handles: ["a", "b", "c"] }),
+      node("x"),
+      node("y"),
+      node("z"),
+    ];
+    const edges = [
+      edge("cond", "x", "a"),
+      edge("cond", "y", "b"),
+      edge("cond", "z", "c"),
+    ];
+    const result = validateGraph(nodes, edges);
+    expect(result.errors.map((e) => e.code)).toEqual([
+      "CONDITION_UNKNOWN_HANDLE",
+    ]);
+  });
+
+  test("condition with two equal labels is invalid", () => {
+    const nodes = [
+      conditionNode("cond", { handles: ["same", "same"] }),
+      node("a"),
+    ];
+    const edges = [edge("cond", "a", "same")];
+    const result = validateGraph(nodes, edges);
+    expect(result.errors.map((e) => e.code)).toContain(
+      "CONDITION_DUPLICATE_LABELS",
+    );
   });
 
   //  (empty)

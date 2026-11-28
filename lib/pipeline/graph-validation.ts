@@ -1,10 +1,12 @@
 import { Graph, alg } from "@dagrejs/graphlib";
+import { formatExpressionError, parse } from "./expression";
 
 const MAX_NODES = 50;
 
 export interface GraphNode {
   id: string;
   type: string;
+  label?: string;
   config?: { handles?: string[] } & Record<string, unknown>;
 }
 
@@ -123,6 +125,35 @@ export function validateGraph(
       errors.push({
         code: "CONDITION_INSUFFICIENT_HANDLES",
         message: `Condition node "${node.id}" needs at least 2 distinct output handles, has ${handles.size}`,
+        nodeId: node.id,
+      });
+    }
+
+    const name = node.label || node.id;
+    const expression = node.config?.expression;
+    const text = typeof expression === "string" ? expression : "";
+    const parsed = parse(text);
+    if (!parsed.ok) {
+      errors.push({
+        code: "CONDITION_INVALID_EXPRESSION",
+        message: `Condition "${name}" has an invalid expression: ${formatExpressionError(text, parsed.error)}`,
+        nodeId: node.id,
+      });
+    }
+
+    const branches = (node.config?.handles ?? []).slice(0, 2);
+    if (new Set(branches).size < 2) {
+      errors.push({
+        code: "CONDITION_DUPLICATE_LABELS",
+        message: `Condition "${name}" needs two different branch labels`,
+        nodeId: node.id,
+      });
+    }
+    for (const edge of outEdges) {
+      if (edge.sourceHandle && branches.includes(edge.sourceHandle)) continue;
+      errors.push({
+        code: "CONDITION_UNKNOWN_HANDLE",
+        message: `Edge "${edge.id}" leaves condition "${name}" from "${edge.sourceHandle ?? ""}", which isn't one of its branches (${branches.join(", ")})`,
         nodeId: node.id,
       });
     }

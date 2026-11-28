@@ -654,7 +654,15 @@ export const usePipelineBuilderStore = create<PipelineBuilderState>(
         });
         if (!res.ok) {
           const data = await res.json().catch(() => ({}));
-          const message = data.error ?? "Failed to save pipeline";
+          const details: string[] = Array.isArray(data.details)
+            ? data.details
+                .map((d: { message?: unknown }) => d?.message)
+                .filter((m: unknown): m is string => typeof m === "string")
+            : [];
+          const message = details.length
+            ? details[0] +
+              (details.length > 1 ? ` (and ${details.length - 1} more)` : "")
+            : (data.error ?? "Failed to save pipeline");
           set({ saveError: message });
           await handleApiError(new Error(message));
           throw new Error(message);

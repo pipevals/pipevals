@@ -100,6 +100,7 @@ export async function PUT(request: Request, { params }: RouteParams) {
   const validationNodes = nodes.map((n) => ({
     id: n.id,
     type: n.type,
+    label: n.data.label ?? undefined,
     config: n.data.config,
   }));
   const validationEdges = edges.map((e) => ({

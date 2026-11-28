@@ -311,6 +311,63 @@ describe("pipeline CRUD (PGlite integration)", () => {
       expect(data.error).toBe("Invalid graph");
     });
 
+    test("400 on a condition with an unparsable expression", async () => {
+      const pipelineId = await seedPipeline();
+      const [cond, a, b] = [1, 2, 3].map(() => crypto.randomUUID());
+      const step = (id: string, label: string) => ({
+        id,
+        type: "transform" as const,
+        position: { x: 0, y: 0 },
+        data: { label, config: { type: "transform", mapping: { x: "y" } } },
+      });
+
+      const body = {
+        nodes: [
+          {
+            id: cond,
+            type: "condition",
+            position: { x: 0, y: 0 },
+            data: {
+              label: "Gate",
+              config: {
+                type: "condition",
+                expression: "steps.a.score >",
+                handles: ["true", "false"],
+              },
+            },
+          },
+          step(a, "A"),
+          step(b, "B"),
+        ],
+        edges: [
+          {
+            id: crypto.randomUUID(),
+            source: cond,
+            target: a,
+            sourceHandle: "true",
+          },
+          {
+            id: crypto.randomUUID(),
+            source: cond,
+            target: b,
+            sourceHandle: "false",
+          },
+        ],
+      };
+
+      const res = await updatePipeline(putJson(body), makeParams(pipelineId));
+      expect(res.status).toBe(400);
+      const data = await res.json();
+      expect(data.details).toEqual([
+        {
+          code: "CONDITION_INVALID_EXPRESSION",
+          message:
+            'Condition "Gate" has an invalid expression: Expected a value after ">" at the end',
+          nodeId: cond,
+        },
+      ]);
+    });
+
     test("400 on oversized graph", async () => {
       const pipelineId = await seedPipeline();
       const nodes = Array.from({ length: 51 }, (_, i) => ({
