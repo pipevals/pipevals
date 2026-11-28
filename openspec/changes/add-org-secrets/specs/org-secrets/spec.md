@@ -1,0 +1,48 @@
+## ADDED Requirements
+
+### Requirement: Secret storage
+The system SHALL store organization secrets in an `org_secret` table with a name unique within the organization. A name MUST match `[A-Z][A-Z0-9_]*`. A value MUST be encrypted with AES-256-GCM using the `SECRETS_ENCRYPTION_KEY`, a fresh IV, and the organization id and name as additional authenticated data. Plaintext values MUST NOT be stored or logged.
+
+#### Scenario: Ciphertext moved to another organization
+- **WHEN** a secret's ciphertext is copied into a row of another organization
+- **THEN** decrypting it fails
+
+#### Scenario: Key not configured
+- **WHEN** `SECRETS_ENCRYPTION_KEY` is not set and an admin creates a secret
+- **THEN** the API returns 503 saying secrets are not configured, and nothing is stored
+
+### Requirement: Secrets API
+The system SHALL expose `GET /api/secrets` (names, created and updated times, last use), `POST /api/secrets` (name and value), `PUT /api/secrets/:name` (new value) and `DELETE /api/secrets/:name`. Responses MUST never include a value. Owners and admins MAY write. Members MAY only list, and guests MUST get 403.
+
+#### Scenario: Member lists secrets
+- **WHEN** a member calls `GET /api/secrets`
+- **THEN** the response lists each secret's name and timestamps, without values
+
+#### Scenario: Member tries to create a secret
+- **WHEN** a member calls `POST /api/secrets`
+- **THEN** the API returns 403
+
+### Requirement: Secret references
+A step field that accepts secrets SHALL resolve `{{secrets.NAME}}` inside the step, at run time, from the run's organization. Configs, graph snapshots and step inputs MUST keep the reference, not the value. An unknown name MUST fail the step without retrying.
+
+#### Scenario: Header with a secret
+- **WHEN** an API request header is `Bearer {{secrets.SEARCH_KEY}}`
+- **THEN** the request is sent with the secret's value, and the stored config and snapshot still show `{{secrets.SEARCH_KEY}}`
+
+#### Scenario: Unknown secret
+- **WHEN** a step references `{{secrets.MISSING}}`
+- **THEN** the step fails once with "Secret MISSING is not defined in this organization"
+
+### Requirement: Secret redaction
+Before a step's output or error is saved, the system SHALL replace each resolved secret value of 4 or more characters with `[secret NAME]`.
+
+#### Scenario: Echoed secret
+- **WHEN** an API echoes the request's `Authorization` header in its response body
+- **THEN** the saved output shows `Bearer [secret SEARCH_KEY]`
+
+### Requirement: Secrets settings page
+The system SHALL provide `/settings/secrets`, listing secret names with their created, updated and last-used times. Owners and admins MUST be able to add a secret, replace a value, and delete a secret after confirming. A value MUST be write-only: the page never shows it again after saving.
+
+#### Scenario: Replace a value
+- **WHEN** an admin replaces the value of `SEARCH_KEY`
+- **THEN** the list shows a new updated time, and no value is shown
