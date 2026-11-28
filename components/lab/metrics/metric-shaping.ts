@@ -248,6 +248,73 @@ export function detectJointShift(
   return shifts.some(Boolean) ? { index: bestIndex, shifts } : null;
 }
 
+export interface MetricShift {
+  /** The first run after the shift. */
+  runId: string;
+  t: number;
+  before: number;
+  after: number;
+  kind: Exclude<ChangeKind, "flat">;
+}
+
+/**
+ * The shift in each metric over time-ordered runs, or null for metrics that
+ * held steady. Metrics measured on the same runs usually move together (a
+ * prompt change lifts accuracy and the judge score at once), so a shared
+ * change point is looked for first; it is steadier than each metric's own,
+ * which one noisy run can pull early or late. Metrics that did not shift at
+ * the shared point get their own search.
+ */
+export function findMetricShifts(
+  runs: MetricRunEntry[],
+  names: string[],
+  options: ShiftOptions = {},
+): Map<string, MetricShift | null> {
+  const aligned = runs.filter((run) =>
+    names.every((name) => numericMetric(run, name) != null),
+  );
+  const joint =
+    names.length > 1
+      ? detectJointShift(
+          names.map((name) => aligned.map((run) => numericMetric(run, name)!)),
+          options,
+        )
+      : null;
+
+  const result = new Map<string, MetricShift | null>();
+  names.forEach((name, i) => {
+    let found: Shift | null = joint?.shifts[i] ?? null;
+    let firstAfter: MetricRunEntry | undefined = found
+      ? aligned[joint!.index]
+      : undefined;
+    if (!found) {
+      const own = runs.filter((run) => numericMetric(run, name) != null);
+      found = detectShift(
+        own.map((run) => numericMetric(run, name)!),
+        options,
+      );
+      firstAfter = found ? own[found.index] : undefined;
+    }
+    const t = firstAfter ? parseTime(firstAfter.createdAt) : null;
+    const kind = found
+      ? classifyChange(metricDirection(name), found.before, found.after)
+      : "flat";
+    result.set(
+      name,
+      found && firstAfter && t != null && kind !== "flat"
+        ? {
+            runId: firstAfter.id,
+            t,
+            before: found.before,
+            after: found.after,
+            kind,
+          }
+        : null,
+    );
+  });
+  return result;
+}
+
 /** Round step sizes (1, 2, 2.5, 5 × 10^n) for axes and histogram bins. */
 export function niceStep(rough: number): number {
   if (!(rough > 0) || !Number.isFinite(rough)) return 1;

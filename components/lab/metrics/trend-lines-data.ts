@@ -5,13 +5,11 @@
 import type { EvalRunDataPoint } from "@/components/pipeline/metrics-dashboard";
 import type { MetricRunEntry } from "@/lib/pipeline/types/metrics";
 import {
-  classifyChange,
   comparePeriods,
   dayDomain,
   dayLabel,
   dayTicks,
-  detectJointShift,
-  detectShift,
+  findMetricShifts,
   listLabel,
   metricDirection,
   metricFormat,
@@ -163,7 +161,11 @@ export function buildTrendModel(
       yTicks: ticks,
     });
   }
-  findShifts(timed, tracks);
+  const shifts = findMetricShifts(
+    timed,
+    tracks.map((t) => t.name),
+  );
+  for (const track of tracks) track.shift = shifts.get(track.name) ?? null;
 
   const completed = timed.filter((r) => r.status === "completed").length;
   const failed = timed.filter((r) => r.status === "failed").length;
@@ -186,48 +188,6 @@ export function buildTrendModel(
     latest,
     summary: summarizeShifts(tracks, { timeZone }),
   };
-}
-
-/**
- * Sets each track's shift. Metrics measured on the same runs usually move
- * together (a prompt change lifts accuracy and the judge score at once), so
- * a shared change point is looked for first; it is steadier than each
- * metric's own, which a single noisy run can pull early or late. Metrics
- * that did not shift at the shared point get their own search.
- */
-export function findShifts(
-  runs: MetricRunEntry[],
-  tracks: Pick<TrendTrack, "name" | "direction" | "points" | "shift">[],
-): void {
-  const aligned = runs.filter((run) =>
-    tracks.every((track) => numericMetric(run, track.name) != null),
-  );
-  const joint =
-    tracks.length > 1
-      ? detectJointShift(
-          tracks.map((track) =>
-            aligned.map((run) => numericMetric(run, track.name)!),
-          ),
-        )
-      : null;
-
-  tracks.forEach((track, i) => {
-    const shared = joint?.shifts[i];
-    const own = shared ? null : detectShift(track.points.map((p) => p.value));
-    const found = shared ?? own;
-    if (!found) {
-      track.shift = null;
-      return;
-    }
-    const t = shared
-      ? parseTime(aligned[joint!.index].createdAt)!
-      : track.points[own!.index].t;
-    const kind = classifyChange(track.direction, found.before, found.after);
-    track.shift =
-      kind === "flat"
-        ? null
-        : { t, before: found.before, after: found.after, kind };
-  });
 }
 
 /**

@@ -8,6 +8,7 @@ import {
   dayTicks,
   detectJointShift,
   detectShift,
+  findMetricShifts,
   listLabel,
   metricDirection,
   metricFormat,
@@ -149,6 +150,50 @@ describe("detectJointShift", () => {
 
   test("is null when nothing shifts", () => {
     expect(detectJointShift([flat, flat])).toBeNull();
+  });
+});
+
+describe("findMetricShifts", () => {
+  const values = [
+    [0.6, 0.5],
+    [0.61, 0.52],
+    [0.59, 0.49],
+    [0.6, 0.51],
+    [0.7, 0.5],
+    [0.8, 0.7],
+    [0.79, 0.71],
+    [0.81, 0.69],
+    [0.8, 0.7],
+    [0.82, 0.72],
+  ];
+  const runs = values.map(([accuracy, relevance], i) =>
+    run(`2026-11-${String(i + 10).padStart(2, "0")}T12:00:00Z`, {
+      accuracy,
+      relevance,
+      latencyMs: 1500 + (i % 2) * 300,
+    }),
+  );
+
+  test("dates a shared shift by the first run after it", () => {
+    const shifts = findMetricShifts(runs, [
+      "accuracy",
+      "relevance",
+      "latencyMs",
+    ]);
+    expect(shifts.get("accuracy")?.runId).toBe("2026-11-15T12:00:00Z");
+    expect(shifts.get("relevance")?.runId).toBe("2026-11-15T12:00:00Z");
+    expect(shifts.get("accuracy")?.kind).toBe("better");
+    expect(shifts.get("latencyMs")).toBeNull();
+  });
+
+  test("calls a rise in latency worse", () => {
+    const slower = runs.map((r, i) => ({
+      ...r,
+      metrics: { latencyMs: i < 5 ? 1500 + (i % 2) * 20 : 2400 + (i % 2) * 20 },
+    }));
+    expect(findMetricShifts(slower, ["latencyMs"]).get("latencyMs")?.kind).toBe(
+      "worse",
+    );
   });
 });
 
