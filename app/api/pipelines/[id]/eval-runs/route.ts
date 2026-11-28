@@ -17,7 +17,13 @@ type RouteParams = { params: Promise<{ id: string }> };
 
 export async function POST(request: Request, { params }: RouteParams) {
   const { id } = await params;
-  const result = await requirePipeline(id, { withGraph: true, write: true });
+  // With an API key the org is the pipeline's own, so the dataset below must
+  // belong to that org too.
+  const result = await requirePipeline(id, {
+    withGraph: true,
+    write: true,
+    apiKey: true,
+  });
   if ("error" in result) return result.error;
 
   const body = await request.json().catch(() => null);

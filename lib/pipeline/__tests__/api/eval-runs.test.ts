@@ -1,8 +1,10 @@
-import { describe, expect, test, beforeAll } from "bun:test";
+import { describe, expect, test, beforeAll, afterEach } from "bun:test";
 import {
   setupMocks,
   setActiveHeaders,
   createAuthenticatedUser,
+  createGuestInOrg,
+  createApiKeyForUser,
   type TestContext,
 } from "./setup";
 
@@ -176,6 +178,56 @@ describe("eval run API (PGlite integration)", () => {
         makePipelineParams(pipelineId),
       );
       expect(res.status).toBe(404);
+    });
+
+    describe("with an x-api-key header", () => {
+      afterEach(() => setActiveHeaders(ctx.headers));
+
+      test("202 for a member's API key, using the pipeline's org", async () => {
+        const { apiKeyHeaders } = await createApiKeyForUser(ctx.headers);
+        setActiveHeaders(apiKeyHeaders);
+
+        const res = await triggerEvalRun(
+          postJson(`/api/pipelines/${pipelineId}/eval-runs`, { datasetId }),
+          makePipelineParams(pipelineId),
+        );
+        expect(res.status).toBe(202);
+        const { evalRunId } = await res.json();
+
+        setActiveHeaders(ctx.headers);
+        const detail = await (
+          await getEvalRun(
+            new Request("http://localhost"),
+            makeEvalRunParams(pipelineId, evalRunId),
+          )
+        ).json();
+        expect(detail.datasetId).toBe(datasetId);
+        expect(detail.runs).toHaveLength(3);
+      });
+
+      test("403 for a guest's API key", async () => {
+        const guest = await createGuestInOrg(ctx.organizationId);
+        const { apiKeyHeaders } = await createApiKeyForUser(guest.headers);
+        setActiveHeaders(apiKeyHeaders);
+
+        const res = await triggerEvalRun(
+          postJson(`/api/pipelines/${pipelineId}/eval-runs`, { datasetId }),
+          makePipelineParams(pipelineId),
+        );
+        expect(res.status).toBe(403);
+      });
+
+      test("404 for the API key of a user outside the pipeline's org", async () => {
+        const outsider = await createAuthenticatedUser();
+        const { apiKeyHeaders } = await createApiKeyForUser(outsider.headers);
+        setActiveHeaders(apiKeyHeaders);
+
+        const res = await triggerEvalRun(
+          postJson(`/api/pipelines/${pipelineId}/eval-runs`, { datasetId }),
+          makePipelineParams(pipelineId),
+        );
+        expect(res.status).toBe(404);
+      });
     });
   });
 
