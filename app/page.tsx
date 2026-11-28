@@ -207,9 +207,10 @@ export default function Home() {
                   </h3>
                 </div>
                 <p className="text-sm text-[#94a3b8] leading-relaxed">
-                  See where quality stands and where it&apos;s headed. Trend
-                  charts, score distributions, step durations, and pass rates —
-                  all populated automatically from your pipeline runs.
+                  See where quality stands and where it&apos;s headed. Pass
+                  rate, average score, and run duration at a glance, plus metric
+                  trends across runs and eval runs — all populated automatically
+                  from your pipeline runs.
                 </p>
               </div>
               <video
