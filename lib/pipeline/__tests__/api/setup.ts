@@ -170,17 +170,13 @@ export async function setupMocks() {
     generateText: mock(() =>
       Promise.resolve({
         text: "",
-        usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
-      }),
-    ),
-    generateObject: mock(() =>
-      Promise.resolve({
-        object: {},
-        usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
+        output: {},
+        usage: { inputTokens: 0, outputTokens: 0, totalTokens: 0 },
       }),
     ),
     gateway: mock(() => "mock-model"),
     jsonSchema: (s: unknown) => s,
+    Output: { object: (spec: unknown) => spec },
   }));
 
   return {

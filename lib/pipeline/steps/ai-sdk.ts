@@ -1,4 +1,4 @@
-import { generateText, generateObject, gateway, jsonSchema } from "ai";
+import { generateText, gateway, jsonSchema, Output } from "ai";
 import type { AiSdkConfig, StepHandler } from "../types";
 import { resolveTemplate } from "@pipevals/workflow-walker";
 
@@ -15,17 +15,17 @@ export const aiSdkHandler: StepHandler<AiSdkConfig> = async (config, input) => {
       config.responseFormat,
       context,
     ) as Record<string, unknown>;
-    const result = await generateObject({
+    const result = await generateText({
       model,
       prompt,
-      schema: jsonSchema(resolvedSchema),
+      output: Output.object({ schema: jsonSchema(resolvedSchema) }),
       temperature: config.temperature,
       maxOutputTokens: config.maxTokens,
     });
     const latencyMs = Math.round(Date.now() - start);
 
     return {
-      object: result.object,
+      object: result.output,
       usage: result.usage,
       latencyMs,
     };
