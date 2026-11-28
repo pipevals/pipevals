@@ -17,6 +17,8 @@
     "db:studio": "drizzle-kit studio",
     "workflow:web": "npx workflow web",
     "test": "bun test",
+    "bench": "bun bench/walker.ts && bun bench/persistence.ts && bun bench/eval-refresh.ts",
+    "bench:http": "bun bench/http.ts",
     "check": "bun check --types=bun"
   },
   "dependencies": {
