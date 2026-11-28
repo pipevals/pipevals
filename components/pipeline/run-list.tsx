@@ -25,6 +25,8 @@ import { computeDuration, formatDateTime, shortId } from "@/lib/format";
 import { isTerminalRunStatus, type RunStatus } from "@/lib/stores/run-viewer";
 import type { PaginatedResponse } from "@/lib/api/pagination";
 import { StatusDot } from "./run-status";
+import { usePaginatedList } from "@/components/use-paginated-list";
+import { LoadMoreButton } from "@/components/load-more-button";
 import type { EvalRunSummary, DatasetInfo } from "@/lib/pipeline/types/shared";
 
 interface RunSummary {
@@ -40,39 +42,81 @@ type TimelineEntry =
   | { type: "adhoc"; data: RunSummary }
   | { type: "eval"; data: EvalRunSummary; datasetName: string };
 
+interface LoadedList<T> {
+  items: T[];
+  hasMore: boolean;
+}
+
+function oldestCreatedAt(items: { createdAt: string }[]): number {
+  let oldest = Infinity;
+  for (const item of items) {
+    oldest = Math.min(oldest, new Date(item.createdAt).getTime());
+  }
+  return oldest;
+}
+
+/**
+ * Merges the loaded ad-hoc runs and eval runs into one timeline, newest
+ * first. The unloaded pages of a list hold entries older than its oldest
+ * loaded one, which would sort between older entries of the other list. So
+ * while a list has more pages, the timeline stops at its oldest loaded entry,
+ * and loading more pages only ever appends to it. `loadRuns` and
+ * `loadEvalRuns` say which list holds the timeline back and should load its
+ * next page.
+ */
+export function buildTimeline(
+  runs: LoadedList<RunSummary>,
+  evalRuns: LoadedList<EvalRunSummary>,
+  datasetName: (datasetId: string) => string,
+): { entries: TimelineEntry[]; loadRuns: boolean; loadEvalRuns: boolean } {
+  const limit = (list: LoadedList<{ createdAt: string }>) =>
+    list.hasMore && list.items.length > 0
+      ? oldestCreatedAt(list.items)
+      : -Infinity;
+  const runsLimit = limit(runs);
+  const evalRunsLimit = limit(evalRuns);
+  const cutoff = Math.max(runsLimit, evalRunsLimit);
+
+  const entries: TimelineEntry[] = [];
+  for (const r of runs.items) {
+    entries.push({ type: "adhoc", data: r });
+  }
+  for (const er of evalRuns.items) {
+    entries.push({
+      type: "eval",
+      data: er,
+      datasetName: datasetName(er.datasetId),
+    });
+  }
+  const shown = entries.filter(
+    (e) => new Date(e.data.createdAt).getTime() >= cutoff,
+  );
+  shown.sort(
+    (a, b) =>
+      new Date(b.data.createdAt).getTime() -
+      new Date(a.data.createdAt).getTime(),
+  );
+
+  return {
+    entries: shown,
+    loadRuns: runs.hasMore && runsLimit >= cutoff,
+    loadEvalRuns: evalRuns.hasMore && evalRunsLimit >= cutoff,
+  };
+}
+
+function hasActiveRun(pages: PaginatedResponse<{ status: string }>[] = []) {
+  return pages.some((p) => p.data.some((r) => !isTerminalRunStatus(r.status)));
+}
+
 export function RunList({ pipelineId }: { pipelineId: string }) {
-  const runsUrl = `/api/pipelines/${pipelineId}/runs`;
-  const evalRunsUrl = `/api/pipelines/${pipelineId}/eval-runs`;
-
-  const {
-    data: runsPage,
-    error: runsError,
-    isLoading: runsLoading,
-  } = useSWR<PaginatedResponse<RunSummary>>(runsUrl, {
-    refreshInterval: (latestData) => {
-      if (!latestData) return 0;
-      const hasActive = latestData.data.some(
-        (r) => !isTerminalRunStatus(r.status),
-      );
-      return hasActive ? 3000 : 0;
-    },
-  });
-  const runs = runsPage?.data;
-
-  const {
-    data: evalRunsPage,
-    error: evalError,
-    isLoading: evalLoading,
-  } = useSWR<PaginatedResponse<EvalRunSummary>>(evalRunsUrl, {
-    refreshInterval: (latestData) => {
-      if (!latestData) return 0;
-      const hasActive = latestData.data.some(
-        (r) => !isTerminalRunStatus(r.status),
-      );
-      return hasActive ? 5000 : 0;
-    },
-  });
-  const evalRuns = evalRunsPage?.data;
+  const runsList = usePaginatedList<RunSummary>(
+    `/api/pipelines/${pipelineId}/runs`,
+    { refreshInterval: (pages) => (hasActiveRun(pages) ? 3000 : 0) },
+  );
+  const evalRunsList = usePaginatedList<EvalRunSummary>(
+    `/api/pipelines/${pipelineId}/eval-runs`,
+    { refreshInterval: (pages) => (hasActiveRun(pages) ? 5000 : 0) },
+  );
 
   const { data: datasetsPage } =
     useSWR<PaginatedResponse<DatasetInfo>>("/api/datasets");
@@ -82,33 +126,36 @@ export function RunList({ pipelineId }: { pipelineId: string }) {
     [datasets],
   );
 
-  const isLoading = runsLoading || evalLoading;
-  const error = runsError || evalError;
+  const isLoading = runsList.isLoading || evalRunsList.isLoading;
+  // A list that failed before loading anything replaces the table; a failed
+  // refresh or "Load more" keeps what is loaded and shows the error below it.
+  const loadError =
+    (!runsList.pages && runsList.error) ||
+    (!evalRunsList.pages && evalRunsList.error);
+  const refreshError = runsList.error || evalRunsList.error;
 
-  // Build unified timeline sorted by createdAt desc
-  const timeline = useMemo(() => {
-    const entries: TimelineEntry[] = [];
-    if (runs) {
-      for (const r of runs) {
-        entries.push({ type: "adhoc", data: r });
-      }
-    }
-    if (evalRuns) {
-      for (const er of evalRuns) {
-        entries.push({
-          type: "eval",
-          data: er,
-          datasetName: datasetMap.get(er.datasetId) ?? shortId(er.datasetId),
-        });
-      }
-    }
-    entries.sort(
-      (a, b) =>
-        new Date(b.data.createdAt).getTime() -
-        new Date(a.data.createdAt).getTime(),
-    );
-    return entries;
-  }, [runs, evalRuns, datasetMap]);
+  const runItems = runsList.items;
+  const runsHasMore = runsList.hasMore;
+  const evalRunItems = evalRunsList.items;
+  const evalRunsHasMore = evalRunsList.hasMore;
+  const {
+    entries: timeline,
+    loadRuns,
+    loadEvalRuns,
+  } = useMemo(
+    () =>
+      buildTimeline(
+        { items: runItems, hasMore: runsHasMore },
+        { items: evalRunItems, hasMore: evalRunsHasMore },
+        (id) => datasetMap.get(id) ?? shortId(id),
+      ),
+    [runItems, runsHasMore, evalRunItems, evalRunsHasMore, datasetMap],
+  );
+
+  const loadMore = () => {
+    if (loadRuns) runsList.loadMore();
+    if (loadEvalRuns) evalRunsList.loadMore();
+  };
 
   return (
     <div className="flex flex-col gap-8">
@@ -129,15 +176,13 @@ export function RunList({ pipelineId }: { pipelineId: string }) {
         </div>
       )}
 
-      {error && (
+      {loadError ? (
         <div className="flex items-center justify-center py-16">
-          <p className="text-sm text-destructive">
-            {error instanceof Error ? error.message : "Failed to load runs"}
-          </p>
+          <p className="text-sm text-destructive">{errorMessage(loadError)}</p>
         </div>
-      )}
+      ) : null}
 
-      {!isLoading && !error && (
+      {!isLoading && !loadError && (
         <>
           {timeline.length === 0 ? (
             <Empty>
@@ -262,8 +307,22 @@ export function RunList({ pipelineId }: { pipelineId: string }) {
               </TableBody>
             </Table>
           )}
+          {refreshError ? (
+            <p className="text-center text-xs text-destructive">
+              {errorMessage(refreshError)}
+            </p>
+          ) : null}
+          <LoadMoreButton
+            hasMore={runsList.hasMore || evalRunsList.hasMore}
+            loading={runsList.isLoadingMore || evalRunsList.isLoadingMore}
+            onLoadMore={loadMore}
+          />
         </>
       )}
     </div>
   );
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : "Failed to load runs";
 }

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import useSWRMutation from "swr/mutation";
-import { mutate } from "swr";
+import { useSWRConfig } from "swr";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -14,6 +14,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
 import { handleApiError } from "@/lib/handle-api-error";
 import { useOrgRoleStore, selectReadOnly } from "@/lib/stores/org-role";
+import { paginatedListKey } from "@/components/use-paginated-list";
 import { RunList } from "./run-list";
 import { TriggerWithPayloadDialog } from "./trigger-with-payload-dialog";
 import { DatasetPickerDialog } from "./dataset-picker-dialog";
@@ -67,8 +68,9 @@ export function TriggerRunButton({
 
   const [datasetPickerOpen, setDatasetPickerOpen] = useState(false);
 
+  const { mutate } = useSWRConfig();
   const { trigger, isMutating } = useSWRMutation(apiUrl, triggerRun, {
-    onSuccess: () => mutate(apiUrl),
+    onSuccess: () => mutate(paginatedListKey(apiUrl)),
     onError: (err) => handleApiError(err),
   });
 
