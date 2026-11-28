@@ -13,6 +13,7 @@ import {
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
 import { handleApiError } from "@/lib/handle-api-error";
+import { useOrgRoleStore, selectReadOnly } from "@/lib/stores/org-role";
 import { RunList } from "./run-list";
 import { TriggerWithPayloadDialog } from "./trigger-with-payload-dialog";
 import { DatasetPickerDialog } from "./dataset-picker-dialog";
@@ -58,6 +59,7 @@ export function TriggerRunButton({
   pipelineId: string;
   triggerSchema?: Record<string, unknown>;
 }) {
+  const readOnly = useOrgRoleStore(selectReadOnly);
   const apiUrl = `/api/pipelines/${pipelineId}/runs`;
   const [payloadDialogOpen, setPayloadDialogOpen] = useState(false);
   const samplePayload = sampleFromSchema(triggerSchema);
@@ -91,7 +93,7 @@ export function TriggerRunButton({
           onClick={() =>
             hasRequiredFields ? setPayloadDialogOpen(true) : trigger()
           }
-          disabled={isMutating}
+          disabled={isMutating || readOnly}
           className="rounded-none border-0 ring-0"
         >
           {isMutating ? "Triggering…" : "Trigger Run"}
@@ -101,7 +103,7 @@ export function TriggerRunButton({
             <Button
               size="sm"
               className="rounded-none border-0 border-l border-primary-foreground/20 px-2 ring-0"
-              disabled={isMutating}
+              disabled={isMutating || readOnly}
               aria-label="More trigger options"
             >
               <HugeiconsIcon icon={ArrowDown01Icon} size={16} />
@@ -112,7 +114,7 @@ export function TriggerRunButton({
               onClick={() =>
                 hasRequiredFields ? setPayloadDialogOpen(true) : trigger()
               }
-              disabled={isMutating}
+              disabled={isMutating || readOnly}
             >
               Trigger Run
             </DropdownMenuItem>
@@ -121,6 +123,7 @@ export function TriggerRunButton({
                 e.preventDefault();
                 setPayloadDialogOpen(true);
               }}
+              disabled={readOnly}
             >
               Trigger with payload…
             </DropdownMenuItem>
@@ -129,6 +132,7 @@ export function TriggerRunButton({
                 e.preventDefault();
                 setDatasetPickerOpen(true);
               }}
+              disabled={readOnly}
             >
               Run against dataset…
             </DropdownMenuItem>

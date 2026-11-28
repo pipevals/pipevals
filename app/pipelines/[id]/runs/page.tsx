@@ -6,6 +6,7 @@ import {
   RunListPageContent,
   TriggerRunButton,
 } from "@/components/pipeline/run-list-page-content";
+import { RoleInit } from "@/components/role-init";
 
 export default async function RunListPage({
   params,
@@ -14,12 +15,13 @@ export default async function RunListPage({
 }) {
   const { id } = await params;
 
-  const result = await requirePipeline(id);
+  const result = await requirePipeline(id, { withRole: true });
   if ("error" in result) redirect("/pipelines");
 
-  const { pipeline, session } = result;
+  const { pipeline, session, role } = result;
   return (
     <div className="flex min-h-screen flex-col">
+      <RoleInit role={role} />
       <AppHeader user={session.user} />
       <PipelineSubNav
         pipelineId={id}

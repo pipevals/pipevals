@@ -19,6 +19,7 @@ import {
   type RunStatus,
   type StepResultStatus,
 } from "@/lib/stores/run-viewer";
+import { useOrgRoleStore, selectReadOnly } from "@/lib/stores/org-role";
 import { getWorkflowRunUrl } from "@/lib/workflow-url";
 import { WorkflowIcon } from "@/components/icons/workflow-icon";
 import {
@@ -95,6 +96,7 @@ function CancelButton({
   pipelineId: string;
   runId: string;
 }) {
+  const readOnly = useOrgRoleStore(selectReadOnly);
   const [cancelling, setCancelling] = useState(false);
 
   async function handleCancel() {
@@ -123,7 +125,7 @@ function CancelButton({
       size="sm"
       className="h-7 text-xs"
       onClick={handleCancel}
-      disabled={cancelling}
+      disabled={cancelling || readOnly}
     >
       {cancelling ? "Cancelling…" : "Cancel"}
     </Button>
