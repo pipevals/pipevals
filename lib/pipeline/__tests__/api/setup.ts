@@ -234,21 +234,35 @@ export async function createAuthenticatedUser(): Promise<TestContext> {
  * Creates a guest user in the given organization and returns
  * authenticated headers for that guest session.
  */
-export async function createGuestInOrg(organizationId: string): Promise<{
+export function createGuestInOrg(organizationId: string): Promise<{
+  userId: string;
+  headers: Headers;
+}> {
+  return createMemberInOrg(organizationId, "guest");
+}
+
+/**
+ * Creates a user with the given role in the organization and returns
+ * authenticated headers for that user's session.
+ */
+export async function createMemberInOrg(
+  organizationId: string,
+  role: "owner" | "admin" | "member" | "guest" = "member",
+): Promise<{
   userId: string;
   headers: Headers;
 }> {
   const { auth, test } = await setupTestDb();
 
   const user = test.createUser({
-    email: `guest-${crypto.randomUUID()}@example.com`,
+    email: `${role}-${crypto.randomUUID()}@example.com`,
   });
   const savedUser = await test.saveUser(user);
 
   await test.addMember!({
     userId: savedUser.id,
     organizationId,
-    role: "guest",
+    role,
   });
 
   const loginResult = await test.login({ userId: savedUser.id });
