@@ -59,7 +59,7 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "^0.3.16",
+    "@electric-sql/pglite": "^0.5.17",
     "@fission-ai/openspec": "2.1.1",
     "@remotion/cli": "^4.0.547",
     "@tailwindcss/postcss": "^4.3.5",
