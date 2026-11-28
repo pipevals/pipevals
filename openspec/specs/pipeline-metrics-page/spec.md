@@ -6,11 +6,11 @@ Show how a pipeline's captured metrics, scores and step durations trend across i
 ## Requirements
 
 ### Requirement: Metrics page route
-The system SHALL serve a page at `/pipelines/:id/metrics` that displays aggregate metric visualizations for the pipeline. The page MUST fetch `GET /api/pipelines/:id/runs/metrics?scope=all` (ad-hoc and eval-run runs), `GET /api/pipelines/:id/eval-runs`, and `GET /api/datasets`. A user who is not signed in or cannot access the pipeline MUST be redirected away from the page.
+The system SHALL serve a page at `/pipelines/:id/metrics` that displays aggregate metric visualizations for the pipeline. The page MUST fetch `GET /api/pipelines/:id/runs/metrics?scope=all` (ad-hoc and eval-run runs), `GET /api/pipelines/:id/eval-runs`, and `GET /api/datasets`. Each eval run with finished item runs becomes one point that holds the mean of each numeric metric over its completed runs, its dataset name, and its ISO creation time. A user who is not signed in or cannot access the pipeline MUST be redirected away from the page.
 
 #### Scenario: Navigate to metrics page
 - **WHEN** an authenticated user navigates to `/pipelines/:id/metrics`
-- **THEN** the page loads and displays chart components populated with data from the metrics API
+- **THEN** the page loads and displays the run figures, the run heatmap and the eval-run table populated with data from the metrics API
 
 #### Scenario: Pipeline with no runs
 - **WHEN** a user views the metrics page for a pipeline with no finished runs
@@ -20,50 +20,64 @@ The system SHALL serve a page at `/pipelines/:id/metrics` that displays aggregat
 - **WHEN** a user opens the metrics page of a pipeline outside their active organization
 - **THEN** they are redirected to `/pipelines`
 
-### Requirement: Stat cards
-The page SHALL display a row of four stat cards: "Total Runs" (number of terminal runs: completed, failed, and cancelled), "Pass Rate" (completed runs as a percentage of those runs, one decimal), "Avg <metric>" (mean of the alphabetically first metric that has numeric values, shown as an integer or with 4 decimals), and "Avg Duration" (mean run duration). Each stat card MUST show a label and a formatted value, or "—" when no value exists.
+### Requirement: Run figures
+The page SHALL show a row of figures for the runs it loaded:
+- "Runs": the number of terminal runs
+- "Completed": the share of those runs that completed, with one decimal, and "N of M" below it
+- "Failed": the number of failed runs, with the number of cancelled runs below it when there are any
+- "Median duration" and "95th percentile": durations over completed runs, or "—" when there are none
+- "Eval runs": the number of eval runs, with the number of datasets below it
 
-#### Scenario: Stat cards with data
-- **WHEN** a pipeline has 47 completed runs and 4 failed runs, an average "score" of 7.25, and an average duration of 4.8s
-- **THEN** the stat cards show "51" (Total Runs), "92.2%" (Pass Rate), "7.2500" (Avg score), and "4.8s" (Avg Duration)
+#### Scenario: Figures with data
+- **WHEN** a pipeline has 44 completed and 4 failed runs, and 6 eval runs on 2 datasets
+- **THEN** the figures show "48" runs, "91.7%" completed with "44 of 48", "4" failed, and "6" eval runs with "2 datasets"
 
-#### Scenario: No numeric metric
-- **WHEN** no run has captured a numeric metric
-- **THEN** the metric card is labelled "Avg Metric" and shows "—"
+### Requirement: Metric direction
+The page SHALL treat a metric whose name says latency, duration (`…Ms`, `…_ms`), cost, tokens, errors, loss or failures as better when lower, and every other metric as better when higher. Metric names MUST be shown as words, such as "Judge score" for `judgeScore` and "Latency" for `latencyMs`.
 
-### Requirement: Metric trends chart
-The page SHALL display a "Metric Trends" line chart of numeric metric values across runs whenever at least one metric has a numeric value. Each distinct numeric metric MUST be rendered as a separate series with its own color and legend entry. The chart MUST include a tooltip showing values on hover.
+#### Scenario: Latency is better when lower
+- **WHEN** the page compares two `latencyMs` values
+- **THEN** it counts the lower one as better and labels the metric "Latency"
 
-#### Scenario: Multiple metrics plotted
-- **WHEN** a pipeline has runs with metrics "relevance" and "coherence"
-- **THEN** the line chart displays two series, each with a distinct color and legend entry
+### Requirement: Run heatmap
+The page SHALL show an "Every run, every metric" heatmap: one column per run, oldest first, and one row per metric that has a numeric value. A status row above the metrics MUST mark failed runs with a cross and eval-run items with a ring. Each cell MUST be shaded by the run's rank within its metric in four steps from worse to better, following the metric's direction. A run with no value MUST show an empty cell. When a shift in level is detected, the heatmap MUST mark it.
 
-#### Scenario: Non-numeric metric values skipped
-- **WHEN** a metric value is a string or null for a given run
-- **THEN** that data point is omitted and the line connects the surrounding points
+#### Scenario: Latency shading
+- **WHEN** two runs have `latencyMs` values of 900 and 2400
+- **THEN** the 900ms run's cell is shaded darker, as the better value
 
-#### Scenario: No numeric metrics
-- **WHEN** runs exist but none captured a numeric metric
-- **THEN** the metric trends chart is not shown
+#### Scenario: Failed run
+- **WHEN** a run failed before capturing metrics
+- **THEN** its status cell shows a cross and its metric cells are empty
 
-### Requirement: X-axis toggle
-The metric trends chart MUST support toggling the x-axis between "By run" and "By time". The toggle MUST be a `ToggleGroup` control above the chart, and the default MUST be "By run". "By run" plots one point per run against its 1-based index. "By time" plots ad-hoc runs individually and collapses each eval run into a single point at its earliest run time, holding the mean of its completed runs.
+### Requirement: Heatmap readout and table
+The heatmap MUST be reachable with the keyboard, arrow keys MUST move between cells, and the hovered or focused cell's run, time and value MUST be shown in a readout under the grid. A "Show table" control MUST list every run with its status, time and metric values.
 
-#### Scenario: Toggle to time-based axis
-- **WHEN** a user selects "By time" on the toggle
-- **THEN** the x-axis shows timestamps, ad-hoc runs appear as individual points, and each eval run appears as one averaged point labelled "Eval (N items)" in the tooltip
+#### Scenario: Keyboard readout
+- **WHEN** a user focuses the heatmap and presses the right arrow key
+- **THEN** focus moves to the next run and the readout shows that run's id, time and value
 
-#### Scenario: Toggle to run-based axis
-- **WHEN** a user selects "By run" on the toggle
-- **THEN** the x-axis updates to show sequential run indices with equal spacing
+### Requirement: Metric distributions
+The page SHALL show a histogram per numeric metric of how many runs fall in each value range. When a shift in level is detected across metrics, each histogram MUST stack the runs before the shift and the runs after it in two distinct fills, with a legend. Otherwise it MUST show the median and the run count.
 
-### Requirement: Eval run trend views
-When the pipeline has at least two eval runs with finished item runs, the page SHALL show sparkline cards and an "Eval Run Trends" line chart above the metric trends chart. Each eval run becomes one data point holding the mean of each numeric metric over its completed runs, ordered by eval run creation date. Both views MUST show at most the first 5 metric names in alphabetical order.
+#### Scenario: Quality improved on a date
+- **WHEN** accuracy runs moved from around 0.64 to around 0.78 on Nov 14
+- **THEN** the accuracy histogram shows the earlier runs in the "Before the shift" fill at lower values and the later runs in the "After the shift" fill at higher values, labelled "Shift on Nov 14"
 
-#### Scenario: Two or more eval runs
-- **WHEN** a pipeline has 3 eval runs with completed runs capturing "relevance"
-- **THEN** the page shows a "relevance" sparkline card with the latest eval run's mean, its change from the previous eval run, and the count "3 eval runs", plus an "Eval Run Trends" chart with one point per eval run labelled by date
+### Requirement: Step durations
+The page SHALL show a "Step durations" table with a row per step label across completed steps: the median duration, a whisker to the 95th percentile, both values, and the step's share of the summed average step times.
 
-#### Scenario: Fewer than two eval runs
-- **WHEN** a pipeline has only ad-hoc runs or a single eval run
-- **THEN** neither the sparkline cards nor the "Eval Run Trends" chart is shown
+#### Scenario: Two slow steps
+- **WHEN** runs spend a median of 1.81s in "Generate" and 1.05s in "Judge"
+- **THEN** the table lists "Generate" first with its median and 95th percentile, and both shares add up to about 100% with "Capture metrics"
+
+### Requirement: Eval runs table
+The page SHALL show an "Eval runs" table, newest first, with each eval run's dataset, date and the mean of each metric. Each value MUST show its change against the previous eval run on the same dataset, with an icon and a word for better or worse that follows the metric's direction. A dataset's first eval run MUST be marked "first". With no eval runs, the table MUST be replaced by a sentence explaining how eval runs appear.
+
+#### Scenario: Same-dataset comparison
+- **WHEN** "Support Tickets" eval runs on Nov 19 and Nov 27 have accuracy 0.74 and 0.79, and a "General Knowledge Prompts" eval run on Nov 23 sits between them
+- **THEN** the Nov 27 row shows accuracy 0.79 with a change of +0.05, marked better, against the Nov 19 run
+
+#### Scenario: Latency went up
+- **WHEN** an eval run's mean latency is 260ms higher than the previous one on its dataset
+- **THEN** the change shows "+260 ms" marked worse
