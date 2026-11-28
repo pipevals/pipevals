@@ -13,7 +13,7 @@ mock.module("@xyflow/react", () => ({
         );
       }
       if (change.type === "select") {
-        result = result.map((n: any) =>
+        result = result.map((n) =>
           n.id === change.id ? { ...n, selected: change.selected } : n,
         );
       }
@@ -1037,7 +1037,7 @@ describe("copy / paste", () => {
     });
     const trigger = makeNode({
       id: TRIGGER_NODE_ID,
-      type: "trigger" as any,
+      type: "trigger",
       data: { label: "Trigger", slug: null, config: {} },
     });
     usePipelineBuilderStore.setState({
