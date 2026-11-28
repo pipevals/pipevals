@@ -110,4 +110,4 @@ The request no longer grows with the dataset, so it can't hit the function time 
 Two things the investigation turned up:
 
 - Recording each started item's workflow id with its own update made the passes queue behind the running items' writes on the shared pool: 500 items took 24.8 s. One update per group of ten brought it back to 16.8 s.
-- A refresh at the end of the POST would block it until the items finished: its transaction waits for an idle pool connection, and the running items keep every connection busy. The POST now saves the eval run's status before it starts the starter.
+- Saving the eval run's status after starting the starter made the POST wait for a free pool connection behind the first items' writes: about 250 ms at every size. The POST now saves it before it starts the starter, while the pool is idle.

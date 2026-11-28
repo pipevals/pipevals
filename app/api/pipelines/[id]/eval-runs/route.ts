@@ -115,8 +115,8 @@ export async function POST(request: Request, { params }: RouteParams) {
 
   // The starter starts the items' workflows after this request returns, so
   // the request no longer grows with the dataset. The status is saved before
-  // the starter runs: once items are running, a refresh's transaction waits
-  // for an idle pool connection and would hold the request until they finish.
+  // the starter runs, while the pool is still idle; afterwards the refresh's
+  // transaction waits behind the first items' writes.
   await db
     .update(evalRuns)
     .set({ startedAt: new Date() })
