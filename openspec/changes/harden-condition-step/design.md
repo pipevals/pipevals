@@ -15,8 +15,12 @@ path       := ("steps" | "trigger") ("." name | "[" (number | string) "]")+
 
 - A tokenizer reads strings with `\"` and `\'` escapes before it looks for operators, which fixes the operator-inside-a-string bug.
 - A bare operand without a comparison must be a boolean, as in `steps.review.scores.approved`.
-- Paths resolve with the walker's `resolveDotPath`. A missing path fails the step with a `DotPathError`, as it does in other steps, rather than becoming `null`.
+- Paths resolve segment by segment, reading only own properties, so `constructor` or `__proto__` never resolve. A missing path fails the step with the walker's `DotPathError`, as it does in other steps, rather than becoming `null`.
 - `lib/pipeline/expression.ts` exports `parse(text)`, which returns an AST or an error with an offset, and `evaluate(ast, context)`. The editor uses `parse` and the handler uses both.
+
+## Skipped branches in the run viewer
+
+The walker doesn't record steps it skips, so nodes on the branch not taken showed as "Pending" in a finished run, against the run viewer spec. The viewer now works out skipped nodes with the walker's own `BranchResolver`, and the run summary counts them.
 
 ## Types
 

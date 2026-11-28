@@ -62,7 +62,6 @@ const categories: PaletteCategory[] = [
         icon: "?",
         color: "bg-emerald-600",
         description: "Branch based on a condition",
-        disabled: true,
       },
       {
         type: "transform",
