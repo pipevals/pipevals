@@ -3,6 +3,7 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { DatasetSummary } from "@/lib/api/datasets";
 import { DatasetList } from "../dataset-list";
+import { useOrgRoleStore } from "@/lib/stores/org-role";
 import {
   jsonResponse,
   renderWithProviders,
@@ -96,5 +97,37 @@ describe("DatasetList pagination", () => {
     expect(
       screen.queryByRole("button", { name: "Load more" }),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("DatasetList for guests", () => {
+  afterEach(() => {
+    useOrgRoleStore.setState({ role: "" });
+  });
+
+  test("disables the empty-state create button for guests", () => {
+    serveDatasets([]);
+    useOrgRoleStore.setState({ role: "guest" });
+
+    renderWithProviders(
+      <DatasetList initialDatasets={[]} initialTotalCount={0} />,
+    );
+
+    expect(
+      screen.getByRole("button", { name: "Create your first dataset" }),
+    ).toBeDisabled();
+  });
+
+  test("keeps it enabled for members", () => {
+    serveDatasets([]);
+    useOrgRoleStore.setState({ role: "member" });
+
+    renderWithProviders(
+      <DatasetList initialDatasets={[]} initialTotalCount={0} />,
+    );
+
+    expect(
+      screen.getByRole("button", { name: "Create your first dataset" }),
+    ).toBeEnabled();
   });
 });

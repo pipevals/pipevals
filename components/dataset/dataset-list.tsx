@@ -227,6 +227,7 @@ export function DatasetList({
                 size="sm"
                 variant="outline"
                 onClick={() => setCreating(true)}
+                disabled={readOnly}
               >
                 Create your first dataset
               </Button>
