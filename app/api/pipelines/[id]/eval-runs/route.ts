@@ -12,6 +12,7 @@ import { parsePagination, paginatedResponse } from "@/lib/api/pagination";
 import { start } from "workflow/api";
 import { runPipelineWorkflow } from "@/lib/pipeline/walker/workflow";
 import { buildGraphSnapshot } from "@/lib/pipeline/build-graph-snapshot";
+import { normalizeTriggerSchema } from "@/lib/pipeline/utils/trigger-schema";
 
 type RouteParams = { params: Promise<{ id: string }> };
 
@@ -60,11 +61,9 @@ export async function POST(request: Request, { params }: RouteParams) {
   }
 
   // Schema compatibility check: exact key match
-  const pipelineTriggerSchema = (result.pipeline.triggerSchema ?? {}) as Record<
-    string,
-    unknown
-  >;
-  const pipelineKeys = Object.keys(pipelineTriggerSchema).sort();
+  const pipelineKeys = Object.keys(
+    normalizeTriggerSchema(result.pipeline.triggerSchema),
+  ).sort();
   const datasetKeys = Object.keys(dataset.schema).sort();
 
   if (

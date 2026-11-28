@@ -4,7 +4,7 @@
 The system SHALL expose `POST /api/pipelines/:id/eval-runs` to trigger an evaluation run. The request body MUST include `datasetId` (string); a missing or non-string `datasetId` MUST be rejected with 400. The endpoint SHALL accept authentication via either session cookies or a valid `x-api-key` header. With an API key, the organization MUST be the pipeline's own, and the key's user MUST be a member of it; otherwise the endpoint MUST return 404. The endpoint SHALL require write permission and return 403 for guest users, whichever way they authenticate. The endpoint MUST:
 1. Load the pipeline with its current graph and triggerSchema
 2. Load the dataset (scoped to the user's organization) and all its items; reject with 404 if the dataset is not found and 400 if it has no items
-3. Validate that the dataset schema keys exactly match the pipeline triggerSchema keys; reject with 400 if they do not match
+3. Validate that the dataset schema keys exactly match the pipeline triggerSchema keys, treating a stored triggerSchema that is not a plain JSON object as `{}`; reject with 400 if they do not match
 4. Validate the pipeline has executable nodes (non-trigger); reject with 400 if empty
 5. Snapshot the graph once (same logic as single-run trigger)
 6. Create an `eval_run` record with `totalItems` set to the dataset item count

@@ -5,6 +5,7 @@ import {
   createAuthenticatedUser,
   type TestContext,
 } from "./setup";
+import { eq } from "drizzle-orm";
 
 const { db: testDb } = await setupMocks();
 
@@ -140,6 +141,34 @@ describe("pipeline CRUD (PGlite integration)", () => {
       const data = await res.json();
       expect(data.triggerSchema).toEqual({});
     });
+
+    // Stored values that are not a plain JSON object, e.g. legacy array
+    // schemas, come back as {}.
+    const stored: unknown[] = [
+      null,
+      [],
+      [{ name: "prompt" }],
+      "prompt",
+      42,
+      true,
+    ];
+    for (const value of stored) {
+      test(`normalises a stored ${JSON.stringify(value)} to {}`, async () => {
+        const pipelineId = await seedPipeline();
+        await testDb
+          .update(pipelines)
+          .set({ triggerSchema: value as Record<string, unknown> })
+          .where(eq(pipelines.id, pipelineId));
+
+        const res = await getPipeline(
+          new Request("http://localhost"),
+          makeParams(pipelineId),
+        );
+        expect(res.status).toBe(200);
+        const data = await res.json();
+        expect(data.triggerSchema).toEqual({});
+      });
+    }
   });
 
   describe("PUT /api/pipelines/:id — triggerSchema", () => {

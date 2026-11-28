@@ -5,6 +5,7 @@ import {
   createAuthenticatedUser,
   type TestContext,
 } from "./setup";
+import { eq } from "drizzle-orm";
 
 const { db: testDb, mockWorkflowStart } = await setupMocks();
 
@@ -12,7 +13,7 @@ const { POST: triggerRun, GET: listRuns } =
   await import("@/app/api/pipelines/[id]/runs/route");
 const { GET: getRun } =
   await import("@/app/api/pipelines/[id]/runs/[runId]/route");
-const { pipelines, pipelineNodes, pipelineEdges, stepResults } =
+const { pipelines, pipelineNodes, pipelineEdges, pipelineRuns, stepResults } =
   await import("@/lib/db/pipeline-schema");
 
 let ctx: TestContext;
@@ -157,6 +158,28 @@ describe("run endpoints (PGlite integration)", () => {
       expect(data.error).toContain("no nodes");
     });
 
+    test("a legacy array trigger schema requires no payload keys", async () => {
+      const pipelineId = await seedPipeline();
+      await testDb
+        .update(pipelines)
+        .set({
+          triggerSchema: [{ name: "prompt" }] as unknown as Record<
+            string,
+            unknown
+          >,
+        })
+        .where(eq(pipelines.id, pipelineId));
+
+      const req = new Request("http://localhost/runs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({}),
+      });
+
+      const res = await triggerRun(req, runsParams(pipelineId));
+      expect(res.status).toBe(202);
+    });
+
     test("404 on nonexistent pipeline", async () => {
       const req = new Request("http://localhost/runs", {
         method: "POST",
@@ -233,6 +256,41 @@ describe("run endpoints (PGlite integration)", () => {
       expect(data.stepResults).toHaveLength(1);
       expect(data.stepResults[0].nodeId).toBe("some-node");
       expect(data.stepResults[0].output).toEqual({ text: "result" });
+    });
+
+    describe("triggerSchema", () => {
+      async function fetchRunTriggerSchema(stored: unknown) {
+        const pipelineId = await seedPipeline();
+        await testDb
+          .update(pipelines)
+          .set({ triggerSchema: stored as Record<string, unknown> })
+          .where(eq(pipelines.id, pipelineId));
+        const runId = crypto.randomUUID();
+        await testDb.insert(pipelineRuns).values({
+          id: runId,
+          pipelineId,
+          graphSnapshot: { nodes: [], edges: [] },
+        });
+
+        const res = await getRun(
+          new Request("http://localhost"),
+          runDetailParams(pipelineId, runId),
+        );
+        expect(res.status).toBe(200);
+        return (await res.json()).triggerSchema;
+      }
+
+      test("returns the pipeline's trigger schema object", async () => {
+        expect(await fetchRunTriggerSchema({ prompt: "" })).toEqual({
+          prompt: "",
+        });
+      });
+
+      for (const stored of [null, [], [{ name: "prompt" }], "prompt", 42]) {
+        test(`normalises a stored ${JSON.stringify(stored)} to {}`, async () => {
+          expect(await fetchRunTriggerSchema(stored)).toEqual({});
+        });
+      }
     });
 
     test("404 on nonexistent run", async () => {

@@ -7,6 +7,7 @@ import { parsePagination, paginatedResponse } from "@/lib/api/pagination";
 import { start } from "workflow/api";
 import { runPipelineWorkflow } from "@/lib/pipeline/walker/workflow";
 import { buildTriggerValidator } from "@/lib/pipeline/utils/build-trigger-validator";
+import { normalizeTriggerSchema } from "@/lib/pipeline/utils/trigger-schema";
 import { buildGraphSnapshot } from "@/lib/pipeline/build-graph-snapshot";
 
 type RouteParams = { params: Promise<{ id: string }> };
@@ -32,11 +33,9 @@ export async function POST(request: Request, { params }: RouteParams) {
   }
 
   const body = await request.json().catch(() => ({}));
-  const pipelineTriggerSchema = (result.pipeline.triggerSchema ?? {}) as Record<
-    string,
-    unknown
-  >;
-  const validator = buildTriggerValidator(pipelineTriggerSchema);
+  const validator = buildTriggerValidator(
+    normalizeTriggerSchema(result.pipeline.triggerSchema),
+  );
   const parsed = validator.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(

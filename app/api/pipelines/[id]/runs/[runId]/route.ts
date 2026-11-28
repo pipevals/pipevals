@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { pipelineRuns } from "@/lib/db/pipeline-schema";
 import { requirePipeline } from "@/lib/api/auth";
+import { normalizeTriggerSchema } from "@/lib/pipeline/utils/trigger-schema";
 
 type RouteParams = { params: Promise<{ id: string; runId: string }> };
 
@@ -27,6 +28,6 @@ export async function GET(_request: Request, { params }: RouteParams) {
 
   return NextResponse.json({
     ...runData,
-    triggerSchema: pipeline?.triggerSchema ?? [],
+    triggerSchema: normalizeTriggerSchema(pipeline?.triggerSchema),
   });
 }

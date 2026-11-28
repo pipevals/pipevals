@@ -9,6 +9,7 @@ import {
 import { requirePipeline } from "@/lib/api/auth";
 import { validateGraph } from "@/lib/pipeline/graph-validation";
 import { validateNodeSlugs } from "@/lib/pipeline/validate-slugs";
+import { normalizeTriggerSchema } from "@/lib/pipeline/utils/trigger-schema";
 import { eq, and, ne, notInArray, inArray, sql } from "drizzle-orm";
 
 type RouteParams = { params: Promise<{ id: string }> };
@@ -38,7 +39,7 @@ export async function GET(_request: Request, { params }: RouteParams) {
 
   return NextResponse.json({
     ...pipeline,
-    triggerSchema: pipeline.triggerSchema ?? {},
+    triggerSchema: normalizeTriggerSchema(pipeline.triggerSchema),
     nodes,
     edges,
   });
