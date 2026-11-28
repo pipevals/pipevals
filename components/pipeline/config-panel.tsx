@@ -7,6 +7,7 @@ import {
 } from "@/lib/stores/pipeline-builder";
 import { TriggerInputsPanel } from "./trigger-inputs-panel";
 import { ModelCombobox } from "./model-combobox";
+import { Field, Input, Label, Select, Textarea } from "./config-fields";
 import { portRegistry } from "@/lib/pipeline/steps/ports";
 import { formatExpressionError, parse } from "@/lib/pipeline/expression";
 import type { StepType } from "@/lib/pipeline/types";
@@ -21,115 +22,6 @@ import type {
   HumanReviewConfig,
   RubricField,
 } from "@/lib/pipeline/types";
-
-function Label({
-  children,
-  htmlFor,
-}: {
-  children: React.ReactNode;
-  htmlFor?: string;
-}) {
-  return (
-    <label
-      htmlFor={htmlFor}
-      className="text-[11px] font-medium text-muted-foreground"
-    >
-      {children}
-    </label>
-  );
-}
-
-function Input({
-  value,
-  onChange,
-  placeholder,
-  type = "text",
-  id,
-  invalid,
-  describedBy,
-}: {
-  value: string | number;
-  onChange: (value: string) => void;
-  placeholder?: string;
-  type?: string;
-  id?: string;
-  invalid?: boolean;
-  describedBy?: string;
-}) {
-  return (
-    <input
-      type={type}
-      id={id}
-      aria-invalid={invalid || undefined}
-      aria-describedby={describedBy}
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      placeholder={placeholder}
-      className="h-7 w-full rounded-md border border-border bg-background px-2 text-xs text-foreground placeholder:text-muted-foreground focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring aria-invalid:border-destructive aria-invalid:ring-destructive"
-    />
-  );
-}
-
-function Select({
-  value,
-  onChange,
-  options,
-}: {
-  value: string;
-  onChange: (value: string) => void;
-  options: { value: string; label: string }[];
-}) {
-  return (
-    <select
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      className="h-7 w-full rounded-md border border-border bg-background px-2 text-xs text-foreground focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring"
-    >
-      {options.map((o) => (
-        <option key={o.value} value={o.value}>
-          {o.label}
-        </option>
-      ))}
-    </select>
-  );
-}
-
-function Textarea({
-  value,
-  onChange,
-  placeholder,
-  rows = 3,
-}: {
-  value: string;
-  onChange: (value: string) => void;
-  placeholder?: string;
-  rows?: number;
-}) {
-  return (
-    <textarea
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      placeholder={placeholder}
-      rows={rows}
-      className="w-full rounded-md border border-border bg-background px-2 py-1.5 text-xs text-foreground placeholder:text-muted-foreground focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring"
-    />
-  );
-}
-
-function Field({
-  label,
-  children,
-}: {
-  label: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="flex flex-col gap-1">
-      <Label>{label}</Label>
-      {children}
-    </div>
-  );
-}
 
 /** Rename a key in a record while preserving insertion order (prevents row reordering in map editors). */
 function renameKey<V>(
