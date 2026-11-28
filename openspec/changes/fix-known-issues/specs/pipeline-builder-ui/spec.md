@@ -1,0 +1,38 @@
+## MODIFIED Requirements
+
+### Requirement: Copy and paste nodes
+Mod+C SHALL copy the selected nodes, never the trigger node, plus the edges whose source and target are both selected. Mod+V SHALL paste them with fresh node and edge IDs, a deep-cloned config, and positions offset by 50px times the paste count on both axes. Pasted nodes MUST become selected and previously selected nodes deselected. Pasting MUST be undoable and mark the pipeline dirty. Both shortcuts MUST be ignored while typing.
+
+A pasted node MUST get a slug that no other node in the graph uses, so the pipeline can still be saved. It SHALL keep its original slug when that slug is free, and otherwise take the first free `<slug>_<n>` for n = 2, 3, …, taking into account the slugs of nodes pasted earlier in the same paste. A node without a slug MUST stay without one. Step references in a pasted node's config (`steps.<ref>` in dot-paths, interpolations and condition expressions, and `["steps"]["<ref>"]` in sandbox code) that name another pasted node by its slug or ID MUST be rewritten to that node's new slug or ID. References to nodes that were not pasted MUST be left unchanged.
+
+#### Scenario: Copy and paste two connected nodes
+- **WHEN** a user selects nodes A and B connected by an edge, presses Mod+C, then Mod+V
+- **THEN** two new nodes with new IDs appear 50px right and down of A and B, joined by a new edge, and they are selected
+
+#### Scenario: Repeated paste
+- **WHEN** the user presses Mod+V a second time
+- **THEN** another copy appears offset by 100px from the originals
+
+#### Scenario: Trigger node is never copied
+- **WHEN** the trigger node and one step node are selected and the user presses Mod+C then Mod+V
+- **THEN** only a copy of the step node is pasted
+
+#### Scenario: Pasted config is independent
+- **WHEN** a user edits the config of a pasted node
+- **THEN** the original node's config is unchanged
+
+#### Scenario: Edge to unselected node not copied
+- **WHEN** node A is selected and connected to unselected node B, and the user copies and pastes
+- **THEN** the pasted copy of A has no edge
+
+#### Scenario: Pasted nodes get unique slugs
+- **WHEN** a user copies nodes with slugs `generator` and `judge` and presses Mod+V twice
+- **THEN** the first copies get the slugs `generator_2` and `judge_2`, the second copies `generator_3` and `judge_3`, and the pipeline saves without a duplicate-slug error
+
+#### Scenario: Slug already in use is skipped
+- **WHEN** the graph has nodes with slugs `generator` and `generator_2` and the user copies and pastes the `generator` node
+- **THEN** the pasted node gets the slug `generator_3`
+
+#### Scenario: References between pasted nodes follow the new slugs
+- **WHEN** a user copies `generator` and `judge`, whose prompt template reads `${steps.generator.text}` and `{{steps.context.text}}`, where `context` is not copied, and pastes them
+- **THEN** the pasted judge's prompt template reads `${steps.generator_2.text}` and `{{steps.context.text}}`

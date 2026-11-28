@@ -32,6 +32,7 @@ import {
   type PipelineNode,
   type PipelineEdge,
 } from "@/lib/stores/pipeline-builder";
+import { validateNodeSlugs } from "@/lib/pipeline/validate-slugs";
 
 function resetStore() {
   usePipelineBuilderStore.setState(
@@ -844,5 +845,263 @@ describe("copy / paste", () => {
     expect(
       (clipboard!.nodes[0].data.config.headers as any)["Content-Type"],
     ).toBe("application/json");
+  });
+
+  // --- pasted nodes get unique slugs ---
+
+  function slugErrors() {
+    // Same check the save endpoint (PUT /api/pipelines/[id]) runs
+    return validateNodeSlugs(
+      usePipelineBuilderStore
+        .getState()
+        .nodes.map((n) => ({ id: n.id, slug: n.data.slug ?? null })),
+    );
+  }
+
+  function slugs() {
+    return usePipelineBuilderStore.getState().nodes.map((n) => n.data.slug);
+  }
+
+  function pastedNode(slug: string) {
+    return usePipelineBuilderStore
+      .getState()
+      .nodes.find((n) => n.data.slug === slug)!;
+  }
+
+  test("pasting twice gives every node a unique slug that passes save validation", () => {
+    const generator = makeNode({
+      id: "gen",
+      type: "ai_sdk",
+      selected: true,
+      data: { label: "Generator", slug: "generator", config: {} },
+    });
+    const judge = makeNode({
+      id: "judge",
+      type: "ai_sdk",
+      selected: true,
+      data: { label: "Judge", slug: "judge", config: {} },
+    });
+    const trigger = makeNode({
+      id: TRIGGER_NODE_ID,
+      type: "trigger" as any,
+      data: { label: "Trigger", slug: null, config: {} },
+    });
+    usePipelineBuilderStore.setState({
+      nodes: [trigger, generator, judge],
+      edges: [makeEdge({ id: "e1", source: "gen", target: "judge" })],
+    });
+
+    usePipelineBuilderStore.getState().copySelected();
+    usePipelineBuilderStore.getState().pasteClipboard();
+    usePipelineBuilderStore.getState().pasteClipboard();
+
+    expect(slugs()).toEqual([
+      null,
+      "generator",
+      "judge",
+      "generator_2",
+      "judge_2",
+      "generator_3",
+      "judge_3",
+    ]);
+    expect(slugErrors()).toEqual([]);
+  });
+
+  test("paste skips slugs already used in the graph", () => {
+    const generator = makeNode({
+      id: "gen",
+      selected: true,
+      data: { label: "Generator", slug: "generator", config: {} },
+    });
+    const other = makeNode({
+      id: "other",
+      data: { label: "Generator 2", slug: "generator_2", config: {} },
+    });
+    usePipelineBuilderStore.setState({ nodes: [generator, other] });
+
+    usePipelineBuilderStore.getState().copySelected();
+    usePipelineBuilderStore.getState().pasteClipboard();
+
+    expect(slugs()).toEqual(["generator", "generator_2", "generator_3"]);
+    expect(slugErrors()).toEqual([]);
+  });
+
+  test("paste gives clipboard nodes with the same slug distinct slugs", () => {
+    // A graph saved before slugs were validated can hold duplicates
+    usePipelineBuilderStore.setState({
+      nodes: [],
+      clipboard: {
+        nodes: [
+          makeNode({ id: "a", data: { label: "A", slug: "step", config: {} } }),
+          makeNode({ id: "b", data: { label: "B", slug: "step", config: {} } }),
+        ],
+        edges: [],
+        _pasteCount: 0,
+      },
+    });
+
+    usePipelineBuilderStore.getState().pasteClipboard();
+
+    expect(slugs()).toEqual(["step", "step_2"]);
+  });
+
+  test("paste keeps the original slug when no node uses it", () => {
+    const generator = makeNode({
+      id: "gen",
+      data: { label: "Generator", slug: "generator", config: {} },
+    });
+    usePipelineBuilderStore.setState({
+      nodes: [generator],
+      selectedNodeId: "gen",
+    });
+
+    usePipelineBuilderStore.getState().copySelected();
+    usePipelineBuilderStore.getState().deleteSelected();
+    usePipelineBuilderStore.getState().pasteClipboard();
+
+    expect(slugs()).toEqual(["generator"]);
+  });
+
+  test("paste leaves a null slug null", () => {
+    const n1 = makeNode({
+      id: "n1",
+      data: { label: "Legacy", slug: null, config: {} },
+    });
+    usePipelineBuilderStore.setState({ nodes: [n1], selectedNodeId: "n1" });
+
+    usePipelineBuilderStore.getState().copySelected();
+    usePipelineBuilderStore.getState().pasteClipboard();
+
+    expect(slugs()).toEqual([null, null]);
+  });
+
+  test("paste rewrites references between pasted nodes to the new slugs", () => {
+    const context = makeNode({
+      id: "ctx",
+      type: "ai_sdk",
+      data: { label: "Context", slug: "context", config: {} },
+    });
+    const generator = makeNode({
+      id: "gen",
+      type: "ai_sdk",
+      selected: true,
+      data: { label: "Generator", slug: "generator", config: {} },
+    });
+    const judge = makeNode({
+      id: "judge",
+      type: "ai_sdk",
+      selected: true,
+      data: {
+        label: "Judge",
+        slug: "judge",
+        config: {
+          promptTemplate:
+            "Rate ${steps.generator.text} against {{steps.context.text}}",
+        },
+      },
+    });
+    const gate = makeNode({
+      id: "gate",
+      type: "condition",
+      selected: true,
+      data: {
+        label: "Gate",
+        slug: "gate",
+        config: { expression: "steps.judge.text != null" },
+      },
+    });
+    const code = makeNode({
+      id: "code",
+      type: "sandbox",
+      selected: true,
+      data: {
+        label: "Code",
+        slug: "code",
+        config: {
+          runtime: "node",
+          code: 'return input["steps"]["generator"]["text"] + input.steps.context.text;',
+        },
+      },
+    });
+    const collect = makeNode({
+      id: "collect",
+      type: "transform",
+      selected: true,
+      data: {
+        label: "Collect",
+        slug: "collect",
+        config: {
+          mapping: {
+            answer: "steps.generator.text",
+            verdict: "steps.judge.text",
+            context: "steps.context.text",
+            // Prefix of a pasted slug, not a reference to it
+            other: "steps.generator_old.text",
+          },
+          list: ["steps.judge.object.score"],
+        },
+      },
+    });
+    usePipelineBuilderStore.setState({
+      nodes: [context, generator, judge, gate, code, collect],
+    });
+
+    usePipelineBuilderStore.getState().copySelected();
+    usePipelineBuilderStore.getState().pasteClipboard();
+
+    expect(pastedNode("judge_2").data.config.promptTemplate).toBe(
+      "Rate ${steps.generator_2.text} against {{steps.context.text}}",
+    );
+    expect(pastedNode("gate_2").data.config.expression).toBe(
+      "steps.judge_2.text != null",
+    );
+    expect(pastedNode("code_2").data.config.code).toBe(
+      'return input["steps"]["generator_2"]["text"] + input.steps.context.text;',
+    );
+    expect(pastedNode("collect_2").data.config).toEqual({
+      mapping: {
+        answer: "steps.generator_2.text",
+        verdict: "steps.judge_2.text",
+        context: "steps.context.text",
+        other: "steps.generator_old.text",
+      },
+      list: ["steps.judge_2.object.score"],
+    });
+
+    // The originals are untouched
+    expect(pastedNode("judge").data.config.promptTemplate).toBe(
+      "Rate ${steps.generator.text} against {{steps.context.text}}",
+    );
+    expect(slugErrors()).toEqual([]);
+  });
+
+  test("paste rewrites node-id references between pasted nodes to the new ids", () => {
+    // Auto-wire falls back to the node id when the source has no slug
+    const source = makeNode({
+      id: "src-1",
+      selected: true,
+      data: { label: "Source", slug: null, config: {} },
+    });
+    const target = makeNode({
+      id: "tgt-1",
+      type: "transform",
+      selected: true,
+      data: {
+        label: "Target",
+        slug: "target",
+        config: { mapping: { "": "steps.src-1.body" } },
+      },
+    });
+    usePipelineBuilderStore.setState({ nodes: [source, target] });
+
+    usePipelineBuilderStore.getState().copySelected();
+    usePipelineBuilderStore.getState().pasteClipboard();
+
+    const { nodes } = usePipelineBuilderStore.getState();
+    const pastedSource = nodes[2];
+    expect(pastedSource.data.label).toBe("Source");
+    expect(pastedNode("target_2").data.config.mapping).toEqual({
+      "": `steps.${pastedSource.id}.body`,
+    });
   });
 });

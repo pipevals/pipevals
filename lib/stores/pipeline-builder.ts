@@ -56,6 +56,51 @@ export interface ClipboardPayload {
 
 const PASTE_OFFSET = 50;
 
+/**
+ * Returns `slug` if it is not in `taken`, else the first free `slug_2`,
+ * `slug_3`, … (the underscore keeps it valid for `validateNodeSlugs`).
+ * The result is added to `taken`.
+ */
+function uniqueSlug(slug: string, taken: Set<string>): string {
+  let candidate = slug;
+  for (let n = 2; taken.has(candidate); n++) candidate = `${slug}_${n}`;
+  taken.add(candidate);
+  return candidate;
+}
+
+// The forms auto-wire writes: `steps.<ref>` in dot-paths, `${…}`/`{{…}}`
+// interpolations and condition expressions, and `["steps"]["<ref>"]` in
+// sandbox code. `<ref>` is a node slug or, for nodes without one, its id.
+const DOT_STEP_REF = /(?<![\w$])steps\.([\w-]+)/g;
+const BRACKET_STEP_REF = /\[(["'])steps\1\]\[(["'])([\w-]+)\2\]/g;
+
+/**
+ * Deep-copies a JSON config, rewriting step references whose slug or id is a
+ * key of `refs` to the mapped value. Other references are left as they are.
+ */
+function rewriteStepRefs(value: unknown, refs: Map<string, string>): unknown {
+  if (typeof value === "string") {
+    return value
+      .replace(DOT_STEP_REF, (match, ref: string) =>
+        refs.has(ref) ? `steps.${refs.get(ref)}` : match,
+      )
+      .replace(
+        BRACKET_STEP_REF,
+        (match, q1: string, q2: string, ref: string) =>
+          refs.has(ref)
+            ? `[${q1}steps${q1}][${q2}${refs.get(ref)}${q2}]`
+            : match,
+      );
+  }
+  if (Array.isArray(value)) return value.map((v) => rewriteStepRefs(v, refs));
+  if (value !== null && typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value).map(([k, v]) => [k, rewriteStepRefs(v, refs)]),
+    );
+  }
+  return value;
+}
+
 export interface PipelineBuilderState {
   pipelineId: string | null;
   pipelineName: string | null;
@@ -474,7 +519,7 @@ export const usePipelineBuilderStore = create<PipelineBuilderState>(
     },
 
     pasteClipboard: () => {
-      const { clipboard } = get();
+      const { clipboard, nodes } = get();
       if (!clipboard || clipboard.nodes.length === 0) return;
 
       const pasteNum = clipboard._pasteCount + 1;
@@ -486,12 +531,36 @@ export const usePipelineBuilderStore = create<PipelineBuilderState>(
         idMap.set(node.id, crypto.randomUUID());
       }
 
+      // Slugs must stay unique (the save endpoint rejects duplicates), so a
+      // pasted node gets the first free slug derived from its original.
+      // References between pasted nodes follow them to their new ids and
+      // slugs; the walker keys step inputs by id and then by slug, so a slug
+      // wins over an equal id here too.
+      const takenSlugs = new Set(
+        nodes.flatMap((n) => (n.data.slug ? [n.data.slug] : [])),
+      );
+      const slugMap = new Map<string, string>(); // old node id → new slug
+      const refs = new Map(idMap);
+      for (const node of clipboard.nodes) {
+        if (!node.data.slug) continue;
+        const slug = uniqueSlug(node.data.slug, takenSlugs);
+        slugMap.set(node.id, slug);
+        refs.set(node.data.slug, slug);
+      }
+
       const newNodes: PipelineNode[] = clipboard.nodes.map((n) => ({
         ...n,
         id: idMap.get(n.id)!,
         position: { x: n.position.x + offset, y: n.position.y + offset },
         selected: true,
-        data: { ...n.data, config: structuredClone(n.data.config) },
+        data: {
+          ...n.data,
+          slug: slugMap.get(n.id) ?? n.data.slug,
+          config: rewriteStepRefs(n.data.config, refs) as Record<
+            string,
+            unknown
+          >,
+        },
       }));
 
       const newEdges: PipelineEdge[] = clipboard.edges
