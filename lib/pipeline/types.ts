@@ -22,6 +22,12 @@ export interface ApiRequestConfig {
   method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   headers?: Record<string, string>;
   bodyTemplate?: Record<string, unknown>;
+  /** Defaults to 30 000, at most 120 000. */
+  timeoutMs?: number;
+  /** When false, a 4xx response (or a 429 or 5xx after retries) is output instead of an error. */
+  failOnErrorStatus?: boolean;
+  /** Set by the run loader from the pipeline's organization; never stored. */
+  organizationId?: string;
 }
 
 export interface AiSdkConfig {

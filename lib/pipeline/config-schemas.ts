@@ -6,6 +6,8 @@ export const apiRequestConfigSchema = z.object({
   method: z.enum(["GET", "POST", "PUT", "PATCH", "DELETE"]),
   headers: z.record(z.string(), z.string()).optional(),
   bodyTemplate: z.record(z.string(), z.unknown()).optional(),
+  timeoutMs: z.number().int().min(1000).max(120_000).optional(),
+  failOnErrorStatus: z.boolean().optional(),
 });
 
 export const aiSdkConfigSchema = z.object({

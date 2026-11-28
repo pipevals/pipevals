@@ -1,0 +1,195 @@
+import { FatalError, RetryableError, getStepMetadata } from "workflow";
+import { resolveTemplate } from "@pipevals/workflow-walker";
+import type { ApiRequestConfig, StepInput } from "./types";
+import {
+  DEFAULT_TIMEOUT_MS,
+  MAX_REDIRECTS,
+  MAX_RESPONSE_BYTES,
+  MAX_TIMEOUT_MS,
+  MIN_TIMEOUT_MS,
+} from "./api-request-limits";
+import {
+  DestinationError,
+  RequestTimeoutError,
+  ResponseTooLargeError,
+  safeFetch,
+  type SafeFetchOptions,
+} from "./safe-fetch";
+import {
+  findSecretReferences,
+  redactError,
+  redactSecrets,
+  substituteSecrets,
+  type ResolvedSecrets,
+} from "@/lib/secrets/references";
+import { SecretsNotConfiguredError } from "@/lib/secrets/crypto";
+import { resolveSecrets, SecretNotFoundError } from "@/lib/secrets/store";
+
+const MAX_RETRY_AFTER_MS = 10 * 60_000;
+
+export interface StepAttempt {
+  stepId?: string;
+  attempt: number;
+  maxAttempts: number;
+}
+
+/** The current Workflow step's id and attempt, or a single attempt outside a step. */
+export function currentAttempt(): StepAttempt {
+  try {
+    const { stepId, attempt, maxAttempts } = getStepMetadata();
+    return { stepId, attempt, maxAttempts };
+  } catch {
+    return { attempt: 1, maxAttempts: 1 };
+  }
+}
+
+/** `Retry-After` in seconds or as an HTTP date, in milliseconds. */
+export function parseRetryAfter(
+  value: string | undefined,
+  now = Date.now(),
+): number | undefined {
+  if (!value) return undefined;
+  const ms = /^\d+$/.test(value.trim())
+    ? Number(value) * 1000
+    : Date.parse(value) - now;
+  if (!Number.isFinite(ms)) return undefined;
+  return Math.min(Math.max(ms, 0), MAX_RETRY_AFTER_MS);
+}
+
+function describeBody(body: unknown): string {
+  const text = typeof body === "string" ? body : JSON.stringify(body);
+  return text.length > 500 ? `${text.slice(0, 500)}…` : text;
+}
+
+async function loadSecrets(config: ApiRequestConfig): Promise<ResolvedSecrets> {
+  // Only references written in the config count. A reference arriving in
+  // upstream data is left as text, so data can't ask for a secret.
+  const names = findSecretReferences({
+    url: config.url,
+    headers: config.headers,
+    body: config.bodyTemplate,
+  });
+  if (names.length === 0) return new Map();
+  if (!config.organizationId) {
+    throw new FatalError("Secrets can only be resolved in a pipeline run");
+  }
+  try {
+    return await resolveSecrets(config.organizationId, names);
+  } catch (error) {
+    if (
+      error instanceof SecretNotFoundError ||
+      error instanceof SecretsNotConfiguredError
+    ) {
+      throw new FatalError(error.message);
+    }
+    throw error;
+  }
+}
+
+/**
+ * The API request step: resolves templates and secrets, sends the request
+ * through safeFetch, and maps the outcome to Workflow's retry rules.
+ */
+export async function runApiRequest(
+  config: ApiRequestConfig,
+  input: StepInput,
+  attempt: StepAttempt,
+  fetchOptions: Partial<SafeFetchOptions> = {},
+): Promise<{ status: number; body: unknown }> {
+  const secrets = await loadSecrets(config);
+  try {
+    const context = { steps: input.steps, trigger: input.trigger };
+    const method = config.method;
+
+    const url = substituteSecrets(
+      String(resolveTemplate(config.url, context)),
+      secrets,
+    );
+
+    const headers: Record<string, string> = {};
+    const templated = config.headers
+      ? (resolveTemplate(config.headers, context) as Record<string, unknown>)
+      : {};
+    for (const [name, value] of Object.entries(templated)) {
+      if (!name.trim()) continue;
+      headers[name] = substituteSecrets(String(value), secrets);
+    }
+    const has = (name: string) =>
+      Object.keys(headers).some((k) => k.toLowerCase() === name);
+
+    let body: string | undefined;
+    if (config.bodyTemplate && method !== "GET") {
+      body = JSON.stringify(
+        substituteSecrets(
+          resolveTemplate(config.bodyTemplate, context),
+          secrets,
+        ),
+      );
+      if (!has("content-type")) headers["Content-Type"] = "application/json";
+    }
+    // Workflow keeps the step id across retries, so an API that honours the
+    // header applies a retried request once.
+    if (method !== "GET" && attempt.stepId && !has("idempotency-key")) {
+      headers["Idempotency-Key"] = attempt.stepId;
+    }
+
+    const timeoutMs = Math.min(
+      Math.max(config.timeoutMs ?? DEFAULT_TIMEOUT_MS, MIN_TIMEOUT_MS),
+      MAX_TIMEOUT_MS,
+    );
+
+    let response;
+    try {
+      response = await safeFetch(
+        url,
+        { method, headers, body },
+        {
+          timeoutMs,
+          maxBytes: MAX_RESPONSE_BYTES,
+          maxRedirects: MAX_REDIRECTS,
+          ...fetchOptions,
+        },
+      );
+    } catch (error) {
+      if (
+        error instanceof DestinationError ||
+        error instanceof ResponseTooLargeError
+      ) {
+        throw new FatalError(error.message);
+      }
+      if (error instanceof RequestTimeoutError) {
+        throw new RetryableError(error.message);
+      }
+      throw new RetryableError(
+        `Request failed: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+
+    let responseBody: unknown;
+    try {
+      responseBody = JSON.parse(response.text);
+    } catch {
+      responseBody = response.text;
+    }
+    const { status } = response;
+    const failOnErrorStatus = config.failOnErrorStatus !== false;
+    const message = `API request failed with status ${status}: ${describeBody(responseBody)}`;
+
+    if (status === 429 || status >= 500) {
+      const lastAttempt = attempt.attempt >= attempt.maxAttempts;
+      if (failOnErrorStatus || !lastAttempt) {
+        const retryAfter = parseRetryAfter(response.headers["retry-after"]);
+        throw new RetryableError(
+          message,
+          retryAfter === undefined ? undefined : { retryAfter },
+        );
+      }
+    } else if (status >= 400 && failOnErrorStatus) {
+      throw new FatalError(message);
+    }
+
+    return redactSecrets({ status, body: responseBody }, secrets);
+  } catch (error) {
+    throw redactError(error, secrets);
+  }
+}

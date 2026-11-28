@@ -1,0 +1,127 @@
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { randomBytes } from "node:crypto";
+import { FatalError } from "workflow";
+import { setupMocks, createAuthenticatedUser, type TestContext } from "./setup";
+
+process.env.SECRETS_ENCRYPTION_KEY = randomBytes(32).toString("base64");
+await setupMocks();
+
+const { runApiRequest } = await import("@/lib/pipeline/api-request-runner");
+const { createSecret } = await import("@/lib/secrets/store");
+type ApiRequestConfig = import("@/lib/pipeline/types").ApiRequestConfig;
+
+const TOKEN = "sk-live-0123456789";
+const attempt = { stepId: "step_1", attempt: 1, maxAttempts: 4 };
+const local = { allowLocalhost: true };
+let owner: TestContext;
+let server: ReturnType<typeof Bun.serve>;
+const received: { auth: string | null; body: string }[] = [];
+
+beforeAll(async () => {
+  owner = await createAuthenticatedUser();
+  await createSecret(owner.organizationId, "SEARCH_KEY", TOKEN, owner.userId);
+  server = Bun.serve({
+    port: 0,
+    async fetch(req) {
+      const auth = req.headers.get("authorization");
+      const body = await req.text();
+      received.push({ auth, body });
+      const url = new URL(req.url);
+      if (url.pathname === "/reject") {
+        return Response.json({ error: `bad token ${auth}` }, { status: 401 });
+      }
+      return Response.json({ echoedAuth: auth, echoedBody: body });
+    },
+  });
+});
+
+afterAll(() => server.stop(true));
+
+function config(overrides: Partial<ApiRequestConfig>): ApiRequestConfig {
+  return {
+    type: "api_request",
+    url: `http://localhost:${server.port}/echo`,
+    method: "POST",
+    headers: { Authorization: "Bearer {{secrets.SEARCH_KEY}}" },
+    organizationId: owner.organizationId,
+    ...overrides,
+  };
+}
+
+describe("API request secrets", () => {
+  test("sends the secret and redacts it from the output", async () => {
+    const result = await runApiRequest(
+      config({}),
+      { steps: {}, trigger: {} },
+      attempt,
+      local,
+    );
+    expect(received.at(-1)?.auth).toBe(`Bearer ${TOKEN}`);
+    expect(result.body).toEqual({
+      echoedAuth: "Bearer [secret SEARCH_KEY]",
+      echoedBody: "",
+    });
+    expect(JSON.stringify(result)).not.toContain(TOKEN);
+  });
+
+  test("resolves secrets in the URL and body template too", async () => {
+    await runApiRequest(
+      config({
+        url: `http://localhost:${server.port}/echo?key={{secrets.SEARCH_KEY}}`,
+        bodyTemplate: { key: "{{secrets.SEARCH_KEY}}" },
+      }),
+      { steps: {}, trigger: {} },
+      attempt,
+      local,
+    );
+    expect(received.at(-1)?.body).toBe(`{"key":"${TOKEN}"}`);
+  });
+
+  test("redacts the secret from an error", async () => {
+    const error = (await runApiRequest(
+      config({ url: `http://localhost:${server.port}/reject` }),
+      { steps: {}, trigger: {} },
+      attempt,
+      local,
+    ).catch((e) => e)) as Error;
+    expect(error).toBeInstanceOf(FatalError);
+    expect(error.message).toContain("bad token Bearer [secret SEARCH_KEY]");
+    expect(error.message).not.toContain(TOKEN);
+    expect(error.stack).not.toContain(TOKEN);
+  });
+
+  test("an unknown secret fails once with the spec's message", async () => {
+    const promise = runApiRequest(
+      config({ headers: { Authorization: "Bearer {{secrets.MISSING}}" } }),
+      { steps: {}, trigger: {} },
+      attempt,
+      local,
+    );
+    await expect(promise).rejects.toBeInstanceOf(FatalError);
+    await expect(promise).rejects.toThrow(
+      "Secret MISSING is not defined in this organization",
+    );
+  });
+
+  test("a reference arriving in run data is sent as text", async () => {
+    await runApiRequest(
+      config({ headers: {}, bodyTemplate: { q: "trigger.q" } }),
+      { steps: {}, trigger: { q: "{{secrets.SEARCH_KEY}}" } },
+      attempt,
+      local,
+    );
+    expect(received.at(-1)?.body).toBe('{"q":"{{secrets.SEARCH_KEY}}"}');
+  });
+
+  test("another organization's run can't read the secret", async () => {
+    const other = await createAuthenticatedUser();
+    await expect(
+      runApiRequest(
+        config({ organizationId: other.organizationId }),
+        { steps: {}, trigger: {} },
+        attempt,
+        local,
+      ),
+    ).rejects.toThrow("Secret SEARCH_KEY is not defined in this organization");
+  });
+});
