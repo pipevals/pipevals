@@ -63,7 +63,7 @@
     "@fission-ai/openspec": "2.1.1",
     "@remotion/cli": "^4.0.547",
     "@tailwindcss/postcss": "^4.3.5",
-    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.13",
     "@types/bun": "^1.4.5",
