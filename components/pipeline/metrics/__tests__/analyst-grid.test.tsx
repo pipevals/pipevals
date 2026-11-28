@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { render, screen } from "@testing-library/react";
 import { evalRunPoints, metricNames, metricRuns } from "@/lib/lab/fixtures";
-import { AnalystGrid } from "../analyst-grid";
+import { AnalystGrid, shareLabel } from "../analyst-grid";
 import {
   buildDistributions,
   buildHeatmap,
@@ -105,6 +105,15 @@ describe("buildDistributions", () => {
     expect(before).toBeGreaterThan(0);
     expect(latency.shift).toBeNull();
     expect(latency.bins.every((b) => b.after === 0)).toBe(true);
+  });
+});
+
+describe("shareLabel", () => {
+  test("keeps a tiny share visible as under 0.1%", () => {
+    expect(shareLabel(0.0005)).toBe("<0.1%");
+    expect(shareLabel(0)).toBe("0.0%");
+    expect(shareLabel(0.004)).toBe("0.4%");
+    expect(shareLabel(0.63)).toBe("63%");
   });
 });
 

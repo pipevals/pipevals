@@ -712,7 +712,7 @@ function StepDurations({ steps }: { steps: StepStat[] }) {
                 {formatDuration(s.p95)}
               </td>
               <td className="py-2.5 pl-3 text-right text-muted-foreground tabular-nums">
-                {(s.share * 100).toFixed(s.share < 0.01 ? 1 : 0)}%
+                {shareLabel(s.share)}
               </td>
             </tr>
           ))}
@@ -836,4 +836,9 @@ function EvalRunsTable({
       )}
     </section>
   );
+}
+
+export function shareLabel(share: number): string {
+  if (share > 0 && share < 0.001) return "<0.1%";
+  return `${(share * 100).toFixed(share < 0.01 ? 1 : 0)}%`;
 }
