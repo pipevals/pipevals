@@ -16,10 +16,10 @@ import {
   CurrentErrorBlock,
   CurrentJsonBlock,
 } from "@/components/lab/json/current";
-import { JsonTree } from "@/components/lab/json/json-tree";
+import { JsonTree } from "@/components/json-viewer/json-tree";
 import { UiSdkJsonTree } from "@/components/lab/json/ui-sdk-tree";
-import { ShapeSummary } from "@/components/lab/json/shape-summary";
-import { stepOutputPath } from "@/components/lab/json/dot-path";
+import { ShapeSummary } from "@/components/json-viewer/shape-summary";
+import { stepOutputPath } from "@/components/json-viewer/dot-path";
 import {
   datasetItems,
   judgeInput,

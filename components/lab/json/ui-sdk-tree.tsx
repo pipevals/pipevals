@@ -17,7 +17,7 @@ import {
   Tick02Icon,
 } from "@hugeicons/core-free-icons";
 import { cn } from "@/lib/utils";
-import { appendPath } from "./dot-path";
+import { appendPath } from "@/components/json-viewer/dot-path";
 import {
   childrenOf,
   clipboardText,
@@ -33,7 +33,7 @@ import {
   startsExpanded,
   useCopy,
   type JsonContainer,
-} from "./json-value";
+} from "@/components/json-viewer/json-value";
 
 export interface UiSdkJsonTreeProps {
   value: unknown;
