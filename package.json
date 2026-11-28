@@ -8,6 +8,7 @@
     "build": "npm run db:migrate:deploy && next build",
     "start": "next start",
     "lint": "eslint",
+    "spec": "openspec validate --all --no-interactive",
     "format": "bun fmt",
     "format:check": "bun fmt --check",
     "db:generate": "drizzle-kit generate",
@@ -58,6 +59,7 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.3.16",
+    "@fission-ai/openspec": "2.1.0",
     "@remotion/cli": "^4.0.547",
     "@tailwindcss/postcss": "^4.3.5",
     "@testing-library/jest-dom": "^6.9.1",
