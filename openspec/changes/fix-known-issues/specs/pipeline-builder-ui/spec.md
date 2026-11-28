@@ -1,5 +1,24 @@
 ## MODIFIED Requirements
 
+### Requirement: Undo and redo shortcuts
+The canvas SHALL map Mod+Z (Cmd on macOS, Ctrl elsewhere) to undo and Mod+Shift+Z to redo. The shortcuts MUST match the Z key case-insensitively, so they work whether the browser reports the key as `z` or `Z` (as some do while Shift or Caps Lock is on); whether Shift is held MUST decide between undo and redo. The shortcuts MUST be ignored while focus is in an input, textarea, select, or content-editable element. There are no toolbar buttons for undo or redo.
+
+#### Scenario: Shortcut while typing
+- **WHEN** focus is in the node label input and the user presses Mod+Z
+- **THEN** the builder's undo is not triggered
+
+#### Scenario: Shortcut on the canvas
+- **WHEN** focus is on the canvas and the user presses Mod+Z
+- **THEN** the builder undoes the last edit
+
+#### Scenario: Redo reported as upper-case Z
+- **WHEN** focus is on the canvas and the user presses Mod+Shift+Z and the browser reports the key as `Z`
+- **THEN** the builder redoes the last undone edit
+
+#### Scenario: Undo with Caps Lock on
+- **WHEN** focus is on the canvas and the user presses Mod+Z without Shift and the browser reports the key as `Z`
+- **THEN** the builder undoes the last edit
+
 ### Requirement: Copy and paste nodes
 Mod+C SHALL copy the selected nodes, never the trigger node, plus the edges whose source and target are both selected. Mod+V SHALL paste them with fresh node and edge IDs, a deep-cloned config, and positions offset by 50px times the paste count on both axes. Pasted nodes MUST become selected and previously selected nodes deselected. Pasting MUST be undoable and mark the pipeline dirty. Both shortcuts MUST be ignored while typing.
 

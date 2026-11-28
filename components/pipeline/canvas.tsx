@@ -54,10 +54,12 @@ export function PipelineCanvas() {
       )
         return;
 
-      if (e.key === "z" && e.shiftKey) {
+      // Browsers may report "Z" when Shift or Caps Lock is on
+      const isZ = e.key.toLowerCase() === "z";
+      if (isZ && e.shiftKey) {
         e.preventDefault();
         redo();
-      } else if (e.key === "z") {
+      } else if (isZ) {
         e.preventDefault();
         undo();
       } else if (e.key === "c") {
