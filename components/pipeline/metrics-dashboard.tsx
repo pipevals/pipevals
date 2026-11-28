@@ -31,7 +31,8 @@ import {
   type MetricRunEntry,
   type MetricsResponse,
 } from "@/lib/pipeline/types/metrics";
-import type { EvalRunSummary, DatasetInfo } from "@/lib/pipeline/types/shared";
+import type { EvalRunSummary } from "@/lib/pipeline/types/shared";
+import { useDatasetLookup } from "@/components/dataset/use-dataset-lookup";
 import type { PaginatedResponse } from "@/lib/api/pagination";
 
 export type { MetricRunEntry };
@@ -109,14 +110,7 @@ export function MetricsDashboard({ pipelineId }: { pipelineId: string }) {
   );
   const evalRuns = evalRunsPage?.data;
 
-  const { data: datasetsPage } =
-    useSWR<PaginatedResponse<DatasetInfo>>("/api/datasets");
-  const datasets = datasetsPage?.data;
-
-  const datasetMap = useMemo(
-    () => new Map((datasets ?? []).map((d) => [d.id, d.name])),
-    [datasets],
-  );
+  const { nameById: datasetMap } = useDatasetLookup();
 
   // Build eval run data points by grouping metrics entries by evalRunId
   const evalRunDataPoints = useMemo(() => {

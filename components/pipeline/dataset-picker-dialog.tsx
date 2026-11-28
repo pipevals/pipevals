@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import useSWR from "swr";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -19,7 +18,7 @@ import {
 } from "@/components/ui/empty";
 import Link from "next/link";
 import { handleApiError } from "@/lib/handle-api-error";
-import type { PaginatedResponse } from "@/lib/api/pagination";
+import { useDatasetLookup } from "@/components/dataset/use-dataset-lookup";
 
 interface DatasetRow {
   id: string;
@@ -46,10 +45,7 @@ export function DatasetPickerDialog({
   const [selected, setSelected] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const { data: datasetsPage } = useSWR<PaginatedResponse<DatasetRow>>(
-    open ? "/api/datasets" : null,
-  );
-  const allDatasets = datasetsPage?.data;
+  const { datasets: allDatasets } = useDatasetLookup<DatasetRow>(open);
 
   // Filter to compatible datasets (exact key match)
   const pipelineKeys = Object.keys(triggerSchema).sort();

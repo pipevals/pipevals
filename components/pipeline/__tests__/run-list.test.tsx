@@ -48,7 +48,15 @@ function page<T>(all: T[], url: URL) {
 
 const originalFetch = globalThis.fetch;
 
-function serve({ runs, evalRuns }: { runs: unknown[]; evalRuns: unknown[] }) {
+function serve({
+  runs,
+  evalRuns,
+  datasets = [{ id: "ds-1", name: "Golden Set" }],
+}: {
+  runs: unknown[];
+  evalRuns: unknown[];
+  datasets?: unknown[];
+}) {
   const fetchMock = mock(
     async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = requestUrl(input);
@@ -68,9 +76,7 @@ function serve({ runs, evalRuns }: { runs: unknown[]; evalRuns: unknown[] }) {
       if (url.pathname === "/api/pipelines/p1/eval-runs") {
         return page(evalRuns, url);
       }
-      if (url.pathname === "/api/datasets") {
-        return page([{ id: "ds-1", name: "Golden Set" }], url);
-      }
+      if (url.pathname === "/api/datasets") return page(datasets, url);
       return jsonResponse({ error: "Not found" }, 404);
     },
   );
@@ -172,5 +178,24 @@ describe("TriggerRunButton", () => {
 
     await waitFor(() => expect(rowTypes()).toHaveLength(3));
     expect(screen.getByText("ui")).toBeInTheDocument();
+  });
+});
+
+describe("RunList dataset names", () => {
+  test("names eval runs whose dataset is past the first page of datasets", async () => {
+    const datasets = Array.from({ length: 250 }, (_, i) => ({
+      id: `ds-${i}`,
+      name: `Dataset ${i}`,
+    }));
+    const [evalRun] = makeEvalRuns(1, BASE_TIME);
+    serve({
+      runs: [],
+      evalRuns: [{ ...evalRun, datasetId: "ds-249" }],
+      datasets,
+    });
+
+    renderWithProviders(<RunList pipelineId="p1" />);
+
+    expect(await screen.findByText("Dataset 249")).toBeInTheDocument();
   });
 });

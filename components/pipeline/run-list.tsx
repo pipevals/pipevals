@@ -2,7 +2,6 @@
 
 import { useMemo } from "react";
 import Link from "next/link";
-import useSWR from "swr";
 
 import { HugeiconsIcon } from "@hugeicons/react";
 import { PlayIcon } from "@hugeicons/core-free-icons";
@@ -27,7 +26,8 @@ import type { PaginatedResponse } from "@/lib/api/pagination";
 import { StatusDot } from "./run-status";
 import { usePaginatedList } from "@/components/use-paginated-list";
 import { LoadMoreButton } from "@/components/load-more-button";
-import type { EvalRunSummary, DatasetInfo } from "@/lib/pipeline/types/shared";
+import { useDatasetLookup } from "@/components/dataset/use-dataset-lookup";
+import type { EvalRunSummary } from "@/lib/pipeline/types/shared";
 
 interface RunSummary {
   id: string;
@@ -118,13 +118,7 @@ export function RunList({ pipelineId }: { pipelineId: string }) {
     { refreshInterval: (pages) => (hasActiveRun(pages) ? 5000 : 0) },
   );
 
-  const { data: datasetsPage } =
-    useSWR<PaginatedResponse<DatasetInfo>>("/api/datasets");
-  const datasets = datasetsPage?.data;
-  const datasetMap = useMemo(
-    () => new Map((datasets ?? []).map((d) => [d.id, d.name])),
-    [datasets],
-  );
+  const { nameById: datasetMap } = useDatasetLookup();
 
   const isLoading = runsList.isLoading || evalRunsList.isLoading;
   // A list that failed before loading anything replaces the table; a failed
