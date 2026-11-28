@@ -1,0 +1,71 @@
+export const SECRET_NAME = /^[A-Z][A-Z0-9_]*$/;
+export const MAX_SECRET_NAME_LENGTH = 64;
+export const MAX_SECRET_VALUE_BYTES = 16 * 1024;
+
+/** Values shorter than this aren't redacted, so a secret like "1" doesn't hide every 1. */
+export const MIN_REDACTED_LENGTH = 4;
+
+const REFERENCE = /\{\{\s*secrets\.([A-Z][A-Z0-9_]*)\s*\}\}/g;
+
+export type ResolvedSecrets = ReadonlyMap<string, string>;
+
+function mapStrings(value: unknown, fn: (s: string) => string): unknown {
+  if (typeof value === "string") return fn(value);
+  if (Array.isArray(value)) return value.map((v) => mapStrings(v, fn));
+  if (value !== null && typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value).map(([k, v]) => [k, mapStrings(v, fn)]),
+    );
+  }
+  return value;
+}
+
+/** Names referenced as `{{secrets.NAME}}` anywhere in a value's strings. */
+export function findSecretReferences(value: unknown): string[] {
+  const names = new Set<string>();
+  mapStrings(value, (s) => {
+    for (const match of s.matchAll(REFERENCE)) names.add(match[1]);
+    return s;
+  });
+  return [...names];
+}
+
+/** Replaces each `{{secrets.NAME}}` with its resolved value. */
+export function substituteSecrets<T>(value: T, resolved: ResolvedSecrets): T {
+  return mapStrings(value, (s) =>
+    s.replace(REFERENCE, (ref, name: string) => resolved.get(name) ?? ref),
+  ) as T;
+}
+
+function redactString(s: string, resolved: ResolvedSecrets): string {
+  const entries = [...resolved]
+    .filter(([, v]) => v.length >= MIN_REDACTED_LENGTH)
+    // Longest first, so a value that contains another is replaced whole.
+    .sort(([, a], [, b]) => b.length - a.length);
+  for (const [name, secret] of entries) {
+    s = s.split(secret).join(`[secret ${name}]`);
+  }
+  return s;
+}
+
+/** Replaces every resolved secret value in a value's strings with `[secret NAME]`. */
+export function redactSecrets<T>(value: T, resolved: ResolvedSecrets): T {
+  if (resolved.size === 0) return value;
+  return mapStrings(value, (s) => redactString(s, resolved)) as T;
+}
+
+/** Redacts an error's message and stack in place, keeping its class. */
+export function redactError(
+  error: unknown,
+  resolved: ResolvedSecrets,
+): unknown {
+  if (resolved.size === 0) return error;
+  if (error instanceof Error) {
+    error.message = redactString(error.message, resolved);
+    if (error.stack) error.stack = redactString(error.stack, resolved);
+    if (error.cause !== undefined)
+      error.cause = redactError(error.cause, resolved);
+    return error;
+  }
+  return redactSecrets(error, resolved);
+}

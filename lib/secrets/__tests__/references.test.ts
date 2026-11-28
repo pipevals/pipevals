@@ -1,0 +1,77 @@
+import { describe, expect, test } from "bun:test";
+import {
+  findSecretReferences,
+  redactError,
+  redactSecrets,
+  substituteSecrets,
+} from "../references";
+
+const resolved = new Map([
+  ["SEARCH_KEY", "sk-live-123456"],
+  ["SHORT", "abc"],
+  ["PREFIX", "sk-live"],
+]);
+
+describe("secret references", () => {
+  test("finds references in nested strings, once each", () => {
+    expect(
+      findSecretReferences({
+        url: "https://api.example.com?key={{secrets.SEARCH_KEY}}",
+        headers: { Authorization: "Bearer {{ secrets.SEARCH_KEY }}" },
+        body: ["{{secrets.OTHER}}", 1, null],
+      }).sort(),
+    ).toEqual(["OTHER", "SEARCH_KEY"]);
+  });
+
+  test("ignores names that aren't valid secret names", () => {
+    expect(
+      findSecretReferences("{{secrets.lower}} {{secrets.}} {{steps.a.b}}"),
+    ).toEqual([]);
+  });
+
+  test("substitutes resolved values and leaves other text alone", () => {
+    expect(
+      substituteSecrets(
+        { auth: "Bearer {{secrets.SEARCH_KEY}}", n: 3, path: "{{steps.a.b}}" },
+        resolved,
+      ),
+    ).toEqual({ auth: "Bearer sk-live-123456", n: 3, path: "{{steps.a.b}}" });
+  });
+});
+
+describe("redaction", () => {
+  test("replaces values in nested output, longest first", () => {
+    expect(
+      redactSecrets(
+        {
+          echo: "Authorization: Bearer sk-live-123456",
+          list: ["sk-live-123456", "sk-live only"],
+          count: 5,
+        },
+        resolved,
+      ),
+    ).toEqual({
+      echo: "Authorization: Bearer [secret SEARCH_KEY]",
+      list: ["[secret SEARCH_KEY]", "[secret PREFIX] only"],
+      count: 5,
+    });
+  });
+
+  test("leaves values shorter than 4 characters", () => {
+    expect(redactSecrets("abc abcd", resolved)).toBe("abc abcd");
+  });
+
+  test("redacts an error's message, stack and cause in place", () => {
+    class CustomError extends Error {}
+    const cause = new Error("upstream said sk-live-123456");
+    const error = new CustomError("failed with sk-live-123456", { cause });
+    const result = redactError(error, resolved);
+    expect(result).toBe(error);
+    expect(result).toBeInstanceOf(CustomError);
+    expect(error.message).toBe("failed with [secret SEARCH_KEY]");
+    expect(error.stack).not.toContain("sk-live-123456");
+    expect((error.cause as Error).message).toBe(
+      "upstream said [secret SEARCH_KEY]",
+    );
+  });
+});
