@@ -7,6 +7,7 @@ import {
   filterTasks,
   type TaskListItem,
 } from "@/lib/stores/task-review";
+import { LoadMoreButton } from "@/components/load-more-button";
 
 /** Group sibling tasks (same runId + nodeId) to compute progress. */
 function getProgress(
@@ -26,7 +27,17 @@ function getProgress(
 
 const FILTERS = ["all", "pending", "completed"] as const;
 
-export function TaskQueueSidebar() {
+export function TaskQueueSidebar({
+  hasMore,
+  loadingMore,
+  onLoadMore,
+}: {
+  /** Whether the pipeline has tasks past the loaded pages. */
+  hasMore: boolean;
+  /** Whether the next page of tasks is loading. */
+  loadingMore: boolean;
+  onLoadMore: () => void;
+}) {
   const tasks = useTaskReviewStore((s) => s.tasks);
   const selectedTaskId = useTaskReviewStore((s) => s.selectedTaskId);
   const statusFilter = useTaskReviewStore((s) => s.statusFilter);
@@ -147,6 +158,12 @@ export function TaskQueueSidebar() {
             })}
           </ul>
         )}
+        <LoadMoreButton
+          hasMore={hasMore}
+          loading={loadingMore}
+          onLoadMore={onLoadMore}
+          className="p-4"
+        />
       </div>
     </aside>
   );

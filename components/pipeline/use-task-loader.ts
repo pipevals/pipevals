@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect } from "react";
-import useSWR from "swr";
-import type { PaginatedResponse } from "@/lib/api/pagination";
 import {
   useTaskReviewStore,
   type TaskListItem,
 } from "@/lib/stores/task-review";
+import {
+  flattenPages,
+  usePaginatedList,
+} from "@/components/use-paginated-list";
 
 const POLL_INTERVAL_MS = 5000;
 
@@ -18,17 +20,18 @@ export function useTaskLoader(pipelineId: string) {
     init(pipelineId);
   }, [pipelineId, init]);
 
-  const { isLoading, error, mutate } = useSWR<PaginatedResponse<TaskListItem>>(
-    `/api/pipelines/${pipelineId}/tasks`,
-    {
+  const { isLoading, error, refresh, hasMore, isLoadingMore, loadMore } =
+    usePaginatedList<TaskListItem>(`/api/pipelines/${pipelineId}/tasks`, {
       refreshInterval: POLL_INTERVAL_MS,
-      onSuccess: (page) => setTasks(page.data),
-    },
-  );
+      onSuccess: (pages) => setTasks(flattenPages(pages)),
+    });
 
   return {
     loading: isLoading,
     error: error ? String(error) : null,
-    refresh: mutate,
+    refresh,
+    hasMore,
+    loadingMore: isLoadingMore,
+    loadMore,
   };
 }
