@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/breadcrumb";
 import {
   useRunViewerStore,
+  findSkippedNodes,
   isCancellableRunStatus,
   type RunStatus,
   type StepResultStatus,
@@ -169,8 +170,9 @@ export function RunSummary() {
     counts[sr.status]++;
   }
   const totalNodes = run.graphSnapshot.nodes.length;
-  const noResult = totalNodes - run.stepResults.length;
-  counts.pending += noResult;
+  const skipped = findSkippedNodes(run.graphSnapshot, run.stepResults).size;
+  counts.skipped += skipped;
+  counts.pending += totalNodes - run.stepResults.length - skipped;
 
   return (
     <div className="flex h-12 shrink-0 items-center justify-between gap-4 border-b border-border bg-background px-8">

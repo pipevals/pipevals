@@ -351,6 +351,69 @@ describe("snapshotToFlow", () => {
     expect(trueEdge.style).toEqual(EDGE_STYLES.traversed.style);
     expect(falseEdge.style).toEqual(EDGE_STYLES.inactive.style);
   });
+
+  //  ◇ cond ──true──→ a
+  //         └─false─→ b → c,  and  x → c  (data only)
+  test("marks nodes on the untaken branch as skipped", () => {
+    const snapshot = makeSnapshot({
+      nodes: [
+        { id: "x" },
+        { id: "cond", type: "condition" },
+        { id: "a" },
+        { id: "b" },
+        { id: "c" },
+      ],
+      edges: [
+        { sourceNodeId: "x", targetNodeId: "cond" },
+        { sourceNodeId: "cond", targetNodeId: "a", sourceHandle: "true" },
+        { sourceNodeId: "cond", targetNodeId: "b", sourceHandle: "false" },
+        { sourceNodeId: "b", targetNodeId: "c" },
+        { sourceNodeId: "x", targetNodeId: "c" },
+      ],
+    });
+    const results = [
+      makeStepResult({ nodeId: "x", status: "completed" }),
+      makeStepResult({
+        nodeId: "cond",
+        status: "completed",
+        output: { branch: "true" },
+      }),
+      makeStepResult({ nodeId: "a", status: "running" }),
+    ];
+    const { nodes, edges } = snapshotToFlow(snapshot, results);
+    const status = Object.fromEntries(
+      nodes.map((n) => [n.id, n.data.stepStatus]),
+    );
+
+    expect(status).toEqual({
+      x: "completed",
+      cond: "completed",
+      a: "running",
+      b: "skipped",
+      c: "pending",
+    });
+    // c still waits on x's data edge; only b's edge into it is dimmed.
+    const bToC = edges.find((e) => e.source === "b" && e.target === "c")!;
+    expect(bToC.style).toEqual(EDGE_STYLES.inactive.style);
+  });
+
+  test("nodes after a condition that hasn't run yet stay pending", () => {
+    const snapshot = makeSnapshot({
+      nodes: [{ id: "cond", type: "condition" }, { id: "a" }, { id: "b" }],
+      edges: [
+        { sourceNodeId: "cond", targetNodeId: "a", sourceHandle: "true" },
+        { sourceNodeId: "cond", targetNodeId: "b", sourceHandle: "false" },
+      ],
+    });
+    const results = [makeStepResult({ nodeId: "cond", status: "running" })];
+    const { nodes } = snapshotToFlow(snapshot, results);
+
+    expect(nodes.map((n) => n.data.stepStatus)).toEqual([
+      "running",
+      "pending",
+      "pending",
+    ]);
+  });
 });
 
 // -------------------------------------------------------------------

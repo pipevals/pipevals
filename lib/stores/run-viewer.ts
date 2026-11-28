@@ -1,6 +1,7 @@
 import type React from "react";
 import { create } from "zustand";
 import type { Node, Edge } from "@xyflow/react";
+import { BranchResolver, loadGraph } from "@pipevals/workflow-walker";
 import type { PipelineNodeData } from "./pipeline-builder";
 import { runStatusEnum, stepResultStatusEnum } from "@/lib/db/pipeline-schema";
 
@@ -101,6 +102,41 @@ export function buildStepStatusMap(
   return map;
 }
 
+/**
+ * Nodes without a result that the walker will never run, because they sit on
+ * a condition branch that wasn't taken. The walker doesn't record skipped
+ * steps, so the viewer works them out with the walker's own branch rules.
+ */
+export function findSkippedNodes(
+  snapshot: GraphSnapshot,
+  stepResults: StepResult[],
+): Set<string> {
+  const graph = loadGraph(snapshot);
+  const resolver = new BranchResolver(new Set(["condition"]));
+  const completed = new Set<string>();
+  const hasResult = new Set(stepResults.map((sr) => sr.nodeId));
+  for (const sr of stepResults) {
+    if (sr.status !== "completed") continue;
+    completed.add(sr.nodeId);
+    const branch = (sr.output as { branch?: unknown } | null)?.branch;
+    if (
+      graph.nodeMap.get(sr.nodeId)?.type === "condition" &&
+      typeof branch === "string"
+    ) {
+      resolver.recordBranchResult(sr.nodeId, branch);
+    }
+  }
+  const memo = new Map<string, boolean>();
+  const skipped = new Set<string>();
+  for (const node of graph.nodes) {
+    if (hasResult.has(node.id)) continue;
+    if (!resolver.isNodeReachable(node.id, graph, completed, memo)) {
+      skipped.add(node.id);
+    }
+  }
+  return skipped;
+}
+
 export type EdgeState = "traversed" | "active" | "inactive" | "pending";
 
 export const EDGE_STYLES: Record<
@@ -178,6 +214,9 @@ export function snapshotToFlow(
   edges: RunEdge[];
 } {
   const statusMap = buildStepStatusMap(stepResults);
+  for (const id of findSkippedNodes(snapshot, stepResults)) {
+    statusMap[id] = "skipped";
+  }
   const resultMap: Record<string, StepResult> = {};
   for (const sr of stepResults) {
     resultMap[sr.nodeId] = sr;
