@@ -5,7 +5,6 @@ export interface PortDefinition {
   outputs: OutputPort[];
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const portRegistry: Record<StepType, PortDefinition> = {
   ai_sdk: {
     inputs: [{ configField: "promptTemplate", mode: "scalar" }],
