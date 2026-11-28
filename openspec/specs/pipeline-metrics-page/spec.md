@@ -6,7 +6,7 @@ Show how a pipeline's captured metrics, scores and step durations trend across i
 ## Requirements
 
 ### Requirement: Metrics page route
-The system SHALL serve a page at `/pipelines/:id/metrics` that displays aggregate metric visualizations for the pipeline. The page MUST fetch `GET /api/pipelines/:id/runs/metrics?scope=all` (ad-hoc and eval-run runs), `GET /api/pipelines/:id/eval-runs`, and `GET /api/datasets`. Each eval run with finished item runs becomes one point that holds the mean of each numeric metric over its completed runs, its dataset name, and its ISO creation time. A user who is not signed in or cannot access the pipeline MUST be redirected away from the page.
+The system SHALL serve a page at `/pipelines/:id/metrics` that displays aggregate metric visualizations for the pipeline. The page MUST fetch `GET /api/pipelines/:id/runs/metrics?scope=all` (ad-hoc and eval-run runs), `GET /api/pipelines/:id/eval-runs`, and `GET /api/datasets`. A user who is not signed in or cannot access the pipeline MUST be redirected away from the page.
 
 #### Scenario: Navigate to metrics page
 - **WHEN** an authenticated user navigates to `/pipelines/:id/metrics`
@@ -19,6 +19,13 @@ The system SHALL serve a page at `/pipelines/:id/metrics` that displays aggregat
 #### Scenario: No access
 - **WHEN** a user opens the metrics page of a pipeline outside their active organization
 - **THEN** they are redirected to `/pipelines`
+
+### Requirement: Eval run points
+Each eval run with finished item runs SHALL become one point that holds the mean of each numeric metric over its completed runs, its dataset name, and its ISO creation time.
+
+#### Scenario: Two eval runs on one day
+- **WHEN** a pipeline has two eval runs created on Nov 5 at 09:00 and 15:00
+- **THEN** they are two points ordered by time, not one point labelled "Nov 5"
 
 ### Requirement: Run figures
 The page SHALL show a row of figures for the runs it loaded:
