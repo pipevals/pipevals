@@ -27,7 +27,9 @@ function ConditionNode(props: StepNodeProps) {
 
   const outputs = useMemo(
     () =>
-      (handles ?? DEFAULT_CONDITION_HANDLES).map((h) => ({ id: h, label: h })),
+      (handles ?? DEFAULT_CONDITION_HANDLES)
+        .slice(0, 2)
+        .map((h) => ({ id: h, label: h })),
     [handles],
   );
 

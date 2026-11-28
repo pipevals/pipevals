@@ -144,6 +144,79 @@ describe("updateNodeConfig", () => {
   });
 });
 
+describe("renameConditionBranch", () => {
+  beforeEach(resetStore);
+
+  function seed() {
+    usePipelineBuilderStore.setState({
+      nodes: [
+        makeNode({
+          id: "cond",
+          type: "condition",
+          data: {
+            label: "Gate",
+            slug: "gate",
+            config: {
+              type: "condition",
+              expression: "true",
+              handles: ["true", "false"],
+            },
+          },
+        }),
+      ],
+      edges: [
+        makeEdge({
+          id: "e1",
+          source: "cond",
+          target: "a",
+          sourceHandle: "true",
+        }),
+        makeEdge({
+          id: "e2",
+          source: "cond",
+          target: "b",
+          sourceHandle: "false",
+        }),
+        makeEdge({
+          id: "e3",
+          source: "other",
+          target: "c",
+          sourceHandle: "true",
+        }),
+      ],
+    });
+  }
+
+  test("renames the label and moves its edges", () => {
+    seed();
+    usePipelineBuilderStore.getState().renameConditionBranch("cond", 0, "pass");
+    const s = usePipelineBuilderStore.getState();
+    expect(s.nodes[0].data.config.handles).toEqual(["pass", "false"]);
+    expect(s.edges.map((e) => e.sourceHandle)).toEqual([
+      "pass",
+      "false",
+      "true",
+    ]);
+    expect(s.dirty).toBe(true);
+  });
+
+  test("is one undo step", () => {
+    seed();
+    usePipelineBuilderStore.getState().renameConditionBranch("cond", 1, "fail");
+    usePipelineBuilderStore.getState().undo();
+    const s = usePipelineBuilderStore.getState();
+    expect(s.nodes[0].data.config.handles).toEqual(["true", "false"]);
+    expect(s.edges[1].sourceHandle).toBe("false");
+  });
+
+  test("does nothing when the label is unchanged", () => {
+    seed();
+    const before = usePipelineBuilderStore.getState();
+    before.renameConditionBranch("cond", 0, "true");
+    expect(usePipelineBuilderStore.getState()._history).toBe(before._history);
+  });
+});
+
 describe("updateNodeLabel", () => {
   test("updates label on the target node only", () => {
     const n1 = makeNode({

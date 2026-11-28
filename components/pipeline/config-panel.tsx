@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useId, useState } from "react";
 import {
   usePipelineBuilderStore,
   TRIGGER_NODE_ID,
@@ -8,6 +8,7 @@ import {
 import { TriggerInputsPanel } from "./trigger-inputs-panel";
 import { ModelCombobox } from "./model-combobox";
 import { portRegistry } from "@/lib/pipeline/steps/ports";
+import { formatExpressionError, parse } from "@/lib/pipeline/expression";
 import type { StepType } from "@/lib/pipeline/types";
 import type { GatewayModel } from "@/lib/pipeline/types";
 import type {
@@ -21,9 +22,18 @@ import type {
   RubricField,
 } from "@/lib/pipeline/types";
 
-function Label({ children }: { children: React.ReactNode }) {
+function Label({
+  children,
+  htmlFor,
+}: {
+  children: React.ReactNode;
+  htmlFor?: string;
+}) {
   return (
-    <label className="text-[11px] font-medium text-muted-foreground">
+    <label
+      htmlFor={htmlFor}
+      className="text-[11px] font-medium text-muted-foreground"
+    >
       {children}
     </label>
   );
@@ -34,19 +44,28 @@ function Input({
   onChange,
   placeholder,
   type = "text",
+  id,
+  invalid,
+  describedBy,
 }: {
   value: string | number;
   onChange: (value: string) => void;
   placeholder?: string;
   type?: string;
+  id?: string;
+  invalid?: boolean;
+  describedBy?: string;
 }) {
   return (
     <input
       type={type}
+      id={id}
+      aria-invalid={invalid || undefined}
+      aria-describedby={describedBy}
       value={value}
       onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder}
-      className="h-7 w-full rounded-md border border-border bg-background px-2 text-xs text-foreground placeholder:text-muted-foreground focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring"
+      className="h-7 w-full rounded-md border border-border bg-background px-2 text-xs text-foreground placeholder:text-muted-foreground focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring aria-invalid:border-destructive aria-invalid:ring-destructive"
     />
   );
 }
@@ -330,61 +349,92 @@ function SandboxFields({
   );
 }
 
+const BRANCHES = [
+  { label: "When true", fallback: "true" },
+  { label: "When false", fallback: "false" },
+] as const;
+
 function ConditionFields({
+  nodeId,
   config,
   onUpdate,
 }: {
+  nodeId: string;
   config: ConditionConfig;
   onUpdate: (c: Partial<ConditionConfig>) => void;
 }) {
+  const renameBranch = usePipelineBuilderStore((s) => s.renameConditionBranch);
+  const id = useId();
+  const [draft, setDraft] = useState<{ index: 0 | 1; value: string } | null>(
+    null,
+  );
+
+  const parsed = config.expression.trim() ? parse(config.expression) : null;
+  const expressionError =
+    parsed && !parsed.ok
+      ? formatExpressionError(config.expression, parsed.error)
+      : null;
+  const handles = BRANCHES.map((b, i) => config.handles[i] ?? b.fallback);
+
+  const labelError = (index: 0 | 1, value: string) =>
+    !value.trim()
+      ? "Enter a label"
+      : value === handles[1 - index]
+        ? "The two labels must be different"
+        : null;
+
   return (
     <>
-      <Field label="Expression">
+      <div className="flex flex-col gap-1">
+        <Label htmlFor={`${id}-expression`}>Expression</Label>
         <Input
+          id={`${id}-expression`}
           value={config.expression}
           onChange={(v) => onUpdate({ expression: v })}
-          placeholder="steps.score.value > 0.8"
+          placeholder='steps.judge.object.score >= 4 && steps.judge.object.verdict == "pass"'
+          invalid={!!expressionError}
+          describedBy={`${id}-expression-help`}
         />
-      </Field>
-      <Field label="Output Handles">
-        <div className="flex flex-col gap-1">
-          {config.handles.map((h, i) => (
-            <div key={i} className="flex gap-1">
-              <Input
-                value={h}
-                onChange={(v) => {
-                  const next = [...config.handles];
-                  next[i] = v;
-                  onUpdate({ handles: next });
-                }}
-              />
-              {config.handles.length > 2 && (
-                <button
-                  onClick={() =>
-                    onUpdate({
-                      handles: config.handles.filter((_, j) => j !== i),
-                    })
-                  }
-                  className="shrink-0 rounded-md px-1.5 text-xs text-destructive hover:bg-destructive/10"
-                >
-                  ×
-                </button>
-              )}
-            </div>
-          ))}
-          <button
-            type="button"
-            onClick={() =>
-              onUpdate({
-                handles: [...config.handles, `branch_${config.handles.length}`],
-              })
-            }
-            className="h-7 rounded-md border border-dashed border-border text-xs text-muted-foreground hover:border-foreground hover:text-foreground"
-          >
-            + Add handle
-          </button>
-        </div>
-      </Field>
+        <p
+          id={`${id}-expression-help`}
+          className={
+            expressionError
+              ? "text-[11px] text-destructive"
+              : "text-[11px] text-muted-foreground"
+          }
+        >
+          {expressionError ??
+            "Compare with == != > < >= <=, and combine with && || ! and parentheses."}
+        </p>
+      </div>
+      {BRANCHES.map((branch, i) => {
+        const index = i as 0 | 1;
+        const value = draft?.index === index ? draft.value : handles[index];
+        const error = draft?.index === index ? labelError(index, value) : null;
+        return (
+          <div key={branch.label} className="flex flex-col gap-1">
+            <Label htmlFor={`${id}-branch-${index}`}>{branch.label}</Label>
+            <Input
+              id={`${id}-branch-${index}`}
+              value={value}
+              onChange={(v) => {
+                setDraft({ index, value: v });
+                if (!labelError(index, v)) renameBranch(nodeId, index, v);
+              }}
+              invalid={!!error}
+              describedBy={error ? `${id}-branch-${index}-error` : undefined}
+            />
+            {error && (
+              <p
+                id={`${id}-branch-${index}-error`}
+                className="text-[11px] text-destructive"
+              >
+                {error}
+              </p>
+            )}
+          </div>
+        );
+      })}
     </>
   );
 }
@@ -813,6 +863,8 @@ export function ConfigPanel() {
         )}
         {type === "condition" && (
           <ConditionFields
+            key={node.id}
+            nodeId={node.id}
             config={config as unknown as ConditionConfig}
             onUpdate={onUpdate}
           />

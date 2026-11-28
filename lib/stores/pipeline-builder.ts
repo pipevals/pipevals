@@ -134,6 +134,8 @@ export interface PipelineBuilderState {
   selectNode: (nodeId: string | null) => void;
   addNode: (type: StepType, position: { x: number; y: number }) => void;
   updateNodeConfig: (nodeId: string, config: Record<string, unknown>) => void;
+  /** Renames a condition's true (0) or false (1) branch and moves its edges to the new label. */
+  renameConditionBranch: (nodeId: string, index: 0 | 1, label: string) => void;
   updateNodeLabel: (nodeId: string, label: string) => void;
   updateNodeSlug: (nodeId: string, slug: string) => void;
   deleteSelected: () => void;
@@ -399,6 +401,40 @@ export const usePipelineBuilderStore = create<PipelineBuilderState>(
         dirty: true,
         saveError: null,
       }));
+    },
+
+    renameConditionBranch: (nodeId, index, label) => {
+      set((state) => {
+        const node = state.nodes.find((n) => n.id === nodeId);
+        const handles = (node?.data.config as { handles?: string[] })?.handles;
+        const previous = handles?.[index];
+        if (!node || !handles || previous === undefined || previous === label) {
+          return state;
+        }
+        const next = [...handles];
+        next[index] = label;
+        return {
+          ...pushHistory(state),
+          nodes: state.nodes.map((n) =>
+            n.id === nodeId
+              ? {
+                  ...n,
+                  data: {
+                    ...n.data,
+                    config: { ...n.data.config, handles: next },
+                  },
+                }
+              : n,
+          ),
+          edges: state.edges.map((e) =>
+            e.source === nodeId && e.sourceHandle === previous
+              ? { ...e, sourceHandle: label }
+              : e,
+          ),
+          dirty: true,
+          saveError: null,
+        };
+      });
     },
 
     updateNodeLabel: (nodeId, label) => {
