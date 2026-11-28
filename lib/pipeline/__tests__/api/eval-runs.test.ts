@@ -129,7 +129,10 @@ describe("eval run API (PGlite integration)", () => {
       expect(detail.runs).toHaveLength(3);
       // Each run should have the correct trigger payload
       const payloads = detail.runs
-        .map((r: any) => r.triggerPayload?.prompt)
+        .map(
+          (r: { triggerPayload?: { prompt?: string } }) =>
+            r.triggerPayload?.prompt,
+        )
         .sort();
       expect(payloads).toEqual(["bye", "hello", "thanks"]);
     });

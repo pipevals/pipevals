@@ -8,7 +8,11 @@ import {
   datasetItems,
 } from "./pipeline-schema";
 import type { PipelineNodeType } from "../pipeline/types";
-import type { db as appDb } from ".";
+import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
+import type * as schema from "./schema";
+
+/** Any Postgres driver: the app's, or PGlite in tests. */
+type SeedDb = PgDatabase<PgQueryResultHKT, typeof schema>;
 
 // ---------------------------------------------------------------------------
 // Types
@@ -462,7 +466,7 @@ export const seedPipelineDefinitions: SeedPipelineDefinition[] = [
 // seedTemplates — inserts built-in templates (organizationId = NULL)
 // ---------------------------------------------------------------------------
 
-export async function seedTemplates(db: typeof appDb) {
+export async function seedTemplates(db: SeedDb) {
   for (const def of seedPipelineDefinitions) {
     // Idempotency: skip if built-in template with this slug already exists
     const existing = await db
@@ -545,7 +549,7 @@ export const seedDatasetDefinitions: SeedDatasetDefinition[] = [
 // ---------------------------------------------------------------------------
 
 export async function seedDatasets(
-  db: typeof appDb,
+  db: SeedDb,
   organizationId: string,
   createdBy: string,
 ) {
@@ -600,7 +604,7 @@ export async function seedDatasets(
 // ---------------------------------------------------------------------------
 
 export async function seedPipelines(
-  db: typeof appDb,
+  db: SeedDb,
   organizationId: string,
   createdBy: string,
 ) {

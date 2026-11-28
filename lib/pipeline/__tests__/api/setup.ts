@@ -215,8 +215,7 @@ export async function createAuthenticatedUser(): Promise<TestContext> {
 
   // Set the active organization on this session — mutates the session row in DB,
   // so subsequent getSession calls with the same cookie see the active org.
-  // Plugin-contributed API methods aren't visible to TS on the inferred auth type.
-  await (auth.api as any).setActiveOrganization({
+  await auth.api.setActiveOrganization({
     headers: loginResult.headers,
     body: { organizationId: orgId },
   });
@@ -254,7 +253,7 @@ export async function createGuestInOrg(organizationId: string): Promise<{
 
   const loginResult = await test.login({ userId: savedUser.id });
 
-  await (auth.api as any).setActiveOrganization({
+  await auth.api.setActiveOrganization({
     headers: loginResult.headers,
     body: { organizationId },
   });
@@ -275,7 +274,7 @@ export async function createApiKeyForUser(sessionHeaders: Headers): Promise<{
 }> {
   const { auth } = await setupTestDb();
 
-  const result = await (auth.api as any).createApiKey({
+  const result = await auth.api.createApiKey({
     headers: sessionHeaders,
     body: { name: "test-key" },
   });

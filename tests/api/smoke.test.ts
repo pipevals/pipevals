@@ -64,7 +64,7 @@ describe("API smoke tests (PGlite)", () => {
   beforeAll(async () => {
     ctx = await createAuthenticatedUser();
     setActiveHeaders(ctx.headers);
-    await seedPipelines(testDb as any, ctx.organizationId, ctx.userId);
+    await seedPipelines(testDb, ctx.organizationId, ctx.userId);
   });
 
   describe("Pipeline list", () => {

@@ -119,7 +119,12 @@ describe("pipeline runs evalRunId filter (PGlite integration)", () => {
       expect(res.status).toBe(200);
       const { data } = await res.json();
       expect(data).toHaveLength(2);
-      const prompts = data.map((r: any) => r.triggerPayload?.prompt).sort();
+      const prompts = data
+        .map(
+          (r: { triggerPayload?: { prompt?: string } }) =>
+            r.triggerPayload?.prompt,
+        )
+        .sort();
       expect(prompts).toEqual(["eval-1", "eval-2"]);
     });
   });

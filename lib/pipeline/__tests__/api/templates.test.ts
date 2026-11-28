@@ -107,7 +107,7 @@ describe("templates API (PGlite integration)", () => {
       const data = await res.json();
       expect(Array.isArray(data)).toBe(true);
 
-      const ids = data.map((t: any) => t.id);
+      const ids = data.map((t: { id: string }) => t.id);
       expect(ids).toContain(builtInId);
       expect(ids).toContain(orgId);
 

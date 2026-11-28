@@ -438,7 +438,7 @@ describe("pipeline CRUD (PGlite integration)", () => {
         makeParams(pipelineId),
       );
       const data = await getRes.json();
-      const gen = data.nodes.find((n: any) => n.id === n1);
+      const gen = data.nodes.find((n: { id: string }) => n.id === n1);
       expect(gen.data.slug).toBe("generator");
     });
   });
@@ -577,8 +577,8 @@ describe("pipeline CRUD (PGlite integration)", () => {
         )
       ).json();
 
-      const nodeIds1 = p1.nodes.map((n: any) => n.id);
-      const nodeIds2 = p2.nodes.map((n: any) => n.id);
+      const nodeIds1 = p1.nodes.map((n: { id: string }) => n.id);
+      const nodeIds2 = p2.nodes.map((n: { id: string }) => n.id);
 
       // No overlapping node IDs
       for (const id of nodeIds1) {
