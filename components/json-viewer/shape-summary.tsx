@@ -158,6 +158,9 @@ export interface ShapeSummaryProps {
   value: unknown;
   label: string;
   rootPath?: string;
+  // Long text folds behind "Show all"; a reviewer who must read every word
+  // turns this off.
+  clampText?: boolean;
   className?: string;
 }
 
@@ -165,18 +168,20 @@ interface Ctx {
   base: string | undefined;
   copied: CopyState | null;
   copy: (text: string, key: string, message: string) => void;
+  clampText: boolean;
 }
 
 export function ShapeSummary({
   value,
   label,
   rootPath,
+  clampText = true,
   className,
 }: ShapeSummaryProps) {
   const [raw, setRaw] = useState(false);
   const { copy, copied } = useCopy();
   const shape = detectShape(value);
-  const ctx: Ctx = { base: rootPath, copied, copy };
+  const ctx: Ctx = { base: rootPath, copied, copy, clampText };
 
   if (value == null) {
     return (
@@ -198,7 +203,7 @@ export function ShapeSummary({
   if (shape.kind === "text") {
     return (
       <div className={cn("relative", className)}>
-        <Prose text={shape.text} />
+        <Prose text={shape.text} clamp={clampText} />
         <CopyAnnouncer copied={copied} />
       </div>
     );
@@ -244,7 +249,7 @@ function ShapeView({ shape, ctx }: { shape: Shape; ctx: Ctx }) {
       return (
         <div className="flex flex-col gap-2">
           <div className="relative rounded-md border border-border bg-background px-3 py-2.5 pr-7">
-            <Prose text={shape.text} />
+            <Prose text={shape.text} clamp={ctx.clampText} />
             <CopyPathIcon ctx={ctx} segments={["text"]} />
           </div>
           <UsageChips
@@ -452,7 +457,7 @@ function FieldList({
             </dt>
             <dd>
               {typeof value === "string" ? (
-                <Prose text={value} />
+                <Prose text={value} clamp={ctx.clampText} />
               ) : isFlatRecord(value) ? (
                 <MetricTable values={value} segments={at} ctx={ctx} nested />
               ) : (
@@ -951,10 +956,10 @@ function Inline({ text }: { text: string }) {
 
 const CLAMP_AT = 700;
 
-function Prose({ text }: { text: string }) {
+function Prose({ text, clamp }: { text: string; clamp: boolean }) {
   const [full, setFull] = useState(false);
   const regionId = useId();
-  const long = text.length > CLAMP_AT;
+  const long = clamp && text.length > CLAMP_AT;
   const blocks = parseBlocks(text);
 
   return (

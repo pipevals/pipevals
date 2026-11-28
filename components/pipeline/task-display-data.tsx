@@ -1,36 +1,6 @@
 "use client";
 
-import { useState } from "react";
-import { cn } from "@/lib/utils";
-
-function JsonViewer({ data }: { data: unknown }) {
-  const [expanded, setExpanded] = useState(false);
-  const json = JSON.stringify(data, null, 2);
-  const lines = json.split("\n");
-  const preview = lines.length > 5 && !expanded;
-
-  return (
-    <div className="relative">
-      <pre
-        className={cn(
-          "overflow-x-auto rounded border border-border bg-muted/50 p-3 font-mono text-xs text-foreground",
-          preview && "max-h-[120px] overflow-hidden",
-        )}
-      >
-        {preview ? lines.slice(0, 5).join("\n") + "\n..." : json}
-      </pre>
-      {lines.length > 5 && (
-        <button
-          type="button"
-          onClick={() => setExpanded(!expanded)}
-          className="mt-1 text-[10px] font-medium text-muted-foreground hover:text-foreground"
-        >
-          {expanded ? "Collapse" : `Show all (${lines.length} lines)`}
-        </button>
-      )}
-    </div>
-  );
-}
+import { ShapeSummary } from "@/components/json-viewer/shape-summary";
 
 function DisplayEntry({ label, value }: { label: string; value: unknown }) {
   return (
@@ -38,13 +8,7 @@ function DisplayEntry({ label, value }: { label: string; value: unknown }) {
       <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
         {label}
       </span>
-      {typeof value === "string" ? (
-        <div className="whitespace-pre-wrap rounded border border-border bg-background p-4 text-sm leading-relaxed text-foreground">
-          {value}
-        </div>
-      ) : (
-        <JsonViewer data={value} />
-      )}
+      <ShapeSummary value={value} label={label} clampText={false} />
     </div>
   );
 }
