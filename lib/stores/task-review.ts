@@ -4,7 +4,7 @@ export interface TaskListItem {
   id: string;
   runId: string;
   nodeId: string;
-  status: "pending" | "completed";
+  status: "pending" | "completed" | "cancelled";
   reviewerIndex: number;
   reviewedBy: string | null;
   createdAt: string;
@@ -12,7 +12,7 @@ export interface TaskListItem {
   reviewerName: string | null;
 }
 
-export type TaskStatusFilter = "all" | "pending" | "completed";
+export type TaskStatusFilter = "all" | "pending" | "completed" | "cancelled";
 
 export interface TaskReviewState {
   pipelineId: string | null;

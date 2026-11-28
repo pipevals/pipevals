@@ -25,7 +25,7 @@ function getProgress(
   };
 }
 
-const FILTERS = ["all", "pending", "completed"] as const;
+const FILTERS = ["all", "pending", "completed", "cancelled"] as const;
 
 export function TaskQueueSidebar({
   hasMore,
@@ -89,6 +89,7 @@ export function TaskQueueSidebar({
               const isSelected = task.id === selectedTaskId;
               const progress = getProgress(task, tasks);
               const allDone = progress.completed === progress.total;
+              const cancelled = task.status === "cancelled";
 
               return (
                 <li
@@ -117,7 +118,11 @@ export function TaskQueueSidebar({
                       <span
                         className={cn(
                           "inline-flex h-2 w-2 rounded-full",
-                          allDone ? "bg-emerald-500" : "bg-amber-500",
+                          cancelled
+                            ? "bg-muted-foreground/40"
+                            : allDone
+                              ? "bg-emerald-500"
+                              : "bg-amber-500",
                         )}
                       />
                     </div>
@@ -126,7 +131,9 @@ export function TaskQueueSidebar({
                         Review #{task.reviewerIndex + 1}
                       </span>
                       <span className="text-[10px] text-muted-foreground">
-                        {progress.completed}/{progress.total} reviewed
+                        {cancelled
+                          ? "Cancelled"
+                          : `${progress.completed}/${progress.total} reviewed`}
                       </span>
                     </div>
                     <div className="flex items-center justify-between">

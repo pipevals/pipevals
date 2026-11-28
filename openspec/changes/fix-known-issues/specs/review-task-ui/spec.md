@@ -6,10 +6,10 @@ The system SHALL render a left sidebar on the tasks page listing all tasks for t
 - The run reference (truncated run ID)
 - The node label of the `human_review` step
 - A truncated preview of the first display data value
-- The review progress: "N/M reviewed" where N is completed tasks and M is total tasks for that step/run combination
+- The review progress: "N/M reviewed" where N is completed tasks and M is total tasks for that step/run combination, or "Cancelled" for a task whose run was cancelled
 - Avatars or initials of users who have already submitted reviews for sibling tasks
 
-The sidebar MUST indicate the currently selected task with a left border accent. Tasks MUST be filterable by status (all, pending, completed). Clicking a task MUST select it and display its details in the main panel.
+The sidebar MUST indicate the currently selected task with a left border accent. Tasks MUST be filterable by status (all, pending, completed, cancelled). Clicking a task MUST select it and display its details in the main panel.
 
 The sidebar MUST load tasks in pages of 200, newest first. When the pipeline has more tasks than are loaded, the sidebar MUST show a "Load more" button below the task list that fetches the next page and appends it. The button MUST be disabled while that page loads and MUST NOT be shown once every task is loaded. The status filter, pending count and review progress apply to the loaded tasks.
 
@@ -17,6 +17,11 @@ The sidebar MUST load tasks in pages of 200, newest first. When the pipeline has
 
 - **WHEN** a pipeline has 4 tasks: 2 pending and 2 completed
 - **THEN** the sidebar shows all 4, with completed tasks showing reviewer avatars and pending tasks showing "0/N reviewed"
+
+#### Scenario: Cancelled task in the queue
+
+- **WHEN** a task's run was cancelled before the review was submitted
+- **THEN** the task shows "Cancelled" with a muted status dot instead of its review progress, and it is listed under the "cancelled" filter
 
 #### Scenario: Select a task
 
@@ -61,3 +66,33 @@ While the tasks page is open, the system SHALL re-fetch every loaded page of the
 
 - **WHEN** the user has loaded a second page of tasks and another user completes a task on it
 - **THEN** that task shows as completed within about 5 seconds
+
+### Requirement: Scoring form
+
+The system SHALL render an interactive scoring form based on the task's rubric definition. Each rubric field MUST be rendered as the appropriate input control:
+- `rating`: A row of selectable score buttons from `min` to `max`, with the current selection highlighted. MUST display the field label and selected value.
+- `boolean`: A toggle or radio group with "Yes" and "No" options
+- `text`: A textarea input with optional placeholder
+- `select`: A dropdown with the defined options
+
+All rubric fields MUST be required. The form MUST NOT be submittable until all fields have values. The submit button MUST be labeled "Submit Review". A task with status `cancelled` MUST NOT show the form; the panel MUST say that the review was cancelled because its run was cancelled.
+
+#### Scenario: Fill out rating field
+
+- **WHEN** a reviewer clicks score "4" on the "Accuracy" rating field (min: 1, max: 5)
+- **THEN** the "4" button is highlighted, the field shows "4/5", and a progress bar fills to 80%
+
+#### Scenario: Submit complete review
+
+- **WHEN** a reviewer has filled all rubric fields and clicks "Submit Review"
+- **THEN** the form submits via POST to `/api/tasks/[id]/submit` with the field values
+
+#### Scenario: Incomplete form prevents submission
+
+- **WHEN** a reviewer has filled 2 of 3 rubric fields
+- **THEN** the "Submit Review" button is disabled
+
+#### Scenario: Cancelled task
+
+- **WHEN** a reviewer selects a task whose run was cancelled
+- **THEN** the panel shows "Review cancelled" and an explanation, with no scoring form and no "Submit Review" button

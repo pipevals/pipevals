@@ -15,7 +15,7 @@ interface TaskDetail {
   pipelineId: string;
   runId: string;
   nodeId: string;
-  status: "pending" | "completed";
+  status: "pending" | "completed" | "cancelled";
   rubric: RubricField[];
   displayData: Record<string, unknown>;
   response: Record<string, unknown> | null;
@@ -60,6 +60,7 @@ export function TaskReviewPanel({ onSubmitted }: { onSubmitted: () => void }) {
   const rubric = task?.rubric ?? [];
   const canSubmit = isComplete(rubric, values) && !submitting && !readOnly;
   const isAlreadyCompleted = task?.status === "completed";
+  const isCancelled = task?.status === "cancelled";
 
   // Sibling tasks: same run + node, different reviewer index, completed
   const siblingReviews = useMemo(() => {
@@ -117,10 +118,19 @@ export function TaskReviewPanel({ onSubmitted }: { onSubmitted: () => void }) {
       {/* Scoring Panel */}
       <div className="border-t border-border bg-background p-6">
         <h3 className="mb-4 text-sm font-semibold text-foreground">
-          {isAlreadyCompleted ? "Your Review (submitted)" : "Your Review"}
+          {isCancelled
+            ? "Review cancelled"
+            : isAlreadyCompleted
+              ? "Your Review (submitted)"
+              : "Your Review"}
         </h3>
 
-        {isAlreadyCompleted ? (
+        {isCancelled ? (
+          <p className="text-sm text-muted-foreground">
+            This review was cancelled because its run was cancelled. There is
+            nothing left to score.
+          </p>
+        ) : isAlreadyCompleted ? (
           <TaskScoringReadonly
             rubric={rubric}
             values={(task.response ?? {}) as Record<string, unknown>}
