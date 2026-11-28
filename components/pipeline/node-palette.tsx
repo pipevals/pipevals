@@ -34,7 +34,6 @@ const categories: PaletteCategory[] = [
         icon: "A",
         color: "bg-blue-600",
         description: "Make an HTTP request",
-        disabled: true,
       },
       {
         type: "ai_sdk",

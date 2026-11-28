@@ -8,6 +8,7 @@ import {
 import { TriggerInputsPanel } from "./trigger-inputs-panel";
 import { ModelCombobox } from "./model-combobox";
 import { Field, Input, Label, Select, Textarea } from "./config-fields";
+import { ApiRequestFields } from "./api-request-fields";
 import { portRegistry } from "@/lib/pipeline/steps/ports";
 import { formatExpressionError, parse } from "@/lib/pipeline/expression";
 import type { StepType } from "@/lib/pipeline/types";
@@ -34,88 +35,6 @@ function renameKey<V>(
     next[k === oldKey ? newKey : k] = v;
   }
   return next;
-}
-
-function ApiRequestFields({
-  config,
-  onUpdate,
-}: {
-  config: ApiRequestConfig;
-  onUpdate: (c: Partial<ApiRequestConfig>) => void;
-}) {
-  return (
-    <>
-      <Field label="Method">
-        <Select
-          value={config.method}
-          onChange={(v) =>
-            onUpdate({ method: v as ApiRequestConfig["method"] })
-          }
-          options={[
-            { value: "GET", label: "GET" },
-            { value: "POST", label: "POST" },
-            { value: "PUT", label: "PUT" },
-            { value: "PATCH", label: "PATCH" },
-            { value: "DELETE", label: "DELETE" },
-          ]}
-        />
-      </Field>
-      <Field label="URL">
-        <Input
-          value={config.url}
-          onChange={(v) => onUpdate({ url: v })}
-          placeholder="https://api.example.com or trigger.url"
-        />
-      </Field>
-      <Field label="Body Template (key → dot-path)">
-        <div className="flex flex-col gap-1">
-          {Object.entries(config.bodyTemplate ?? {}).map(([key, val], i) => (
-            <div key={i} className="flex gap-1">
-              <Input
-                value={key}
-                onChange={(v) =>
-                  onUpdate({
-                    bodyTemplate: renameKey(config.bodyTemplate ?? {}, key, v),
-                  })
-                }
-                placeholder="field_name"
-              />
-              <Input
-                value={String(val ?? "")}
-                onChange={(v) =>
-                  onUpdate({
-                    bodyTemplate: { ...config.bodyTemplate, [key]: v },
-                  })
-                }
-                placeholder="steps.node.field"
-              />
-              <button
-                type="button"
-                onClick={() => {
-                  const next = { ...config.bodyTemplate };
-                  delete next[key];
-                  onUpdate({ bodyTemplate: next });
-                }}
-                className="shrink-0 rounded-md px-1.5 text-xs text-destructive hover:bg-destructive/10"
-              >
-                ×
-              </button>
-            </div>
-          ))}
-          <button
-            type="button"
-            onClick={() =>
-              onUpdate({ bodyTemplate: { ...config.bodyTemplate, "": "" } })
-            }
-            disabled={"" in (config.bodyTemplate ?? {})}
-            className="h-7 rounded-md border border-dashed border-border text-xs text-muted-foreground hover:border-foreground hover:text-foreground disabled:opacity-40 disabled:pointer-events-none"
-          >
-            + Add field
-          </button>
-        </div>
-      </Field>
-    </>
-  );
 }
 
 let modelsCache: Promise<{
