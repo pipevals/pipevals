@@ -50,6 +50,25 @@ The canvas SHALL map Mod+Z (Cmd on macOS, Ctrl elsewhere) to undo and Mod+Shift+
 - **WHEN** focus is on the canvas and the user presses Mod+Z without Shift and the browser reports the key as `Z`
 - **THEN** the builder undoes the last edit
 
+### Requirement: Drag edits are not recorded per frame
+While nodes are being dragged, the builder SHALL NOT record an undo snapshot for intermediate position updates; at most one snapshot MUST be recorded per drag. That snapshot MUST be recorded when the drag starts, before its first position update is applied, so that it holds the positions from before the drag and a single undo after the drag returns the dragged nodes there. An edit other than a position update made while a drag is in progress MUST still record its own snapshot.
+
+#### Scenario: Long drag
+- **WHEN** a user drags a node across the canvas, producing many position updates
+- **THEN** the undo history grows by at most one snapshot for the drag
+
+#### Scenario: Undo a drag
+- **WHEN** a user drags a node from (0, 0) to (50, 80) and then presses Mod+Z
+- **THEN** the node is back at (0, 0) and there is nothing left to undo from the drag
+
+#### Scenario: Drag several nodes at once
+- **WHEN** a user drags a selection of two nodes and then presses Mod+Z
+- **THEN** both nodes return to their positions from before the drag
+
+#### Scenario: Consecutive drags
+- **WHEN** a user drags a node twice and then presses Mod+Z twice
+- **THEN** the first undo returns the node to where the second drag started and the second undo to where the first drag started
+
 ### Requirement: Copy and paste nodes
 Mod+C SHALL copy the selected nodes, never the trigger node, plus the edges whose source and target are both selected. Mod+V SHALL paste them with fresh node and edge IDs, a deep-cloned config, and positions offset by 50px times the paste count on both axes. Pasted nodes MUST become selected and previously selected nodes deselected. Pasting MUST be undoable and mark the pipeline dirty. Both shortcuts MUST be ignored while typing.
 

@@ -280,9 +280,44 @@ describe("undo / redo", () => {
     expect(usePipelineBuilderStore.getState().canUndo()).toBe(false);
   });
 
-  // --- dragging suppresses history ---
+  // --- a drag is one history entry ---
 
-  test("position changes with dragging=true do not push history", () => {
+  /**
+   * Simulates an xyflow 12 drag: one `dragging: true` position change per
+   * pointer move, then a final `dragging: false` change at the last position.
+   */
+  function drag(ids: string[], to: { x: number; y: number }, steps = 5) {
+    const { onNodesChange } = usePipelineBuilderStore.getState();
+    const at = (i: number) => ({
+      x: (to.x * i) / steps,
+      y: (to.y * i) / steps,
+    });
+    for (let i = 1; i <= steps; i++) {
+      onNodesChange(
+        ids.map((id) => ({
+          type: "position" as const,
+          id,
+          position: at(i),
+          dragging: true,
+        })),
+      );
+    }
+    onNodesChange(
+      ids.map((id) => ({
+        type: "position" as const,
+        id,
+        position: at(steps),
+        dragging: false,
+      })),
+    );
+  }
+
+  function position(id: string) {
+    return usePipelineBuilderStore.getState().nodes.find((n) => n.id === id)!
+      .position;
+  }
+
+  test("intermediate drag position changes add no further history entries", () => {
     const n1 = makeNode({ id: "n1", position: { x: 0, y: 0 } });
     usePipelineBuilderStore.setState({ nodes: [n1] });
 
@@ -294,51 +329,130 @@ describe("undo / redo", () => {
           id: "n1",
           position: { x: i * 10, y: i * 10 },
           dragging: true,
-        } as any,
+        },
       ]);
     }
 
-    // No history entries during drag
-    expect(usePipelineBuilderStore.getState().canUndo()).toBe(false);
+    // One entry, taken when the drag started
+    expect(usePipelineBuilderStore.getState()._history).toHaveLength(1);
     // But position did update
-    expect(usePipelineBuilderStore.getState().nodes[0].position).toEqual({
-      x: 100,
-      y: 100,
-    });
+    expect(position("n1")).toEqual({ x: 100, y: 100 });
   });
 
-  test("position change with dragging=false pushes a single history entry", () => {
+  test("one undo after a drag restores the pre-drag position", () => {
     const n1 = makeNode({ id: "n1", position: { x: 0, y: 0 } });
     usePipelineBuilderStore.setState({ nodes: [n1] });
 
-    // Drag events
-    for (let i = 1; i <= 5; i++) {
-      usePipelineBuilderStore.getState().onNodesChange([
-        {
-          type: "position",
-          id: "n1",
-          position: { x: i * 10, y: i * 10 },
-          dragging: true,
-        } as any,
-      ]);
-    }
-    // Final drop event
-    usePipelineBuilderStore.getState().onNodesChange([
+    drag(["n1"], { x: 50, y: 80 });
+    expect(position("n1")).toEqual({ x: 50, y: 80 });
+
+    usePipelineBuilderStore.getState().undo();
+    expect(position("n1")).toEqual({ x: 0, y: 0 });
+    // The whole drag was a single entry
+    expect(usePipelineBuilderStore.getState().canUndo()).toBe(false);
+
+    usePipelineBuilderStore.getState().redo();
+    expect(position("n1")).toEqual({ x: 50, y: 80 });
+  });
+
+  test("each drag is its own history entry", () => {
+    const n1 = makeNode({ id: "n1", position: { x: 0, y: 0 } });
+    usePipelineBuilderStore.setState({ nodes: [n1] });
+
+    drag(["n1"], { x: 50, y: 50 });
+    drag(["n1"], { x: 200, y: 100 });
+
+    usePipelineBuilderStore.getState().undo();
+    expect(position("n1")).toEqual({ x: 50, y: 50 });
+    usePipelineBuilderStore.getState().undo();
+    expect(position("n1")).toEqual({ x: 0, y: 0 });
+    expect(usePipelineBuilderStore.getState().canUndo()).toBe(false);
+  });
+
+  test("dragging several nodes together is one history entry", () => {
+    usePipelineBuilderStore.setState({
+      nodes: [
+        makeNode({ id: "n1", position: { x: 0, y: 0 } }),
+        makeNode({ id: "n2", position: { x: 0, y: 0 } }),
+      ],
+    });
+
+    drag(["n1", "n2"], { x: 40, y: 40 });
+
+    usePipelineBuilderStore.getState().undo();
+    expect(position("n1")).toEqual({ x: 0, y: 0 });
+    expect(position("n2")).toEqual({ x: 0, y: 0 });
+    expect(usePipelineBuilderStore.getState().canUndo()).toBe(false);
+  });
+
+  test("an edit during a drag gets its own history entry", () => {
+    usePipelineBuilderStore.setState({
+      nodes: [
+        makeNode({ id: "n1", position: { x: 0, y: 0 } }),
+        makeNode({ id: "n2" }),
+      ],
+    });
+    const { onNodesChange } = usePipelineBuilderStore.getState();
+
+    onNodesChange([
       {
         type: "position",
         id: "n1",
-        position: { x: 50, y: 50 },
+        position: { x: 10, y: 10 },
+        dragging: true,
+      },
+    ]);
+    onNodesChange([{ type: "remove", id: "n2" }]);
+    onNodesChange([
+      {
+        type: "position",
+        id: "n1",
+        position: { x: 20, y: 20 },
+        dragging: true,
+      },
+    ]);
+    onNodesChange([
+      {
+        type: "position",
+        id: "n1",
+        position: { x: 20, y: 20 },
         dragging: false,
-      } as any,
+      },
     ]);
 
-    // Exactly one undo step for the whole drag
-    expect(usePipelineBuilderStore.getState().canUndo()).toBe(true);
+    // Undo the rest of the drag, the removal, then the start of the drag
     usePipelineBuilderStore.getState().undo();
-    // Position reverts to the pre-drag value (which was the last mid-drag value,
-    // since only the drop event pushed history — the snapshot captured is from
-    // just before the drop, i.e. {x:50,y:50} from the last dragging:true event)
+    expect(position("n1")).toEqual({ x: 10, y: 10 });
+    expect(usePipelineBuilderStore.getState().nodes).toHaveLength(1);
+    usePipelineBuilderStore.getState().undo();
+    expect(usePipelineBuilderStore.getState().nodes).toHaveLength(2);
+    usePipelineBuilderStore.getState().undo();
+    expect(position("n1")).toEqual({ x: 0, y: 0 });
     expect(usePipelineBuilderStore.getState().canUndo()).toBe(false);
+  });
+
+  test("position changes outside a drag each push history", () => {
+    // Arrow-key moves send `dragging: false` changes without a drag
+    const n1 = makeNode({ id: "n1", position: { x: 0, y: 0 } });
+    usePipelineBuilderStore.setState({ nodes: [n1] });
+    const { onNodesChange } = usePipelineBuilderStore.getState();
+
+    onNodesChange([
+      { type: "position", id: "n1", position: { x: 5, y: 0 }, dragging: false },
+    ]);
+    onNodesChange([
+      {
+        type: "position",
+        id: "n1",
+        position: { x: 10, y: 0 },
+        dragging: false,
+      },
+    ]);
+
+    usePipelineBuilderStore.getState().undo();
+    expect(position("n1")).toEqual({ x: 5, y: 0 });
+    usePipelineBuilderStore.getState().undo();
+    expect(position("n1")).toEqual({ x: 0, y: 0 });
   });
 
   // --- edge selection doesn't push history ---

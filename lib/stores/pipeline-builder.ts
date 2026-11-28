@@ -117,6 +117,8 @@ export interface PipelineBuilderState {
   // history
   _history: HistorySnapshot[];
   _future: HistorySnapshot[];
+  /** A node drag is in progress and its snapshot has been taken. */
+  _dragging: boolean;
 
   // clipboard
   clipboard: ClipboardPayload | null;
@@ -211,6 +213,7 @@ export const usePipelineBuilderStore = create<PipelineBuilderState>(
     triggerSchema: {},
     _history: [],
     _future: [],
+    _dragging: false,
     clipboard: null,
 
     onNodesChange: (changes) => {
@@ -223,17 +226,26 @@ export const usePipelineBuilderStore = create<PipelineBuilderState>(
       const userChanges = safeChanges.filter(
         (c) => c.type !== "dimensions" && c.type !== "select",
       );
-      // While a node is being dragged, suppress history pushes — only push on
-      // the final position event (dragging: false) so a full drag is one undo step.
-      const isDragging = safeChanges.some(
-        (c) => c.type === "position" && (c as any).dragging,
+      const isEdit = userChanges.length > 0;
+      // xyflow sends a drag as position changes with `dragging: true`, then
+      // one with `dragging: false` at the final position. The snapshot is
+      // taken on the drag's first change, while the state still holds the
+      // pre-drag positions, and the rest of the drag pushes nothing: one undo
+      // step per drag that restores where the nodes started.
+      const isDragging = userChanges.some(
+        (c) => c.type === "position" && c.dragging,
       );
-      set((state) => ({
-        ...(userChanges.length > 0 && !isDragging ? pushHistory(state) : {}),
-        nodes: applyNodeChanges(safeChanges, state.nodes),
-        dirty: state.dirty || userChanges.length > 0,
-        saveError: userChanges.length > 0 ? null : state.saveError,
-      }));
+      set((state) => {
+        const continuesDrag =
+          state._dragging && userChanges.every((c) => c.type === "position");
+        return {
+          ...(isEdit && !continuesDrag ? pushHistory(state) : {}),
+          nodes: applyNodeChanges(safeChanges, state.nodes),
+          _dragging: isEdit ? isDragging : state._dragging,
+          dirty: state.dirty || isEdit,
+          saveError: isEdit ? null : state.saveError,
+        };
+      });
     },
 
     onEdgesChange: (changes) => {
@@ -622,6 +634,7 @@ export const usePipelineBuilderStore = create<PipelineBuilderState>(
           dirty: false,
           _history: [],
           _future: [],
+          _dragging: false,
         });
       } finally {
         set({ loading: false });
