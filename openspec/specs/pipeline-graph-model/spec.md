@@ -86,7 +86,7 @@ The system SHALL store pipeline runs with an id, pipeline_id (foreign key), stat
 - **THEN** the run's graph_snapshot remains unchanged and the run executes against the original graph
 
 ### Requirement: Step results
-The system SHALL store step results with an id, run_id (foreign key to pipeline_runs), node_id (a node ID from the run's graph_snapshot, not a foreign key), status enum (`pending`, `running`, `completed`, `failed`, `skipped`, `awaiting_review`), input (jsonb), output (jsonb), error (nullable jsonb), duration_ms (nullable integer), started_at, and completed_at. There MUST be at most one step_result per (run_id, node_id) pair. Cancelling a run MUST fail its `running` step results.
+The system SHALL store step results with an id, run_id (foreign key to pipeline_runs), node_id (a node ID from the run's graph_snapshot, not a foreign key), status enum (`pending`, `running`, `completed`, `failed`, `skipped`, `awaiting_review`), input (jsonb), output (jsonb), error (nullable jsonb), duration_ms (nullable integer), started_at, and completed_at. There MUST be at most one step_result per (run_id, node_id) pair. Cancelling a run MUST fail its `running` and `awaiting_review` step results.
 
 #### Scenario: Record step completion
 - **WHEN** a node finishes execution with output `{ "score": 0.85 }` after 1200ms
@@ -104,8 +104,12 @@ The system SHALL store step results with an id, run_id (foreign key to pipeline_
 - **WHEN** a run with one `completed` and one `running` step result is cancelled
 - **THEN** the `running` step result becomes `failed` with completed_at set, and the `completed` one is unchanged
 
+#### Scenario: Cancelling a run fails steps awaiting review
+- **WHEN** a run with one `completed` and one `awaiting_review` step result is cancelled
+- **THEN** the `awaiting_review` step result becomes `failed` with completed_at set, and the `completed` one is unchanged
+
 ### Requirement: Graph validation
-The system SHALL validate a pipeline graph before allowing saves. Trigger nodes and the edges connected to them MUST be excluded from validation. The remaining graph MUST NOT contain cycles, MUST NOT exceed 50 nodes, and MUST NOT contain edges that reference a node missing from the graph. Every condition node MUST have outgoing edges with at least two distinct non-null source_handles. Any violation MUST reject the save.
+The system SHALL validate a pipeline graph before allowing saves. Trigger nodes and the edges connected to them MUST be excluded from validation. The remaining graph MUST NOT contain cycles, MUST NOT exceed 50 nodes, and MUST NOT contain edges that reference a node missing from the graph. Every condition node MUST have outgoing edges with at least two distinct non-null source_handles. Any node without incoming edges (after trigger edges are excluded) is an entry node; a node MUST NOT be rejected for having no incoming edges. Any violation MUST reject the save.
 
 #### Scenario: Reject cycle
 - **WHEN** a user adds an edge that creates a cycle (A → B → C → A)
@@ -122,3 +126,7 @@ The system SHALL validate a pipeline graph before allowing saves. Trigger nodes 
 #### Scenario: Trigger node ignored
 - **WHEN** a graph contains a trigger node with edges to two step nodes and is otherwise valid
 - **THEN** the trigger node and its edges do not cause validation errors and do not count toward the 50-node limit
+
+#### Scenario: Nodes without incoming edges are entry nodes
+- **WHEN** a graph has edge A → C and two more nodes B and D with no edges, and is otherwise valid
+- **THEN** A, B and D are entry nodes and the save is accepted

@@ -20,10 +20,10 @@ The `pipeline_run` table MUST gain a nullable `evalRunId` column (text FK to eva
 - **THEN** all existing pipeline_run rows have `evalRunId = null` and continue to function normally
 
 ### Requirement: Trigger eval run
-The system SHALL expose `POST /api/pipelines/:id/eval-runs` to trigger an evaluation run. The request body MUST include `datasetId` (string); a missing or non-string `datasetId` MUST be rejected with 400. The endpoint SHALL require write permission and return 403 for guest users. The endpoint MUST:
+The system SHALL expose `POST /api/pipelines/:id/eval-runs` to trigger an evaluation run. The request body MUST include `datasetId` (string); a missing or non-string `datasetId` MUST be rejected with 400. The endpoint SHALL accept authentication via either session cookies or a valid `x-api-key` header. With an API key, the organization MUST be the pipeline's own, and the key's user MUST be a member of it; otherwise the endpoint MUST return 404. The endpoint SHALL require write permission and return 403 for guest users, whichever way they authenticate. The endpoint MUST:
 1. Load the pipeline with its current graph and triggerSchema
 2. Load the dataset (scoped to the user's organization) and all its items; reject with 404 if the dataset is not found and 400 if it has no items
-3. Validate that the dataset schema keys exactly match the pipeline triggerSchema keys; reject with 400 if they do not match
+3. Validate that the dataset schema keys exactly match the pipeline triggerSchema keys, treating a stored triggerSchema that is not a plain JSON object as `{}`; reject with 400 if they do not match
 4. Validate the pipeline has executable nodes (non-trigger); reject with 400 if empty
 5. Snapshot the graph once (same logic as single-run trigger)
 6. Create an `eval_run` record with `totalItems` set to the dataset item count
@@ -38,6 +38,18 @@ The system SHALL expose `POST /api/pipelines/:id/eval-runs` to trigger an evalua
 #### Scenario: Trigger eval run successfully
 - **WHEN** an authenticated user sends `POST /api/pipelines/:id/eval-runs` with `{ "datasetId": "ds-123" }` and the dataset has 5 items with matching schema
 - **THEN** the system creates an eval_run, 5 pipeline_runs (each with the corresponding item data as triggerPayload), starts 5 workflows, and returns 202 with `{ "evalRunId": "..." }`
+
+#### Scenario: Trigger eval run via API key
+- **WHEN** an external client sends `POST /api/pipelines/:id/eval-runs` with a valid `x-api-key` header of a non-guest member of the pipeline's organization and the `datasetId` of a dataset in that organization
+- **THEN** the system authenticates via the API key, creates the eval run and its pipeline runs, and returns 202 with `{ "evalRunId": "..." }`
+
+#### Scenario: Guest API key
+- **WHEN** an external client sends the request with the API key of a guest in the pipeline's organization
+- **THEN** the system returns 403 with `{ error: "Insufficient permissions" }`
+
+#### Scenario: API key outside the pipeline's organization
+- **WHEN** an external client sends the request with the API key of a user who is not a member of the pipeline's organization
+- **THEN** the system returns 404
 
 #### Scenario: Missing dataset id
 - **WHEN** the request body has no `datasetId`
@@ -60,18 +72,22 @@ The system SHALL expose `POST /api/pipelines/:id/eval-runs` to trigger an evalua
 - **THEN** the system returns 400 with an error indicating the dataset has no items
 
 ### Requirement: List eval runs
-The system SHALL expose `GET /api/pipelines/:id/eval-runs` to list eval runs for a pipeline, using the shared pagination parameters and the `{ data, totalCount }` envelope. Each item MUST include the eval run's id, pipelineId, datasetId, status, totalItems, completedItems, failedItems, and timestamps, as stored. Results MUST be ordered by `createdAt` descending.
+The system SHALL expose `GET /api/pipelines/:id/eval-runs` to list eval runs for a pipeline, using the shared pagination parameters and the `{ data, totalCount }` envelope. Each item MUST include the eval run's id, pipelineId, datasetId, status, totalItems, completedItems, failedItems, and timestamps, as stored. Because status and counters are saved whenever one of the eval run's runs reaches a terminal status (see "Eval run status derivation"), the stored values MUST be current without the detail endpoint having been read. Results MUST be ordered by `createdAt` descending.
 
 #### Scenario: List eval runs
 - **WHEN** an authenticated user lists eval runs for a pipeline with 3 eval runs
 - **THEN** the system returns 200 with 3 eval run summaries in `data`, ordered by most recent first, and `totalCount: 3`
+
+#### Scenario: Counters current without opening the detail
+- **WHEN** 2 of an eval run's 5 runs have completed and nobody has opened the eval run's detail page
+- **THEN** the list shows that eval run with status `running` and `completedItems: 2`
 
 #### Scenario: No eval runs
 - **WHEN** a pipeline has no eval runs
 - **THEN** the system returns 200 with `{ "data": [], "totalCount": 0 }`
 
 ### Requirement: Get eval run detail
-The system SHALL expose `GET /api/pipelines/:id/eval-runs/:evalRunId` to retrieve a single eval run with its per-item pipeline runs. The response MUST include the eval run metadata, with status, completedItems, and failedItems derived from all of its runs, and a `runs` array with each pipeline run's id, status, triggerPayload, and timestamps. The `runs` array MUST be ordered newest first and limited by the shared `limit`/`offset` parameters; the response MUST NOT include `totalCount`.
+The system SHALL expose `GET /api/pipelines/:id/eval-runs/:evalRunId` to retrieve a single eval run with its per-item pipeline runs. The response MUST include the eval run metadata, with status, completedItems, failedItems and completedAt derived from all of its runs and saved before responding, so the response matches the stored row, and a `runs` array with each pipeline run's id, status, triggerPayload, and timestamps. The `runs` array MUST be ordered newest first and limited by the shared `limit`/`offset` parameters; the response MUST NOT include `totalCount`.
 
 #### Scenario: Get eval run with completed items
 - **WHEN** an authenticated user requests an eval run that has 5 pipeline runs (3 completed, 1 running, 1 pending)
@@ -80,6 +96,10 @@ The system SHALL expose `GET /api/pipelines/:id/eval-runs/:evalRunId` to retriev
 #### Scenario: Large eval run
 - **WHEN** an eval run has 300 pipeline runs and the user requests its detail without query parameters
 - **THEN** the `runs` array holds the 200 newest runs, while status and counters reflect all 300
+
+#### Scenario: Detail heals a stale eval run
+- **WHEN** every run of an eval run has completed but its stored status is still `running`
+- **THEN** the detail endpoint saves status `completed`, the counters and `completedAt`, and returns the same values
 
 #### Scenario: Eval run not found
 - **WHEN** a user requests an eval run id that doesn't exist or belongs to a different pipeline
@@ -101,7 +121,9 @@ The system SHALL expose `GET /api/pipelines/:id/eval-runs/:evalRunId/metrics` to
 - **THEN** the response includes an empty `runs` array and `aggregate: {}`
 
 ### Requirement: Eval run status derivation
-The eval run status MUST be derived from its pipeline runs, counting `cancelled` as failed and `awaiting_review` as running. It is `pending` while every run is pending; `running` while any run is running or awaiting review, or pending runs remain beside finished ones; `completed` when all runs completed; and `failed` when all runs finished and any failed or was cancelled. `completedItems` and `failedItems` MUST equal the number of completed and failed-or-cancelled runs.
+The eval run status MUST be derived from its pipeline runs, counting `cancelled` as failed and `awaiting_review` as running. It is `pending` while every run is pending and the eval run has not started (no `startedAt`); `running` while any run is running or awaiting review, while pending runs remain beside finished ones, or while every run is pending after the eval run has started; `completed` when all runs completed; and `failed` when all runs finished and any failed or was cancelled. `completedItems` and `failedItems` MUST equal the number of completed and failed-or-cancelled runs. `completedAt` MUST be set when the status becomes `completed` or `failed`, keeping an earlier value, and MUST be null otherwise.
+
+The system MUST save the derived status, counters and `completedAt` whenever one of the eval run's runs reaches a terminal status: when the walker marks the run `completed` or `failed`, when the run is cancelled, and after the eval run trigger has started its runs (covering runs whose workflow failed to start). The detail endpoint MUST also save them. Concurrent saves for one eval run MUST be serialised so that the last one reflects every run that finished before it.
 
 #### Scenario: All runs complete
 - **WHEN** all 5 pipeline runs for an eval run reach status "completed"
@@ -119,8 +141,24 @@ The eval run status MUST be derived from its pipeline runs, counting `cancelled`
 - **WHEN** 4 of 5 pipeline runs complete and 1 is `awaiting_review`
 - **THEN** the eval run status is "running"
 
+#### Scenario: Started eval run with only queued runs
+- **WHEN** an eval run has been triggered and all 3 of its workflows started, but none of its runs has begun executing
+- **THEN** the eval run status is "running" with completedItems=0 and failedItems=0
+
+#### Scenario: Status saved when a run finishes
+- **WHEN** the walker marks the last running item of an eval run `completed` while the other items already completed
+- **THEN** the stored eval run has status `completed`, the final counters and `completedAt`, without any endpoint being read
+
+#### Scenario: Status saved when a run is cancelled
+- **WHEN** a member cancels the only unfinished run of an eval run whose other runs completed
+- **THEN** the stored eval run has status `failed`, `failedItems: 1` and `completedAt` set
+
+#### Scenario: Items finishing at the same time
+- **WHEN** the last two running items of an eval run complete at the same moment
+- **THEN** the stored eval run ends with status `completed` and both items counted in `completedItems`
+
 ### Requirement: Eval run workflow start
-The eval run trigger SHALL start the item runs' workflows in sequential batches of `max(1, floor(DB_POOL_MAX / 3))` runs, with `DB_POOL_MAX` defaulting to 10. A run whose workflow fails to start MUST be set to `failed` while the other runs continue. Afterwards the eval run MUST get `startedAt`, `failedItems` equal to the number of start failures, and status `running`, or status `failed` with `completedAt` when every start failed.
+The eval run trigger SHALL start the item runs' workflows in sequential batches of `max(1, floor(DB_POOL_MAX / 3))` runs, with `DB_POOL_MAX` defaulting to 10. A run whose workflow fails to start MUST be set to `failed` with `completed_at` set, like a single run whose workflow fails to start, while the other runs continue. Afterwards the eval run MUST get `startedAt` and then the status and counters derived from its runs (see "Eval run status derivation"), so that `failedItems` counts the start failures and the status is `running`, or `failed` with `completedAt` when every start failed. Items that already finished while later batches were starting MUST be counted, not overwritten.
 
 #### Scenario: Default batch size
 - **WHEN** `DB_POOL_MAX` is unset and an eval run has 7 items
@@ -128,8 +166,12 @@ The eval run trigger SHALL start the item runs' workflows in sequential batches 
 
 #### Scenario: Some starts fail
 - **WHEN** 2 of 5 item workflows fail to start
-- **THEN** those 2 runs have status `failed`, the other 3 start normally, and the eval run has status `running` with `failedItems: 2`
+- **THEN** those 2 runs have status `failed` and `completed_at` set, the other 3 start normally, and the eval run has status `running` with `failedItems: 2`
 
 #### Scenario: All starts fail
 - **WHEN** every item workflow fails to start
-- **THEN** the eval run has status `failed`, `failedItems` equal to `totalItems`, and `completedAt` set, and the endpoint still returns 202
+- **THEN** every run has status `failed` and `completed_at` set, the eval run has status `failed`, `failedItems` equal to `totalItems`, and `completedAt` set, and the endpoint still returns 202
+
+#### Scenario: Item finishes while later batches start
+- **WHEN** an eval run has 7 items and the first item's run completes before the last batch has started
+- **THEN** once all starts are done the eval run has `completedItems: 1` and status `running`

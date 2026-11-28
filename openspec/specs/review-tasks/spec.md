@@ -13,7 +13,7 @@ The system SHALL create a `tasks` table with the following columns:
 - `runId`: foreign key to `pipelineRuns` table (CASCADE on delete)
 - `nodeId`: text, the ID of the `human_review` node in the graph
 - `hookToken`: text, unique, the token for `resumeHook`
-- `status`: text enum (`pending`, `completed`), default `pending`
+- `status`: text enum (`pending`, `completed`, `cancelled`), default `pending`; `cancelled` means the task's run was cancelled before the task was reviewed
 - `rubric`: JSONB storing the rubric field definitions (copied from step config at task creation)
 - `displayData`: JSONB storing the resolved upstream data snapshot
 - `response`: JSONB storing the reviewer's submitted scores and text (nullable, populated on completion)
@@ -22,12 +22,17 @@ The system SHALL create a `tasks` table with the following columns:
 - `createdAt`: timestamp with default now
 - `completedAt`: timestamp (nullable, set on completion)
 
-The table MUST have indexes on `runId` and `pipelineId`. The `hookToken` column MUST have a unique index.
+The table MUST have indexes on `runId` and `pipelineId`. The `hookToken` column MUST have a unique index. The `status` column is plain text with no check constraint, so adding a status needs no migration.
 
 #### Scenario: Task created during workflow execution
 
 - **WHEN** a `human_review` step with `requiredReviewers: 2` begins execution
 - **THEN** 2 task rows are inserted with `status: pending`, `reviewerIndex: 0` and `reviewerIndex: 1`, each with a unique `hookToken`, and the resolved `displayData` and `rubric` from the step config
+
+#### Scenario: Pending tasks cancelled with their run
+
+- **WHEN** a run awaiting review with one completed and one pending task is cancelled
+- **THEN** the pending task gets `status: cancelled` with `response`, `reviewedBy` and `completedAt` left null, and the completed task is unchanged
 
 #### Scenario: Cascade delete on run deletion
 
@@ -69,7 +74,7 @@ The system SHALL provide a `POST /api/tasks/[id]/submit` endpoint that accepts a
    - Text fields MUST have a string value
    - Select fields MUST have a value from the defined `options`
    - All rubric fields MUST be present in the submission
-4. Atomically update the task only if it is still `pending`: set `status` to `completed`, `response` to the submission, `reviewedBy` to the authenticated user's ID, and `completedAt` to now; if the task is no longer pending, return 409
+4. Atomically update the task only if it is still `pending`: set `status` to `completed`, `response` to the submission, `reviewedBy` to the authenticated user's ID, and `completedAt` to now; if the task is no longer pending, return 409 with `{ "error": "Task was cancelled" }` when it is `cancelled` and `{ "error": "Task already completed" }` otherwise, without resuming the hook
 5. Call `resumeHook(task.hookToken, payload)` to resume the suspended workflow with the reviewer's data
 6. Return 200 with `{ id, status: "completed", reviewedBy, completedAt }`
 
@@ -82,6 +87,11 @@ The system SHALL provide a `POST /api/tasks/[id]/submit` endpoint that accepts a
 
 - **WHEN** a user submits a valid review for a task with status `completed`
 - **THEN** the API returns 409 Conflict with message "Task already completed"
+
+#### Scenario: Submission for cancelled task
+
+- **WHEN** a user submits a valid review for a task whose run was cancelled, so the task has status `cancelled`
+- **THEN** the API returns 409 Conflict with message "Task was cancelled", the task stays `cancelled`, and the hook is not resumed
 
 #### Scenario: Concurrent submissions
 
@@ -119,12 +129,17 @@ The system SHALL add `"awaiting_review"` to both the `stepResultStatusEnum` and 
 
 ### Requirement: Task list status filter
 
-`GET /api/pipelines/[id]/tasks` SHALL accept `?status=pending` or `?status=completed` and return only tasks with that status, with `totalCount` counting only those tasks. Any other `status` value MUST be ignored.
+`GET /api/pipelines/[id]/tasks` SHALL accept `?status=pending`, `?status=completed` or `?status=cancelled` and return only tasks with that status, with `totalCount` counting only those tasks. Any other `status` value MUST be ignored.
 
 #### Scenario: Filter by status
 
 - **WHEN** a pipeline has 3 pending and 2 completed tasks and a user requests `GET /api/pipelines/[id]/tasks?status=pending`
 - **THEN** `data` holds the 3 pending tasks and `totalCount` is 3
+
+#### Scenario: Filter cancelled tasks
+
+- **WHEN** a pipeline has 1 pending, 1 completed and 1 cancelled task and a user requests `GET /api/pipelines/[id]/tasks?status=cancelled`
+- **THEN** `data` holds the cancelled task and `totalCount` is 1
 
 #### Scenario: Unknown status value
 
