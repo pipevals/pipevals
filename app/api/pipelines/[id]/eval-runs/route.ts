@@ -134,7 +134,7 @@ export async function POST(request: Request, { params }: RouteParams) {
           startFailures++;
           await db
             .update(pipelineRuns)
-            .set({ status: "failed" })
+            .set({ status: "failed", completedAt: new Date() })
             .where(eq(pipelineRuns.id, run.id));
         }
       }),

@@ -51,3 +51,18 @@ The system SHALL expose `POST /api/pipelines/:id/eval-runs` to trigger an evalua
 #### Scenario: Empty dataset
 - **WHEN** the dataset has 0 items
 - **THEN** the system returns 400 with an error indicating the dataset has no items
+
+### Requirement: Eval run workflow start
+The eval run trigger SHALL start the item runs' workflows in sequential batches of `max(1, floor(DB_POOL_MAX / 3))` runs, with `DB_POOL_MAX` defaulting to 10. A run whose workflow fails to start MUST be set to `failed` with `completed_at` set, like a single run whose workflow fails to start, while the other runs continue. Afterwards the eval run MUST get `startedAt`, `failedItems` equal to the number of start failures, and status `running`, or status `failed` with `completedAt` when every start failed.
+
+#### Scenario: Default batch size
+- **WHEN** `DB_POOL_MAX` is unset and an eval run has 7 items
+- **THEN** workflows start in batches of 3, 3, and 1, each batch after the previous one has finished starting
+
+#### Scenario: Some starts fail
+- **WHEN** 2 of 5 item workflows fail to start
+- **THEN** those 2 runs have status `failed` and `completed_at` set, the other 3 start normally, and the eval run has status `running` with `failedItems: 2`
+
+#### Scenario: All starts fail
+- **WHEN** every item workflow fails to start
+- **THEN** every run has status `failed` and `completed_at` set, the eval run has status `failed`, `failedItems` equal to `totalItems`, and `completedAt` set, and the endpoint still returns 202

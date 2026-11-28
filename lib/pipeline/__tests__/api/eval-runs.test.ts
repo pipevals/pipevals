@@ -7,8 +7,9 @@ import {
   createApiKeyForUser,
   type TestContext,
 } from "./setup";
+import { eq } from "drizzle-orm";
 
-const { db: testDb } = await setupMocks();
+const { db: testDb, mockWorkflowStart } = await setupMocks();
 
 const { POST: createPipeline } = await import("@/app/api/pipelines/route");
 const { PUT: updatePipeline } = await import("@/app/api/pipelines/[id]/route");
@@ -19,6 +20,7 @@ const { GET: getEvalRun } =
   await import("@/app/api/pipelines/[id]/eval-runs/[evalRunId]/route");
 const { GET: getEvalRunMetrics } =
   await import("@/app/api/pipelines/[id]/eval-runs/[evalRunId]/metrics/route");
+const { evalRuns, pipelineRuns } = await import("@/lib/db/pipeline-schema");
 
 let ctx: TestContext;
 let pipelineId: string;
@@ -178,6 +180,66 @@ describe("eval run API (PGlite integration)", () => {
         makePipelineParams(pipelineId),
       );
       expect(res.status).toBe(404);
+    });
+
+    describe("workflow start failures", () => {
+      function failStarts(times: number) {
+        for (let i = 0; i < times; i++) {
+          mockWorkflowStart.mockImplementationOnce(() =>
+            Promise.reject(new Error("workflow service unavailable")),
+          );
+        }
+      }
+
+      async function trigger() {
+        const res = await triggerEvalRun(
+          postJson(`/api/pipelines/${pipelineId}/eval-runs`, { datasetId }),
+          makePipelineParams(pipelineId),
+        );
+        expect(res.status).toBe(202);
+        const { evalRunId } = await res.json();
+        const [evalRun] = await testDb
+          .select()
+          .from(evalRuns)
+          .where(eq(evalRuns.id, evalRunId));
+        const runs = await testDb
+          .select()
+          .from(pipelineRuns)
+          .where(eq(pipelineRuns.evalRunId, evalRunId));
+        return { evalRun, runs };
+      }
+
+      test("a run whose workflow fails to start is failed with completedAt", async () => {
+        failStarts(1);
+        const { evalRun, runs } = await trigger();
+
+        const failed = runs.filter((r) => r.status === "failed");
+        expect(failed).toHaveLength(1);
+        expect(failed[0].completedAt).toBeInstanceOf(Date);
+        for (const run of runs.filter((r) => r.status !== "failed")) {
+          expect(run.status).toBe("pending");
+          expect(run.completedAt).toBeNull();
+        }
+        expect(evalRun.status).toBe("running");
+        expect(evalRun.failedItems).toBe(1);
+        expect(evalRun.startedAt).toBeInstanceOf(Date);
+        expect(evalRun.completedAt).toBeNull();
+      });
+
+      test("when every start fails the eval run fails with completedAt", async () => {
+        failStarts(3);
+        const { evalRun, runs } = await trigger();
+
+        expect(runs.map((r) => r.status)).toEqual([
+          "failed",
+          "failed",
+          "failed",
+        ]);
+        for (const run of runs) expect(run.completedAt).toBeInstanceOf(Date);
+        expect(evalRun.status).toBe("failed");
+        expect(evalRun.failedItems).toBe(3);
+        expect(evalRun.completedAt).toBeInstanceOf(Date);
+      });
     });
 
     describe("with an x-api-key header", () => {
