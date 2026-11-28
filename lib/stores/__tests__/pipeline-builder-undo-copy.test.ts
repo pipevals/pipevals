@@ -1,35 +1,7 @@
-import { describe, test, expect, beforeEach, mock } from "bun:test";
+import { describe, test, expect, beforeEach } from "bun:test";
+import { mockFetch, mockXyflow } from "./mocks";
 
-mock.module("@xyflow/react", () => ({
-  applyNodeChanges: (changes: any[], nodes: any[]) => {
-    let result = [...nodes];
-    for (const change of changes) {
-      if (change.type === "remove") {
-        result = result.filter((n: any) => n.id !== change.id);
-      }
-      if (change.type === "position" && change.position) {
-        result = result.map((n: any) =>
-          n.id === change.id ? { ...n, position: change.position } : n,
-        );
-      }
-      if (change.type === "select") {
-        result = result.map((n) =>
-          n.id === change.id ? { ...n, selected: change.selected } : n,
-        );
-      }
-    }
-    return result;
-  },
-  applyEdgeChanges: (changes: any[], edges: any[]) => {
-    let result = [...edges];
-    for (const change of changes) {
-      if (change.type === "remove") {
-        result = result.filter((e: any) => e.id !== change.id);
-      }
-    }
-    return result;
-  },
-}));
+mockXyflow();
 
 import {
   usePipelineBuilderStore,
@@ -254,7 +226,7 @@ describe("undo / redo", () => {
     usePipelineBuilderStore
       .getState()
       .onNodesChange([
-        { type: "position", id: "n1", position: { x: 100, y: 200 } } as any,
+        { type: "position", id: "n1", position: { x: 100, y: 200 } },
       ]);
     expect(usePipelineBuilderStore.getState().nodes[0].position).toEqual({
       x: 100,
@@ -276,7 +248,7 @@ describe("undo / redo", () => {
 
     usePipelineBuilderStore
       .getState()
-      .onNodesChange([{ type: "dimensions", id: "n1" } as any]);
+      .onNodesChange([{ type: "dimensions", id: "n1" }]);
     expect(usePipelineBuilderStore.getState().canUndo()).toBe(false);
   });
 
@@ -463,7 +435,7 @@ describe("undo / redo", () => {
 
     usePipelineBuilderStore
       .getState()
-      .onEdgesChange([{ type: "select", id: "e1", selected: true } as any]);
+      .onEdgesChange([{ type: "select", id: "e1", selected: true }]);
 
     expect(usePipelineBuilderStore.getState().canUndo()).toBe(false);
     expect(usePipelineBuilderStore.getState().dirty).toBe(false);
@@ -607,14 +579,14 @@ describe("undo / redo", () => {
     expect(usePipelineBuilderStore.getState().canRedo()).toBe(true);
 
     const originalFetch = globalThis.fetch;
-    globalThis.fetch = mock(() =>
+    mockFetch(() =>
       Promise.resolve(
         new Response(JSON.stringify({ nodes: [], edges: [] }), {
           status: 200,
           headers: { "Content-Type": "application/json" },
         }),
       ),
-    ) as any;
+    );
 
     try {
       await usePipelineBuilderStore.getState().load("pid-1");
@@ -703,7 +675,7 @@ describe("copy / paste", () => {
   test("copySelected excludes the trigger node", () => {
     const trigger = makeNode({
       id: TRIGGER_NODE_ID,
-      type: "trigger" as any,
+      type: "trigger",
       selected: true,
     });
     usePipelineBuilderStore.setState({
@@ -968,7 +940,7 @@ describe("copy / paste", () => {
     const pasted = usePipelineBuilderStore
       .getState()
       .nodes.find((n) => n.id !== "n1")!;
-    (pasted.data.config as any).url = "mutated";
+    pasted.data.config.url = "mutated";
 
     // Original clipboard should be unaffected
     const { clipboard } = usePipelineBuilderStore.getState();
@@ -992,12 +964,15 @@ describe("copy / paste", () => {
     const pasted = usePipelineBuilderStore
       .getState()
       .nodes.find((n) => n.id !== "n1")!;
-    (pasted.data.config as any).headers["Content-Type"] = "text/plain";
+    (pasted.data.config.headers as Record<string, string>)["Content-Type"] =
+      "text/plain";
 
     // Original clipboard's nested object should be unaffected
     const { clipboard } = usePipelineBuilderStore.getState();
     expect(
-      (clipboard!.nodes[0].data.config.headers as any)["Content-Type"],
+      (clipboard!.nodes[0].data.config.headers as Record<string, string>)[
+        "Content-Type"
+      ],
     ).toBe("application/json");
   });
 

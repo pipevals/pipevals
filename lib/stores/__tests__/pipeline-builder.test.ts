@@ -1,31 +1,7 @@
-import { describe, test, expect, beforeEach, mock } from "bun:test";
+import { describe, test, expect, beforeEach } from "bun:test";
+import { mockFetch, mockXyflow } from "./mocks";
 
-mock.module("@xyflow/react", () => ({
-  applyNodeChanges: (changes: any[], nodes: any[]) => {
-    // Minimal mock: handle "position" and "remove" change types
-    let result = [...nodes];
-    for (const change of changes) {
-      if (change.type === "remove") {
-        result = result.filter((n: any) => n.id !== change.id);
-      }
-      if (change.type === "position" && change.position) {
-        result = result.map((n: any) =>
-          n.id === change.id ? { ...n, position: change.position } : n,
-        );
-      }
-    }
-    return result;
-  },
-  applyEdgeChanges: (changes: any[], edges: any[]) => {
-    let result = [...edges];
-    for (const change of changes) {
-      if (change.type === "remove") {
-        result = result.filter((e: any) => e.id !== change.id);
-      }
-    }
-    return result;
-  },
-}));
+mockXyflow();
 
 import {
   usePipelineBuilderStore,
@@ -83,12 +59,6 @@ function makeEdge(
   },
 ): PipelineEdge {
   return { ...overrides };
-}
-
-function mockFetch(impl: (...args: any[]) => any) {
-  const fn = mock(impl);
-  globalThis.fetch = fn as any;
-  return fn;
 }
 
 beforeEach(resetStore);
@@ -318,7 +288,7 @@ describe("load", () => {
   test("fetches pipeline and populates state", async () => {
     const triggerNode = makeNode({
       id: TRIGGER_NODE_ID,
-      type: "trigger" as any,
+      type: "trigger",
       data: { label: "Trigger", slug: null, config: {} },
     });
     const mockNodes = [triggerNode, makeNode({ id: "n1" })];

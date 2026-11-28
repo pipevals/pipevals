@@ -1,4 +1,5 @@
-import { describe, test, expect, beforeEach, mock } from "bun:test";
+import { describe, test, expect, beforeEach } from "bun:test";
+import { mockFetch } from "./mocks";
 
 import {
   useRunViewerStore,
@@ -59,12 +60,6 @@ function makeSnapshot(opts?: {
       label: null,
     })),
   };
-}
-
-function mockFetch(impl: (...args: any[]) => any) {
-  const fn = mock(impl);
-  globalThis.fetch = fn as any;
-  return fn;
 }
 
 beforeEach(resetStore);
