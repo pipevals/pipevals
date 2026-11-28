@@ -1,6 +1,9 @@
 /** Single source for CSRF trusted origins and auto-invite allowlist. */
 export const SITE_HOSTNAMES = ["pipevals.com", "www.pipevals.com"] as const;
 
+/** The canonical origin; `pipevals.com` redirects here. */
+export const SITE_URL = "https://www.pipevals.com";
+
 function buildTrustedOrigins(): string[] {
   const origins: string[] = SITE_HOSTNAMES.map((h) => `https://${h}`);
   if (process.env.NODE_ENV !== "production") {
