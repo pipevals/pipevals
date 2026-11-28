@@ -78,7 +78,7 @@
     "eslint-config-next": "16.4.6",
     "jsdom": "^31",
     "tailwindcss": "^4.3.5",
-    "typescript": "^5"
+    "typescript": "^7"
   },
   "ignoreScripts": [
     "sharp",
