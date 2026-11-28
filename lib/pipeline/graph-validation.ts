@@ -111,30 +111,18 @@ export function validateGraph(
     });
   }
 
-  const sourceNodeIds = new Set(g.sources());
-
+  // Any node without incoming edges is an entry node, so nodes need no
+  // incoming edge to be valid.
   for (const node of executableNodes) {
-    if (node.type === "condition") {
-      const outEdges = executableEdges.filter(
-        (e) => e.sourceNodeId === node.id,
-      );
-      const handles = new Set(
-        outEdges.map((e) => e.sourceHandle).filter(Boolean),
-      );
-      if (handles.size < 2) {
-        errors.push({
-          code: "CONDITION_INSUFFICIENT_HANDLES",
-          message: `Condition node "${node.id}" needs at least 2 distinct output handles, has ${handles.size}`,
-          nodeId: node.id,
-        });
-      }
-    } else if (
-      !sourceNodeIds.has(node.id) &&
-      (g.inEdges(node.id) || []).length === 0
-    ) {
+    if (node.type !== "condition") continue;
+    const outEdges = executableEdges.filter((e) => e.sourceNodeId === node.id);
+    const handles = new Set(
+      outEdges.map((e) => e.sourceHandle).filter(Boolean),
+    );
+    if (handles.size < 2) {
       errors.push({
-        code: "MISSING_INCOMING_EDGE",
-        message: `Node "${node.id}" (${node.type}) has no incoming edges`,
+        code: "CONDITION_INSUFFICIENT_HANDLES",
+        message: `Condition node "${node.id}" needs at least 2 distinct output handles, has ${handles.size}`,
         nodeId: node.id,
       });
     }

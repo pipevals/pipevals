@@ -141,6 +141,32 @@ describe("validateGraph", () => {
     const result = validateGraph([node("a")], []);
     expect(result.valid).toBe(true);
   });
+
+  //  a → c    b    d (human_review)
+  test("every node without incoming edges is an entry node", () => {
+    const nodes = [node("a"), node("b"), node("c"), node("d", "human_review")];
+    const edges = [edge("a", "c")];
+    const result = validateGraph(nodes, edges);
+    expect(result.valid).toBe(true);
+    expect(result.errors).toHaveLength(0);
+  });
+
+  //  trigger → a → b
+  test("a node fed only by the trigger node is an entry node", () => {
+    const nodes = [node("trigger", "trigger"), node("a"), node("b")];
+    const edges = [edge("trigger", "a"), edge("a", "b")];
+    const result = validateGraph(nodes, edges);
+    expect(result.valid).toBe(true);
+    expect(result.errors).toHaveLength(0);
+  });
+
+  //  a → b → c → a   (cycle: no node lacks incoming edges)
+  test("reports only the cycle when no node is an entry node", () => {
+    const nodes = [node("a"), node("b"), node("c")];
+    const edges = [edge("a", "b"), edge("b", "c"), edge("c", "a")];
+    const result = validateGraph(nodes, edges);
+    expect(result.errors.map((e) => e.code)).toEqual(["CYCLE_DETECTED"]);
+  });
 });
 
 function simpleEdge(source: string, target: string) {
