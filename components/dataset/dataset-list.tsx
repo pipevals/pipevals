@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -53,15 +53,32 @@ import {
 import type { DatasetSummary } from "@/lib/api/datasets";
 import { handleApiError } from "@/lib/handle-api-error";
 import { useOrgRoleStore, selectReadOnly } from "@/lib/stores/org-role";
+import { usePaginatedList } from "@/components/use-paginated-list";
+import { LoadMoreButton } from "@/components/load-more-button";
 
 interface DatasetListProps {
+  /** The first page of datasets, fetched by the server. */
   initialDatasets: DatasetSummary[];
+  /** How many datasets the organization has in all. */
+  initialTotalCount: number;
 }
 
-export function DatasetList({ initialDatasets }: DatasetListProps) {
+export function DatasetList({
+  initialDatasets,
+  initialTotalCount,
+}: DatasetListProps) {
   const readOnly = useOrgRoleStore(selectReadOnly);
   const router = useRouter();
-  const [datasets, setDatasets] = useState(initialDatasets);
+  const {
+    items: datasets,
+    hasMore,
+    isLoadingMore,
+    loadMore,
+    refresh,
+  } = usePaginatedList<DatasetSummary>("/api/datasets", {
+    fallbackData: [{ data: initialDatasets, totalCount: initialTotalCount }],
+    onError: (e) => handleApiError(e),
+  });
   const [search, setSearch] = useState("");
   const [creating, setCreating] = useState(false);
 
@@ -81,17 +98,6 @@ export function DatasetList({ initialDatasets }: DatasetListProps) {
     [datasets, search],
   );
 
-  const fetchDatasets = useCallback(async () => {
-    try {
-      const res = await fetch("/api/datasets");
-      if (!res.ok) throw new Error("Failed to load datasets");
-      const json = await res.json();
-      setDatasets(json.data);
-    } catch (e) {
-      await handleApiError(e);
-    }
-  }, []);
-
   const onDelete = async (id: string) => {
     try {
       const res = await fetch(`/api/datasets/${id}`, { method: "DELETE" });
@@ -99,7 +105,7 @@ export function DatasetList({ initialDatasets }: DatasetListProps) {
         await handleApiError(res);
         return;
       }
-      await fetchDatasets();
+      await refresh();
     } catch (e) {
       await handleApiError(e);
     }
@@ -308,6 +314,12 @@ export function DatasetList({ initialDatasets }: DatasetListProps) {
             </div>
           ))}
         </div>
+
+        <LoadMoreButton
+          hasMore={hasMore}
+          loading={isLoadingMore}
+          onLoadMore={loadMore}
+        />
       </main>
 
       {/* Create dialog */}

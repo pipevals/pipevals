@@ -3,6 +3,7 @@ import { render } from "@testing-library/react";
 import { SWRConfig } from "swr";
 import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import { fetcher } from "@/lib/fetcher";
+import { TooltipProvider } from "@/components/ui/tooltip";
 
 type AppRouter = NonNullable<React.ContextType<typeof AppRouterContext>>;
 
@@ -19,8 +20,9 @@ const testRouter = {
 } as unknown as AppRouter;
 
 /**
- * Renders `ui` inside a fresh SWR cache (so tests never share data) and an
- * app router context (so `useRouter()` works outside Next.js).
+ * Renders `ui` inside a fresh SWR cache (so tests never share data), an app
+ * router context (so `useRouter()` works outside Next.js) and the tooltip
+ * provider the root layout supplies.
  */
 export function renderWithProviders(ui: ReactElement) {
   function Providers({ children }: { children: ReactNode }) {
@@ -34,7 +36,7 @@ export function renderWithProviders(ui: ReactElement) {
             revalidateOnFocus: false,
           }}
         >
-          {children}
+          <TooltipProvider>{children}</TooltipProvider>
         </SWRConfig>
       </AppRouterContext.Provider>
     );
