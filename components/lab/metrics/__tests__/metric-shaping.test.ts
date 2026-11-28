@@ -61,6 +61,7 @@ describe("metricFormat", () => {
     expect(f.value(1870)).toBe("1.87 s");
     expect(f.delta(-190)).toBe("−190 ms");
     expect(f.tick(2000)).toBe("2 s");
+    expect(f.tick(0)).toBe("0");
   });
 
   test("uses two decimals for small scores and signs deltas", () => {

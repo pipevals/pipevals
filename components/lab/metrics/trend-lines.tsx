@@ -313,7 +313,7 @@ function MetricTrack({
           <ChartTooltip
             cursor={{ stroke: "var(--foreground)", strokeOpacity: 0.25 }}
             isAnimationActive={false}
-            content={<TrackTooltip label={track.label} format={format} />}
+            content={<TrackTooltip metricLabel={track.label} format={format} />}
           />
         </ComposedChart>
       </ChartContainer>
@@ -489,12 +489,12 @@ interface TooltipRow {
 function TrackTooltip({
   active,
   payload,
-  label,
+  metricLabel,
   format,
 }: {
   active?: boolean;
   payload?: { payload?: TooltipRow }[];
-  label: string;
+  metricLabel: string;
   format: MetricFormat;
 }) {
   const row = payload?.[0]?.payload;
@@ -506,7 +506,7 @@ function TrackTooltip({
           {format.value(row.evalValue)}
         </p>
         <p className="text-muted-foreground">
-          {label}, eval run mean on {row.datasetName}
+          {metricLabel}, eval run mean on {row.datasetName}
         </p>
         <p className="text-muted-foreground">{dateTimeLabel(row.t)}</p>
       </TooltipCard>
@@ -518,7 +518,7 @@ function TrackTooltip({
         {row.value != null ? format.value(row.value) : "—"}
       </p>
       <p className="text-muted-foreground">
-        {label} on <span className="font-mono">{row.runId}</span>
+        {metricLabel} on <span className="font-mono">{row.runId}</span>
       </p>
       <p className="text-muted-foreground">{dateTimeLabel(row.t)}</p>
       {row.average != null && (

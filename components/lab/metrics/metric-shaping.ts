@@ -119,9 +119,11 @@ export function metricFormat(name: string, values: number[]): MetricFormat {
       value: formatDuration,
       delta: (d) => withSign(d, formatDuration(Math.abs(d))),
       tick: (v) =>
-        Math.abs(v) < 1000
-          ? `${Math.round(v)} ms`
-          : `${Number((v / 1000).toFixed(1))} s`,
+        v === 0
+          ? "0"
+          : Math.abs(v) < 1000
+            ? `${Math.round(v)} ms`
+            : `${Number((v / 1000).toFixed(1))} s`,
     };
   }
   const decimals = decimalsFor(values);

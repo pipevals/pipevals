@@ -606,7 +606,7 @@ function MetricHistogram({ distribution }: { distribution: Distribution }) {
             cursor={{ fill: "var(--muted)", fillOpacity: 0.6 }}
             isAnimationActive={false}
             content={
-              <BinTooltip label={label} format={format} split={!!shift} />
+              <BinTooltip metricLabel={label} format={format} split={!!shift} />
             }
           />
         </BarChart>
@@ -618,13 +618,13 @@ function MetricHistogram({ distribution }: { distribution: Distribution }) {
 function BinTooltip({
   active,
   payload,
-  label,
+  metricLabel,
   format,
   split,
 }: {
   active?: boolean;
   payload?: { payload?: HistogramBin }[];
-  label: string;
+  metricLabel: string;
   format: ReturnType<typeof metricFormat>;
   split: boolean;
 }) {
@@ -637,7 +637,7 @@ function BinTooltip({
         {total} {total === 1 ? "run" : "runs"}
       </p>
       <p className="text-muted-foreground tabular-nums">
-        {label} {format.value(bin.x0)} to {format.value(bin.x1)}
+        {metricLabel} {format.value(bin.x0)} to {format.value(bin.x1)}
       </p>
       {split && (
         <p className="text-muted-foreground tabular-nums">
