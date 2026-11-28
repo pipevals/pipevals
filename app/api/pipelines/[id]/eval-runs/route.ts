@@ -10,7 +10,8 @@ import {
 import { requirePipeline } from "@/lib/api/auth";
 import { parsePagination, paginatedResponse } from "@/lib/api/pagination";
 import { start } from "workflow/api";
-import { runPipelineWorkflow } from "@/lib/pipeline/walker/workflow";
+import { startEvalRunWorkflow } from "@/lib/pipeline/walker/eval-run-starter";
+import { failUnstartedItems } from "@/lib/pipeline/eval-run-items";
 import { buildGraphSnapshot } from "@/lib/pipeline/build-graph-snapshot";
 import { normalizeTriggerSchema } from "@/lib/pipeline/utils/trigger-schema";
 import { refreshEvalRunStatus } from "@/lib/pipeline/refresh-eval-run-status";
@@ -102,52 +103,31 @@ export async function POST(request: Request, { params }: RouteParams) {
     .returning();
 
   // Create one pipeline run per item
-  const runRows = await db
-    .insert(pipelineRuns)
-    .values(
-      items.map((item) => ({
-        pipelineId: id,
-        status: "pending" as const,
-        triggerPayload: item.data,
-        graphSnapshot,
-        evalRunId: evalRun.id,
-      })),
-    )
-    .returning({ id: pipelineRuns.id });
+  await db.insert(pipelineRuns).values(
+    items.map((item) => ({
+      pipelineId: id,
+      status: "pending" as const,
+      triggerPayload: item.data,
+      graphSnapshot,
+      evalRunId: evalRun.id,
+    })),
+  );
 
-  // Start workflows in batches to avoid exhausting DB connection pool.
-  // Individual failures are caught and marked — the eval run continues.
-  const poolMax = Number(process.env.DB_POOL_MAX || 10);
-  const BATCH_SIZE = Math.max(1, Math.floor(poolMax / 3));
-
-  for (let i = 0; i < runRows.length; i += BATCH_SIZE) {
-    const batch = runRows.slice(i, i + BATCH_SIZE);
-    await Promise.all(
-      batch.map(async (run) => {
-        try {
-          const wf = await start(runPipelineWorkflow, [run.id]);
-          await db
-            .update(pipelineRuns)
-            .set({ workflowRunId: wf.runId })
-            .where(eq(pipelineRuns.id, run.id));
-        } catch {
-          await db
-            .update(pipelineRuns)
-            .set({ status: "failed", completedAt: new Date() })
-            .where(eq(pipelineRuns.id, run.id));
-        }
-      }),
-    );
-  }
-
-  // Save status and counters derived from the runs: start failures count as
-  // failed items, and items that already finished while later batches were
-  // starting are counted instead of being overwritten.
+  // The starter starts the items' workflows after this request returns, so
+  // the request no longer grows with the dataset. The status is saved before
+  // the starter runs: once items are running, a refresh's transaction waits
+  // for an idle pool connection and would hold the request until they finish.
   await db
     .update(evalRuns)
     .set({ startedAt: new Date() })
     .where(eq(evalRuns.id, evalRun.id));
   await refreshEvalRunStatus(evalRun.id);
+  try {
+    await start(startEvalRunWorkflow, [evalRun.id]);
+  } catch {
+    await failUnstartedItems(evalRun.id);
+    await refreshEvalRunStatus(evalRun.id);
+  }
 
   return NextResponse.json({ evalRunId: evalRun.id }, { status: 202 });
 }

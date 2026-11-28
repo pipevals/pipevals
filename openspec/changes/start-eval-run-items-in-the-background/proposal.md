@@ -20,5 +20,5 @@ The benchmarks in `docs/benchmarks.md` found one bottleneck. `POST /api/pipeline
 
 ## Impact
 
-- `app/api/pipelines/[id]/eval-runs/route.ts`, a new `lib/pipeline/walker/eval-run-starter.ts` (the starter workflow and its steps), and the eval-run API tests.
+- `app/api/pipelines/[id]/eval-runs/route.ts`, a new `lib/pipeline/walker/eval-run-starter.ts` (the starter workflow and its steps) with the database work in `lib/pipeline/eval-run-items.ts`, and the eval-run API tests.
 - No schema change. Eval runs started before the change were already fully started by their request.

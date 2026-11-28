@@ -21,6 +21,10 @@ const { GET: getEvalRun } =
 const { GET: getEvalRunMetrics } =
   await import("@/app/api/pipelines/[id]/eval-runs/[evalRunId]/metrics/route");
 const { evalRuns, pipelineRuns } = await import("@/lib/db/pipeline-schema");
+const { startEvalRunWorkflow, startQueuedItems } =
+  await import("@/lib/pipeline/walker/eval-run-starter");
+const { ITEMS_PER_PASS } = await import("@/lib/pipeline/eval-run-items");
+const { runPipelineWorkflow } = await import("@/lib/pipeline/walker/workflow");
 
 let ctx: TestContext;
 let pipelineId: string;
@@ -191,13 +195,7 @@ describe("eval run API (PGlite integration)", () => {
         }
       }
 
-      async function trigger() {
-        const res = await triggerEvalRun(
-          postJson(`/api/pipelines/${pipelineId}/eval-runs`, { datasetId }),
-          makePipelineParams(pipelineId),
-        );
-        expect(res.status).toBe(202);
-        const { evalRunId } = await res.json();
+      async function read(evalRunId: string) {
         const [evalRun] = await testDb
           .select()
           .from(evalRuns)
@@ -209,44 +207,35 @@ describe("eval run API (PGlite integration)", () => {
         return { evalRun, runs };
       }
 
-      test("a run whose workflow fails to start is failed with completedAt", async () => {
-        failStarts(1);
+      async function trigger(body: unknown = { datasetId }) {
+        const res = await triggerEvalRun(
+          postJson(`/api/pipelines/${pipelineId}/eval-runs`, body),
+          makePipelineParams(pipelineId),
+        );
+        expect(res.status).toBe(202);
+        const { evalRunId } = await res.json();
+        return read(evalRunId);
+      }
+
+      test("the POST starts one starter workflow and leaves the items queued", async () => {
+        mockWorkflowStart.mockClear();
         const { evalRun, runs } = await trigger();
 
-        const failed = runs.filter((r) => r.status === "failed");
-        expect(failed).toHaveLength(1);
-        expect(failed[0].completedAt).toBeInstanceOf(Date);
-        for (const run of runs.filter((r) => r.status !== "failed")) {
+        expect(mockWorkflowStart).toHaveBeenCalledTimes(1);
+        expect(mockWorkflowStart.mock.calls[0]).toEqual([
+          startEvalRunWorkflow,
+          [evalRun.id],
+        ] as never);
+        for (const run of runs) {
           expect(run.status).toBe("pending");
-          expect(run.completedAt).toBeNull();
+          expect(run.workflowRunId).toBeNull();
         }
         expect(evalRun.status).toBe("running");
-        expect(evalRun.failedItems).toBe(1);
         expect(evalRun.startedAt).toBeInstanceOf(Date);
-        expect(evalRun.completedAt).toBeNull();
       });
 
-      test("an item that finishes while the others start is counted", async () => {
-        mockWorkflowStart.mockImplementationOnce(async (...args: unknown[]) => {
-          const [runId] = args[1] as [string];
-          await testDb
-            .update(pipelineRuns)
-            .set({ status: "completed", completedAt: new Date() })
-            .where(eq(pipelineRuns.id, runId));
-          return { runId: `wf-${runId}` };
-        });
-        const { evalRun } = await trigger();
-
-        expect(evalRun).toMatchObject({
-          status: "running",
-          completedItems: 1,
-          failedItems: 0,
-          completedAt: null,
-        });
-      });
-
-      test("when every start fails the eval run fails with completedAt", async () => {
-        failStarts(3);
+      test("when the starter can't start, every item and the eval run fail", async () => {
+        failStarts(1);
         const { evalRun, runs } = await trigger();
 
         expect(runs.map((r) => r.status)).toEqual([
@@ -258,6 +247,99 @@ describe("eval run API (PGlite integration)", () => {
         expect(evalRun.status).toBe("failed");
         expect(evalRun.failedItems).toBe(3);
         expect(evalRun.completedAt).toBeInstanceOf(Date);
+      });
+
+      test("the starter starts every queued item and records its workflow", async () => {
+        const { evalRun } = await trigger();
+        mockWorkflowStart.mockClear();
+
+        await startEvalRunWorkflow(evalRun.id);
+
+        expect(mockWorkflowStart).toHaveBeenCalledTimes(3);
+        for (const call of mockWorkflowStart.mock.calls as unknown[][]) {
+          expect(call[0]).toBe(runPipelineWorkflow);
+        }
+        const after = await read(evalRun.id);
+        for (const run of after.runs) expect(run.workflowRunId).toMatch(/^wf-/);
+        expect(after.evalRun.status).toBe("running");
+      });
+
+      test("a run whose workflow fails to start is failed with completedAt", async () => {
+        const { evalRun } = await trigger();
+        failStarts(1);
+
+        await startEvalRunWorkflow(evalRun.id);
+
+        const { evalRun: after, runs } = await read(evalRun.id);
+        const failed = runs.filter((r) => r.status === "failed");
+        expect(failed).toHaveLength(1);
+        expect(failed[0].completedAt).toBeInstanceOf(Date);
+        expect(runs.filter((r) => r.workflowRunId)).toHaveLength(2);
+        expect(after).toMatchObject({
+          status: "running",
+          failedItems: 1,
+          completedAt: null,
+        });
+      });
+
+      test("the starter skips an item cancelled before it was reached", async () => {
+        const { evalRun, runs } = await trigger();
+        await testDb
+          .update(pipelineRuns)
+          .set({ status: "cancelled", completedAt: new Date() })
+          .where(eq(pipelineRuns.id, runs[0].id));
+        mockWorkflowStart.mockClear();
+
+        await startEvalRunWorkflow(evalRun.id);
+
+        expect(mockWorkflowStart).toHaveBeenCalledTimes(2);
+        const [cancelled] = await testDb
+          .select()
+          .from(pipelineRuns)
+          .where(eq(pipelineRuns.id, runs[0].id));
+        expect(cancelled.workflowRunId).toBeNull();
+      });
+
+      test("an item that finishes while later items start is counted", async () => {
+        const { evalRun } = await trigger();
+        mockWorkflowStart.mockImplementationOnce(async (...args: unknown[]) => {
+          const [runId] = args[1] as [string];
+          await testDb
+            .update(pipelineRuns)
+            .set({ status: "completed", completedAt: new Date() })
+            .where(eq(pipelineRuns.id, runId));
+          return { runId: `wf-${runId}` };
+        });
+
+        await startEvalRunWorkflow(evalRun.id);
+
+        const { evalRun: after } = await read(evalRun.id);
+        expect(after).toMatchObject({
+          status: "running",
+          completedItems: 1,
+          failedItems: 0,
+          completedAt: null,
+        });
+      });
+
+      test(`a pass takes at most ${ITEMS_PER_PASS} items`, async () => {
+        const items = Array.from({ length: ITEMS_PER_PASS + 10 }, (_, i) => ({
+          prompt: `p${i}`,
+          expected: `e${i}`,
+        }));
+        const dRes = await createDataset(
+          postJson("/api/datasets", {
+            name: "Large",
+            schema: { prompt: "", expected: "" },
+            items,
+          }),
+        );
+        const { id: largeId } = await dRes.json();
+        const { evalRun } = await trigger({ datasetId: largeId });
+
+        expect(await startQueuedItems(evalRun.id)).toBe(ITEMS_PER_PASS);
+        expect(await startQueuedItems(evalRun.id)).toBe(10);
+        expect(await startQueuedItems(evalRun.id)).toBe(0);
       });
     });
 
