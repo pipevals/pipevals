@@ -7,6 +7,7 @@ import {
   TriggerRunButton,
 } from "@/components/pipeline/run-list-page-content";
 import { RoleInit } from "@/components/role-init";
+import { normalizeTriggerSchema } from "@/lib/pipeline/utils/trigger-schema";
 
 export default async function RunListPage({
   params,
@@ -29,7 +30,7 @@ export default async function RunListPage({
         actions={
           <TriggerRunButton
             pipelineId={id}
-            triggerSchema={pipeline.triggerSchema ?? {}}
+            triggerSchema={normalizeTriggerSchema(pipeline.triggerSchema)}
           />
         }
       />
