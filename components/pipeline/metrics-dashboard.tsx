@@ -153,15 +153,6 @@ export function MetricsDashboard({ pipelineId }: { pipelineId: string }) {
     return points;
   }, [data, evalRuns, datasetMap]);
 
-  // Collect metric names from eval run data points
-  const evalMetricNames = useMemo(() => {
-    const names = new Set<string>();
-    for (const p of evalRunDataPoints) {
-      for (const key of Object.keys(p.metrics)) names.add(key);
-    }
-    return Array.from(names).sort();
-  }, [evalRunDataPoints]);
-
   if (isLoading) {
     return (
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -189,7 +180,35 @@ export function MetricsDashboard({ pipelineId }: { pipelineId: string }) {
     );
   }
 
-  if (!data || data.runs.length === 0) {
+  return (
+    <MetricsDashboardView
+      runs={data?.runs ?? []}
+      evalRunDataPoints={evalRunDataPoints}
+    />
+  );
+}
+
+/**
+ * The metrics page without its data fetching: stat cards, eval-run trend
+ * views and the metric trends chart for the given runs and eval-run points.
+ */
+export function MetricsDashboardView({
+  runs,
+  evalRunDataPoints,
+}: {
+  runs: MetricRunEntry[];
+  evalRunDataPoints: EvalRunDataPoint[];
+}) {
+  // Collect metric names from eval run data points
+  const evalMetricNames = useMemo(() => {
+    const names = new Set<string>();
+    for (const p of evalRunDataPoints) {
+      for (const key of Object.keys(p.metrics)) names.add(key);
+    }
+    return Array.from(names).sort();
+  }, [evalRunDataPoints]);
+
+  if (runs.length === 0) {
     return (
       <Empty>
         <EmptyHeader>
@@ -205,7 +224,7 @@ export function MetricsDashboard({ pipelineId }: { pipelineId: string }) {
     );
   }
 
-  const agg = computeAggregates(data);
+  const agg = computeAggregates({ runs });
 
   return (
     <div className="flex flex-col gap-8">
