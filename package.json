@@ -76,7 +76,7 @@
     "drizzle-kit": "^0.31.9",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
-    "jsdom": "^29.0.0",
+    "jsdom": "^31",
     "tailwindcss": "^4.3.5",
     "typescript": "^5"
   },
