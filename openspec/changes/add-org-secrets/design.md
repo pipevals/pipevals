@@ -6,6 +6,8 @@
 
 `SECRETS_ENCRYPTION_KEY` holds 32 random bytes, base64-encoded. `SECRETS_ENCRYPTION_KEY_PREVIOUS` is optional. When it is set, a value with an older `key_version` decrypts with the previous key and is re-encrypted with the current one on its next write. That makes rotation "set the new key, keep the old one until a script has rewritten every secret".
 
+On Vercel both keys are Sensitive environment variables, so nobody can read them back from the dashboard or the CLI. Vercel KMS can't hold this key: it only signs JWTs and messages, and has no encrypt or decrypt operation. A cloud KMS that encrypts, such as AWS KMS or Google Cloud KMS, could wrap the key later. `key_version` already allows that change.
+
 ## References and resolution
 
 - The syntax is `{{secrets.NAME}}`. It is kept apart from `steps.…` and `trigger.…` so the walker's dot-path resolver never sees a secret.
@@ -19,5 +21,4 @@
 
 ## Open questions
 
-- **Key management.** This uses an application key in an environment variable. Vercel KMS (beta) could hold the key instead, but it's beta and would tie local development to Vercel. Recommendation: the environment variable.
 - **Previews.** Preview deployments share the production database (a known issue), so with the same key they can decrypt production secrets. Give previews their own database first, or use a different key there, which leaves production secrets unreadable on previews. Recommendation: a separate preview database.
