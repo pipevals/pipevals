@@ -1,4 +1,6 @@
 import { describe, expect, test } from "bun:test";
+import { DotPathError } from "@pipevals/workflow-walker";
+import { FatalError } from "workflow";
 import { conditionHandler } from "../../steps/condition";
 import type { ConditionConfig, StepInput } from "../../types";
 
@@ -103,16 +105,60 @@ describe("conditionHandler", () => {
     expect(result.branch).toBe("yes");
   });
 
-  test("invalid expression throws", async () => {
-    await expect(
-      conditionHandler(
-        {
-          type: "condition",
-          expression: "no operator here",
-          handles: ["a", "b"],
-        },
-        input(1),
+  test("an unparsable expression fails without retrying", async () => {
+    const promise = conditionHandler(
+      {
+        type: "condition",
+        expression: "no operator here",
+        handles: ["a", "b"],
+      },
+      input(1),
+    );
+    await expect(promise).rejects.toBeInstanceOf(FatalError);
+    await expect(promise).rejects.toThrow(
+      'Invalid condition expression "no operator here": Unknown name "no"',
+    );
+  });
+
+  test("mismatched types fail without retrying", async () => {
+    const inp: StepInput = { steps: { a: { label: "high" } }, trigger: {} };
+    const promise = conditionHandler(config("steps.a.label > 0.5"), inp);
+    await expect(promise).rejects.toBeInstanceOf(FatalError);
+    await expect(promise).rejects.toThrow(
+      "Cannot compare string with number in steps.a.label > 0.5",
+    );
+  });
+
+  test("a missing path fails with a dot-path error", async () => {
+    const promise = conditionHandler(
+      config("steps.scorer.missing > 0.5"),
+      input(1),
+    );
+    await expect(promise).rejects.toBeInstanceOf(DotPathError);
+    await expect(promise).rejects.not.toBeInstanceOf(FatalError);
+  });
+
+  test("combines comparisons", async () => {
+    const inp: StepInput = {
+      steps: { judge: { object: { score: 4, verdict: "pass" } } },
+      trigger: {},
+    };
+    const result = await conditionHandler(
+      config(
+        'steps.judge.object.score >= 4 && steps.judge.object.verdict == "pass"',
       ),
-    ).rejects.toThrow("Invalid condition expression");
+      inp,
+    );
+    expect(result.branch).toBe("true");
+  });
+
+  test("a stored config with three handles only uses the first two", async () => {
+    const cfg: ConditionConfig = {
+      type: "condition",
+      expression: "steps.scorer.score > 0.5",
+      handles: ["a", "b", "c"],
+    };
+    expect((await conditionHandler(cfg, input(0.8))).branch).toBe("a");
+    expect((await conditionHandler(cfg, input(0.2))).branch).toBe("b");
   });
 });
