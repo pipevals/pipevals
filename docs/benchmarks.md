@@ -93,3 +93,21 @@ About 50 ms to start and finish a run, then about 10 ms per node: each persisten
 | Eval runs list                            | 4.4 ms | 64 ms  | 370 B    |
 
 Step outputs here are the size of a real generate → judge → capture run. The read paths are fine at this scale. The eval-run metrics route has no limit, so its response grows by about 380 bytes per item.
+
+## Eval runs start in the background, 2026-11-28
+
+`POST /eval-runs` now creates the eval run and its item runs, starts one starter workflow and returns. The starter starts the items in passes of 50, one Workflow step each, ten starts at a time, and records each group's workflow ids in one update. Same machine and session, old route against new:
+
+| items | old: POST returned after | old: last item finished | new: POST returned after | new: last item finished |
+| ----- | ------------------------ | ----------------------- | ------------------------ | ----------------------- |
+| 10    | 323 ms                   | 483 ms                  | 58 ms                    | 1.24 s                  |
+| 100   | 3.10 s                   | 3.16 s                  | 78 ms                    | 3.75 s                  |
+| 500   | 15.02 s                  | 15.07 s                 | 134 ms                   | 16.81 s                 |
+| 1000  | 29.57 s                  | 29.73 s                 | 168 ms                   | 33.80 s                 |
+
+The request no longer grows with the dataset, so it can't hit the function time limit. The whole eval run takes 12 to 18% longer here, plus most of a second for small ones while the starter gets going. Locally every item and every pass shares one process and one 10-connection pool, and the local world runs about 30 items a second on this machine whoever starts them. Starting 25 at a time instead of 10 made no difference (34.7 s for 1,000 items). On Vercel the items run on their own function instances, so the starts were the limit there, not this machine.
+
+Two things the investigation turned up:
+
+- Recording each started item's workflow id with its own update made the passes queue behind the running items' writes on the shared pool: 500 items took 24.8 s. One update per group of ten brought it back to 16.8 s.
+- A refresh at the end of the POST would block it until the items finished: its transaction waits for an idle pool connection, and the running items keep every connection busy. The POST now saves the eval run's status before it starts the starter.

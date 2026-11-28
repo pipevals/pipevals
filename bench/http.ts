@@ -207,7 +207,7 @@ try {
   // --- eval runs ---
   const evals = [];
   const evalPipeline = await createPipeline("Bench eval", chain(3));
-  for (const items of [10, 100, 500]) {
+  for (const items of [10, 100, 500, 1000]) {
     const datasetId = await createDataset(items);
     const start = now();
     const { body } = await api(`/api/pipelines/${evalPipeline}/eval-runs`, {
