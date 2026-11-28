@@ -25,6 +25,12 @@ updates:
       # runtime, not before.
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
+      # `typescript` is TypeScript 6's API (an alias to @typescript/typescript6)
+      # because typescript-eslint refuses TypeScript 7.0; TypeScript 7 itself is
+      # `@typescript/native`. Drop this once typescript-eslint supports 7.x
+      # (typescript-eslint/typescript-eslint#10940).
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
     groups:
       minor-and-patch:
         update-types: [minor, patch]
