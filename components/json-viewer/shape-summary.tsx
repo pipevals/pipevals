@@ -881,7 +881,7 @@ type Block =
   | { type: "code"; text: string }
   | { type: "paragraph"; lines: string[] };
 
-const HEADING = /^#{1,6}\s+(.*)$/s;
+const HEADING = /^#{1,6}\s+([\s\S]*)$/;
 
 export function parseBlocks(text: string): Block[] {
   const blocks: Block[] = [];
