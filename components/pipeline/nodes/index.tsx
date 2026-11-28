@@ -20,14 +20,14 @@ function SandboxNode(props: StepNodeProps) {
   return <BaseNode {...props} icon={<span>S</span>} color="bg-amber-600" />;
 }
 
+const DEFAULT_CONDITION_HANDLES = ["true", "false"];
+
 function ConditionNode(props: StepNodeProps) {
-  const handles = (props.data.config as { handles?: string[] })?.handles ?? [
-    "true",
-    "false",
-  ];
+  const handles = (props.data.config as { handles?: string[] })?.handles;
 
   const outputs = useMemo(
-    () => handles.map((h) => ({ id: h, label: h })),
+    () =>
+      (handles ?? DEFAULT_CONDITION_HANDLES).map((h) => ({ id: h, label: h })),
     [handles],
   );
 

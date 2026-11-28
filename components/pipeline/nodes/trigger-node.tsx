@@ -13,11 +13,13 @@ import { usePipelineBuilderStore } from "@/lib/stores/pipeline-builder";
 export function TriggerNode({ id, selected }: NodeProps) {
   const triggerSchema = usePipelineBuilderStore((s) => s.triggerSchema);
   const keys = Object.keys(triggerSchema);
+  const keyList = keys.join(",");
   const updateNodeInternals = useUpdateNodeInternals();
 
+  // A key added or removed moves the node's handles, so xyflow re-measures.
   useEffect(() => {
     updateNodeInternals(id);
-  }, [id, keys.join(","), updateNodeInternals]);
+  }, [id, keyList, updateNodeInternals]);
 
   return (
     <div

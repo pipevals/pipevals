@@ -73,6 +73,9 @@ export function ModelCombobox({
         <PopoverTrigger asChild>
           <button
             type="button"
+            // PopoverTrigger adds aria-controls (the popover) and
+            // aria-haspopup="dialog" at runtime, which lint can't see.
+            // eslint-disable-next-line jsx-a11y/role-has-required-aria-props
             role="combobox"
             aria-expanded={open}
             className="flex h-7 w-full items-center justify-between rounded-md border border-border bg-background px-2 text-xs text-foreground hover:bg-muted/50 focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring"
