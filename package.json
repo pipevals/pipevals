@@ -48,7 +48,7 @@
     "radix-ui": "^1.8.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "recharts": "3.10.1",
+    "recharts": "3.11.0",
     "remotion": "^4.0.547",
     "shadcn": "^4.23.1",
     "sonner": "^2.0.8",
