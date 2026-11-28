@@ -256,6 +256,12 @@ describe("run endpoints (PGlite integration)", () => {
       expect(data.stepResults).toHaveLength(1);
       expect(data.stepResults[0].nodeId).toBe("some-node");
       expect(data.stepResults[0].output).toEqual({ text: "result" });
+
+      const [{ slug }] = await testDb
+        .select({ slug: pipelines.slug })
+        .from(pipelines)
+        .where(eq(pipelines.id, pipelineId));
+      expect(data.pipelineSlug).toBe(slug);
     });
 
     describe("triggerSchema", () => {

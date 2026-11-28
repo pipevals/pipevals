@@ -16,7 +16,7 @@ export async function GET(_request: Request, { params }: RouteParams) {
     where: and(eq(pipelineRuns.id, runId), eq(pipelineRuns.pipelineId, id)),
     with: {
       stepResults: true,
-      pipeline: { columns: { triggerSchema: true } },
+      pipeline: { columns: { triggerSchema: true, slug: true } },
     },
   });
 
@@ -28,6 +28,7 @@ export async function GET(_request: Request, { params }: RouteParams) {
 
   return NextResponse.json({
     ...runData,
+    pipelineSlug: pipeline?.slug ?? null,
     triggerSchema: normalizeTriggerSchema(pipeline?.triggerSchema),
   });
 }
