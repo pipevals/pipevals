@@ -20,7 +20,7 @@
     "test": "bun test",
     "bench": "bun bench/walker.ts && bun bench/persistence.ts && bun bench/eval-refresh.ts",
     "bench:http": "bun bench/http.ts",
-    "check": "bun check --types=bun"
+    "check": "bun check"
   },
   "dependencies": {
     "@better-auth/api-key": "^1.7.28",
