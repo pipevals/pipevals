@@ -1,4 +1,4 @@
-// Data shaping for variant D, "Analyst grid": a runs × metrics heatmap, a
+// Data shaping for the analyst grid: a runs × metrics heatmap, a
 // distribution per metric split at its shift, per-step durations and every
 // eval run against the previous one on its dataset.
 

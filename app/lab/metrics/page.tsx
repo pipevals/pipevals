@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
-import { AnalystGrid } from "@/components/lab/metrics/analyst-grid";
+import { AnalystGrid } from "@/components/pipeline/metrics/analyst-grid";
 import { evalRunPoints, metricNames, metricRuns } from "@/lib/lab/fixtures";
 
 export const metadata: Metadata = { title: "Metrics page lab" };

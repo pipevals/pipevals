@@ -1,6 +1,6 @@
 "use client";
 
-// Variant D, "Analyst grid": everything on one dense page. A heatmap of
+// The metrics page's analyst grid: everything on one dense page. A heatmap of
 // every run against every metric (shaded by rank, so darker is always
 // better), each metric's distribution split at its shift, step durations,
 // and a table of every eval run against the previous one on its dataset.

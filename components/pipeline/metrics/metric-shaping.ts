@@ -1,6 +1,6 @@
-// Pure helpers the metrics-page variants share: which way a metric should
-// move, how to label and format it, simple statistics, period comparison and
-// shift detection. No React here, so the data shaping is easy to test.
+// Pure helpers for the metrics page: which way a metric should move, how to
+// label and format it, simple statistics and shift detection. No React here,
+// so the data shaping is easy to test.
 
 import type { MetricRunEntry } from "@/lib/pipeline/types/metrics";
 

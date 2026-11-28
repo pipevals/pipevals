@@ -1,8 +1,7 @@
 "use client";
 
-// Small pieces the metrics-page variants share: theme-aware chart colours,
-// change icons, a width hook for plain-SVG charts, the table view and the
-// empty state.
+// Small pieces of the metrics page: theme-aware chart colours, change icons,
+// the table view and the empty state.
 
 import type { ReactNode } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -222,7 +221,7 @@ export function RunsTable({
   );
 }
 
-/** The empty state every variant shows before a pipeline has runs. */
+/** The empty state before a pipeline has runs. */
 export function NoRunsYet({ className }: { className?: string }) {
   return (
     <Empty className={cn("py-12", className)}>
