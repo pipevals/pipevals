@@ -7,3 +7,10 @@ preload = ["./lib/__tests__/setup-dom.ts", "./lib/__tests__/setup-matchers.ts"]
 [fmt]
 # Generated or tool-managed: OpenSpec specs and skills, drizzle-kit snapshots.
 ignorePatterns = ["openspec/**", ".agents/**", "drizzle/**"]
+
+[install]
+# Dependency cooldown (open-sourcing DEP-02): resolve only versions published
+# at least 7 days ago. Locked versions install as they are; first-party
+# packages are exempt.
+minimumReleaseAge = 604800 # seconds
+minimumReleaseAgeExcludes = ["@pipevals/workflow-walker"]
