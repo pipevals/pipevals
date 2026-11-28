@@ -1,10 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { render, screen, within } from "@testing-library/react";
-import { stubResizeObserver } from "@/components/__tests__/stub-resize-observer";
 import { MetricsDashboardView, numericMetricNames } from "../metrics-dashboard";
 import type { MetricRunEntry } from "@/lib/pipeline/types/metrics";
-
-stubResizeObserver();
 
 function run(overrides: Partial<MetricRunEntry>): MetricRunEntry {
   return {

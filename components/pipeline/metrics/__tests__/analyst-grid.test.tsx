@@ -11,9 +11,6 @@ import {
   stepDurations,
   summarizeRuns,
 } from "../analyst-grid-data";
-import { stubResizeObserver } from "@/components/__tests__/stub-resize-observer";
-
-stubResizeObserver();
 
 describe("rankBins", () => {
   test("puts the best runs in the top bin", () => {

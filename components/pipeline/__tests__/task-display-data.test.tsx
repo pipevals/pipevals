@@ -1,11 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { screen } from "@testing-library/react";
 import { renderWithProviders } from "@/components/__tests__/render-with-providers";
-import { stubResizeObserver } from "@/components/__tests__/stub-resize-observer";
 import { generateOutput, triggerPayload } from "@/lib/lab/fixtures";
 import { TaskDisplayData } from "../task-display-data";
-
-stubResizeObserver();
 
 describe("TaskDisplayData", () => {
   test("shows a string as prose", () => {

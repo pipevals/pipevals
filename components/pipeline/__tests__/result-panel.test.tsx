@@ -2,7 +2,6 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithProviders } from "@/components/__tests__/render-with-providers";
-import { stubResizeObserver } from "@/components/__tests__/stub-resize-observer";
 import { useRunViewerStore, type RunData } from "@/lib/stores/run-viewer";
 import { stepFixtures, triggerPayload } from "@/lib/lab/fixtures";
 import { ResultPanel } from "../result-panel";
@@ -59,8 +58,6 @@ function loadRun({ judgeSlug }: { judgeSlug: string | null }) {
   };
   useRunViewerStore.getState().setRun(run);
 }
-
-stubResizeObserver();
 
 afterEach(() => {
   useRunViewerStore.setState({ run: null, nodes: [], selectedNodeId: null });
