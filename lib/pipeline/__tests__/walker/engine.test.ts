@@ -237,6 +237,35 @@ describe("persistenceAdapter", () => {
     expect(data.triggerPayload).toEqual({});
   });
 
+  test("loadRunData gives secret-using steps the pipeline's organization", async () => {
+    const graph = {
+      nodes: [
+        node("call", "api_request", {
+          url: "https://x",
+          organizationId: "someone-else",
+        }),
+        node("code", "sandbox", { code: "" }),
+        node("a", "transform", { mapping: {} }),
+      ],
+      edges: [],
+    };
+    const runId = await seedRun(graph);
+
+    const { graphSnapshot } = await persistenceAdapter.loadRunData(runId);
+    const configs = Object.fromEntries(
+      graphSnapshot.nodes.map((n) => [n.id, n.config]),
+    );
+
+    expect(configs.call.organizationId).toBe(ctx.organizationId);
+    expect(configs.code.organizationId).toBe(ctx.organizationId);
+    expect(configs.a).toEqual({ mapping: {} });
+    const [stored] = await testDb
+      .select({ graphSnapshot: pipelineRuns.graphSnapshot })
+      .from(pipelineRuns)
+      .where(eq(pipelineRuns.id, runId));
+    expect(JSON.stringify(stored.graphSnapshot)).toContain("someone-else");
+  });
+
   test("loadRunData rejects for an unknown run", async () => {
     await expect(
       persistenceAdapter.loadRunData(crypto.randomUUID()),

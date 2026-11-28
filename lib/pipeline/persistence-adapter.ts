@@ -7,6 +7,28 @@ import type {
   GraphSnapshot,
 } from "@pipevals/workflow-walker";
 
+/** Step types that resolve organization secrets. */
+const SECRET_STEP_TYPES = new Set(["api_request", "sandbox"]);
+
+/**
+ * Gives steps that resolve secrets the run's organization. It always comes
+ * from the pipeline, overwriting whatever a stored config says, so a config
+ * can't name another organization's secrets. The stored snapshot is unchanged.
+ */
+export function withOrganization(
+  snapshot: GraphSnapshot,
+  organizationId: string,
+): GraphSnapshot {
+  return {
+    ...snapshot,
+    nodes: snapshot.nodes.map((node) =>
+      SECRET_STEP_TYPES.has(node.type)
+        ? { ...node, config: { ...node.config, organizationId } }
+        : node,
+    ),
+  };
+}
+
 /**
  * Each method carries "use step" so the workflow builder places
  * database dependencies (postgres driver, drizzle) in the step bundle
@@ -17,12 +39,16 @@ export const persistenceAdapter: PersistenceAdapter = {
     "use step";
     const run = await db.query.pipelineRuns.findFirst({
       where: eq(pipelineRuns.id, runId),
+      with: { pipeline: { columns: { organizationId: true } } },
     });
 
     if (!run) throw new Error(`Pipeline run "${runId}" not found`);
 
     return {
-      graphSnapshot: run.graphSnapshot as GraphSnapshot,
+      graphSnapshot: withOrganization(
+        run.graphSnapshot as GraphSnapshot,
+        run.pipeline.organizationId,
+      ),
       triggerPayload: (run.triggerPayload ?? {}) as Record<string, unknown>,
     };
   },
