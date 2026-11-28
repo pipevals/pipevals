@@ -170,15 +170,18 @@ function renderTokens(tokens: Token[]) {
 
 function useTypewriter(tokens: Token[], speed = 20) {
   const [charIndex, setCharIndex] = useState(0);
+  const [typedTokens, setTypedTokens] = useState(tokens);
+  // New tokens (another language) restart the animation, during render
+  // rather than in an effect, so the old text never flashes at full length.
+  if (tokens !== typedTokens) {
+    setTypedTokens(tokens);
+    setCharIndex(0);
+  }
 
   const totalChars = useMemo(
     () => tokens.reduce((sum, t) => sum + t.content.length, 0),
     [tokens],
   );
-
-  useEffect(() => {
-    setCharIndex(0);
-  }, [tokens]);
 
   const playing = charIndex < totalChars;
   const done = charIndex >= totalChars;

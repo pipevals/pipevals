@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -25,10 +25,17 @@ import { Badge } from "@/components/ui/badge";
 import { useOrgRoleStore } from "@/lib/stores/org-role";
 import { signOut } from "@/lib/auth-client";
 
+const subscribeNever = () => () => {};
+
 function ThemeMenuItems() {
   const { resolvedTheme, setTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  // The theme is only known in the browser: render nothing on the server
+  // and in the hydration pass, without an extra render afterwards.
+  const mounted = useSyncExternalStore(
+    subscribeNever,
+    () => true,
+    () => false,
+  );
   if (!mounted) return null;
   const isDark = resolvedTheme === "dark";
   return (

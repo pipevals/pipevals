@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -23,24 +23,35 @@ export function SaveAsTemplateDialog({
   open,
   onOpenChange,
 }: SaveAsTemplateDialogProps) {
+  // Each opening gets a fresh form that starts from the pipeline name. The
+  // count is the form's key: closing alone may not unmount it, because a
+  // reopen during the exit animation keeps the same content.
+  const [openings, setOpenings] = useState(open ? 1 : 0);
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) setOpenings((n) => n + 1);
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <TemplateForm key={openings} onClose={() => onOpenChange(false)} />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function TemplateForm({ onClose }: { onClose: () => void }) {
   const pipelineName = usePipelineBuilderStore((s) => s.pipelineName);
   const nodes = usePipelineBuilderStore((s) => s.nodes);
   const edges = usePipelineBuilderStore((s) => s.edges);
   const triggerSchema = usePipelineBuilderStore((s) => s.triggerSchema);
 
-  const [name, setName] = useState("");
+  const [name, setName] = useState(pipelineName ?? "");
   const [description, setDescription] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-
-  // Pre-fill name from pipeline name when dialog opens
-  useEffect(() => {
-    if (open && pipelineName) {
-      setName(pipelineName);
-      setDescription("");
-      setError(null);
-    }
-  }, [open, pipelineName]);
 
   const slug = name.trim() ? slugify(name) : "";
 
@@ -87,7 +98,7 @@ export function SaveAsTemplateDialog({
         return;
       }
 
-      onOpenChange(false);
+      onClose();
     } catch (e) {
       setError("Failed to save template");
       await handleApiError(e);
@@ -97,71 +108,69 @@ export function SaveAsTemplateDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Save as Template</DialogTitle>
-          <DialogDescription>
-            Save the current pipeline as a reusable template for your
-            organization.
-          </DialogDescription>
-        </DialogHeader>
+    <>
+      <DialogHeader>
+        <DialogTitle>Save as Template</DialogTitle>
+        <DialogDescription>
+          Save the current pipeline as a reusable template for your
+          organization.
+        </DialogDescription>
+      </DialogHeader>
 
-        <div className="flex flex-col gap-3 py-2">
-          <div className="flex flex-col gap-1.5">
-            <label
-              htmlFor="template-name"
-              className="text-xs font-medium text-foreground"
-            >
-              Name
-            </label>
-            <input
-              id="template-name"
-              autoFocus
-              autoComplete="off"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && onSave()}
-              placeholder="Template name"
-              className="h-8 w-full rounded-md border border-border bg-background px-3 text-xs text-foreground placeholder:text-muted-foreground focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring"
-            />
-            {slug && (
-              <p className="text-xs text-muted-foreground">Slug: {slug}</p>
-            )}
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <label
-              htmlFor="template-description"
-              className="text-xs font-medium text-foreground"
-            >
-              Description{" "}
-              <span className="text-muted-foreground font-normal">
-                (optional)
-              </span>
-            </label>
-            <textarea
-              id="template-description"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Describe what this template does…"
-              rows={2}
-              className="w-full rounded-md border border-border bg-background px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring resize-none"
-            />
-          </div>
-
-          {error && <p className="text-xs text-destructive">{error}</p>}
+      <div className="flex flex-col gap-3 py-2">
+        <div className="flex flex-col gap-1.5">
+          <label
+            htmlFor="template-name"
+            className="text-xs font-medium text-foreground"
+          >
+            Name
+          </label>
+          <input
+            id="template-name"
+            autoFocus
+            autoComplete="off"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && onSave()}
+            placeholder="Template name"
+            className="h-8 w-full rounded-md border border-border bg-background px-3 text-xs text-foreground placeholder:text-muted-foreground focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring"
+          />
+          {slug && (
+            <p className="text-xs text-muted-foreground">Slug: {slug}</p>
+          )}
         </div>
 
-        <DialogFooter>
-          <Button size="sm" variant="ghost" onClick={() => onOpenChange(false)}>
-            Cancel
-          </Button>
-          <Button size="sm" onClick={onSave} disabled={!name.trim() || saving}>
-            {saving ? "Saving…" : "Save Template"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        <div className="flex flex-col gap-1.5">
+          <label
+            htmlFor="template-description"
+            className="text-xs font-medium text-foreground"
+          >
+            Description{" "}
+            <span className="text-muted-foreground font-normal">
+              (optional)
+            </span>
+          </label>
+          <textarea
+            id="template-description"
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder="Describe what this template does…"
+            rows={2}
+            className="w-full rounded-md border border-border bg-background px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring resize-none"
+          />
+        </div>
+
+        {error && <p className="text-xs text-destructive">{error}</p>}
+      </div>
+
+      <DialogFooter>
+        <Button size="sm" variant="ghost" onClick={onClose}>
+          Cancel
+        </Button>
+        <Button size="sm" onClick={onSave} disabled={!name.trim() || saving}>
+          {saving ? "Saving…" : "Save Template"}
+        </Button>
+      </DialogFooter>
+    </>
   );
 }

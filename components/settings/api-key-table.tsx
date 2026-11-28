@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
+import useSWR from "swr";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Key01Icon,
@@ -79,26 +80,25 @@ function toISOString(date: string | Date | null): string | null {
   return typeof date === "string" ? date : date.toISOString();
 }
 
+async function listApiKeys(): Promise<ApiKeyRow[]> {
+  try {
+    const { data } = await authClient.apiKey.list();
+    return extractApiKeys(data);
+  } catch {
+    return [];
+  }
+}
+
 export function ApiKeyTable() {
   const readOnly = useOrgRoleStore(selectReadOnly);
-  const [keys, setKeys] = useState<ApiKeyRow[]>([]);
-  const [loading, setLoading] = useState(true);
+  const {
+    data: keys = [],
+    isLoading: loading,
+    mutate,
+  } = useSWR("api-keys", listApiKeys);
+  const fetchKeys = () => void mutate();
   const [createOpen, setCreateOpen] = useState(false);
   const [revokeTarget, setRevokeTarget] = useState<ApiKeyRow | null>(null);
-
-  const fetchKeys = useCallback(async () => {
-    try {
-      const { data } = await authClient.apiKey.list();
-      setKeys(extractApiKeys(data));
-    } catch {
-      setKeys([]);
-    }
-    setLoading(false);
-  }, []);
-
-  useEffect(() => {
-    fetchKeys();
-  }, [fetchKeys]);
 
   const [revokeError, setRevokeError] = useState<string | null>(null);
 
