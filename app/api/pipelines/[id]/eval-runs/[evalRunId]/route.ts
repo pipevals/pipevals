@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { evalRuns, pipelineRuns } from "@/lib/db/pipeline-schema";
 import { requirePipeline } from "@/lib/api/auth";
 import { parsePagination } from "@/lib/api/pagination";
-import { deriveEvalRunStatus } from "@/lib/pipeline/eval-run-status";
+import { refreshEvalRunStatus } from "@/lib/pipeline/refresh-eval-run-status";
 
 type RouteParams = { params: Promise<{ id: string; evalRunId: string }> };
 
@@ -15,39 +15,18 @@ export async function GET(request: Request, { params }: RouteParams) {
 
   const evalRun = await db.query.evalRuns.findFirst({
     where: and(eq(evalRuns.id, evalRunId), eq(evalRuns.pipelineId, id)),
+    columns: { id: true },
   });
 
   if (!evalRun) {
     return NextResponse.json({ error: "Eval run not found" }, { status: 404 });
   }
 
-  const evalRunFilter = eq(pipelineRuns.evalRunId, evalRunId);
-
-  // Lightweight query for status derivation — only the status column, all rows
-  const allStatuses = await db
-    .select({ status: pipelineRuns.status })
-    .from(pipelineRuns)
-    .where(evalRunFilter);
-
-  // Derive and update status
-  const derived = deriveEvalRunStatus(allStatuses);
-  if (
-    derived.status !== evalRun.status ||
-    derived.completedItems !== evalRun.completedItems ||
-    derived.failedItems !== evalRun.failedItems
-  ) {
-    await db
-      .update(evalRuns)
-      .set({
-        status: derived.status,
-        completedItems: derived.completedItems,
-        failedItems: derived.failedItems,
-        completedAt:
-          derived.status === "completed" || derived.status === "failed"
-            ? (evalRun.completedAt ?? new Date())
-            : null,
-      })
-      .where(eq(evalRuns.id, evalRunId));
+  // Status and counters are saved as runs finish; refreshing here as well
+  // self-heals anything that slipped past those updates.
+  const refreshed = await refreshEvalRunStatus(evalRunId);
+  if (!refreshed) {
+    return NextResponse.json({ error: "Eval run not found" }, { status: 404 });
   }
 
   // Paginated query for the response — full columns, limited rows
@@ -63,16 +42,10 @@ export async function GET(request: Request, { params }: RouteParams) {
       createdAt: pipelineRuns.createdAt,
     })
     .from(pipelineRuns)
-    .where(evalRunFilter)
+    .where(eq(pipelineRuns.evalRunId, evalRunId))
     .orderBy(desc(pipelineRuns.createdAt))
     .limit(limit)
     .offset(offset);
 
-  return NextResponse.json({
-    ...evalRun,
-    status: derived.status,
-    completedItems: derived.completedItems,
-    failedItems: derived.failedItems,
-    runs,
-  });
+  return NextResponse.json({ ...refreshed, runs });
 }

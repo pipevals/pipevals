@@ -9,6 +9,7 @@ import {
   tasks,
 } from "@/lib/db/pipeline-schema";
 import { requirePipeline } from "@/lib/api/auth";
+import { refreshEvalRunStatus } from "@/lib/pipeline/refresh-eval-run-status";
 import { isCancellableRunStatus } from "@/lib/stores/run-viewer";
 
 type RouteParams = { params: Promise<{ id: string; runId: string }> };
@@ -75,6 +76,8 @@ export async function POST(_request: Request, { params }: RouteParams) {
   });
 
   if (!cancelled) return notCancellable();
+
+  if (run.evalRunId) await refreshEvalRunStatus(run.evalRunId);
 
   return NextResponse.json({ status: "cancelled" });
 }

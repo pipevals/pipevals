@@ -13,6 +13,7 @@ import { start } from "workflow/api";
 import { runPipelineWorkflow } from "@/lib/pipeline/walker/workflow";
 import { buildGraphSnapshot } from "@/lib/pipeline/build-graph-snapshot";
 import { normalizeTriggerSchema } from "@/lib/pipeline/utils/trigger-schema";
+import { refreshEvalRunStatus } from "@/lib/pipeline/refresh-eval-run-status";
 
 type RouteParams = { params: Promise<{ id: string }> };
 
@@ -118,7 +119,6 @@ export async function POST(request: Request, { params }: RouteParams) {
   // Individual failures are caught and marked — the eval run continues.
   const poolMax = Number(process.env.DB_POOL_MAX || 10);
   const BATCH_SIZE = Math.max(1, Math.floor(poolMax / 3));
-  let startFailures = 0;
 
   for (let i = 0; i < runRows.length; i += BATCH_SIZE) {
     const batch = runRows.slice(i, i + BATCH_SIZE);
@@ -131,7 +131,6 @@ export async function POST(request: Request, { params }: RouteParams) {
             .set({ workflowRunId: wf.runId })
             .where(eq(pipelineRuns.id, run.id));
         } catch {
-          startFailures++;
           await db
             .update(pipelineRuns)
             .set({ status: "failed", completedAt: new Date() })
@@ -141,17 +140,14 @@ export async function POST(request: Request, { params }: RouteParams) {
     );
   }
 
-  // Mark eval run status based on start results
-  const allFailed = startFailures === runRows.length;
+  // Save status and counters derived from the runs: start failures count as
+  // failed items, and items that already finished while later batches were
+  // starting are counted instead of being overwritten.
   await db
     .update(evalRuns)
-    .set({
-      status: allFailed ? "failed" : "running",
-      startedAt: new Date(),
-      failedItems: startFailures,
-      ...(allFailed ? { completedAt: new Date() } : {}),
-    })
+    .set({ startedAt: new Date() })
     .where(eq(evalRuns.id, evalRun.id));
+  await refreshEvalRunStatus(evalRun.id);
 
   return NextResponse.json({ evalRunId: evalRun.id }, { status: 202 });
 }

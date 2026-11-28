@@ -18,7 +18,7 @@ const { POST: cancelRun } =
   await import("@/app/api/pipelines/[id]/runs/[runId]/cancel/route");
 const { POST: submitReview } =
   await import("@/app/api/tasks/[id]/submit/route");
-const { pipelines, pipelineRuns, stepResults, tasks } =
+const { datasets, evalRuns, pipelines, pipelineRuns, stepResults, tasks } =
   await import("@/lib/db/pipeline-schema");
 
 type RunStatus = (typeof pipelineRuns.$inferInsert)["status"];
@@ -34,6 +34,7 @@ async function seedRun(opts: {
   status: RunStatus;
   steps?: { nodeId: string; status: StepStatus }[];
   tasks?: { nodeId: string; status: TaskStatus }[];
+  evalRunId?: string;
 }) {
   const runId = crypto.randomUUID();
   const workflowRunId = `wf-${runId}`;
@@ -44,6 +45,7 @@ async function seedRun(opts: {
     graphSnapshot: { nodes: [], edges: [] },
     workflowRunId,
     startedAt: EARLIER,
+    evalRunId: opts.evalRunId,
   });
 
   for (const step of opts.steps ?? []) {
@@ -219,6 +221,47 @@ describe("POST /api/pipelines/:id/runs/:runId/cancel", () => {
       expect(step("fetch").status).toBe("running");
     });
   }
+
+  test("cancelling an eval-run item saves its eval run's status", async () => {
+    const [dataset] = await testDb
+      .insert(datasets)
+      .values({
+        name: "Cancel Eval Set",
+        schema: {},
+        organizationId: ctx.organizationId,
+        createdBy: ctx.userId,
+      })
+      .returning();
+    const [evalRun] = await testDb
+      .insert(evalRuns)
+      .values({
+        pipelineId,
+        datasetId: dataset.id,
+        status: "running",
+        totalItems: 2,
+        completedItems: 1,
+        startedAt: EARLIER,
+      })
+      .returning();
+    await seedRun({ status: "completed", evalRunId: evalRun.id });
+    const { runId } = await seedRun({
+      status: "awaiting_review",
+      evalRunId: evalRun.id,
+    });
+
+    expect((await cancel(runId)).status).toBe(200);
+
+    const [saved] = await testDb
+      .select()
+      .from(evalRuns)
+      .where(eq(evalRuns.id, evalRun.id));
+    expect(saved).toMatchObject({
+      status: "failed",
+      completedItems: 1,
+      failedItems: 1,
+    });
+    expect(saved.completedAt).toBeInstanceOf(Date);
+  });
 
   test("404 for a run of another pipeline", async () => {
     const { runId } = await seedRun({ status: "running" });

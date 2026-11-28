@@ -42,7 +42,7 @@ const { orchestrate } = await import("@/lib/pipeline/walker/pipeline-walker");
 const { persistenceAdapter } =
   await import("@/lib/pipeline/persistence-adapter");
 const { hookAdapter } = await import("@/lib/pipeline/hook-adapter");
-const { pipelines, pipelineRuns, stepResults, tasks } =
+const { datasets, evalRuns, pipelines, pipelineRuns, stepResults, tasks } =
   await import("@/lib/db/pipeline-schema");
 
 let ctx: TestContext;
@@ -119,6 +119,61 @@ async function seedRun(
     graphSnapshot: graph,
   });
   return runId;
+}
+
+/** Seeds a started eval run with `items` running item runs of one graph. */
+async function seedEvalRun(
+  items: number,
+  graph: { nodes: SnapNode[]; edges: SnapEdge[] } = { nodes: [], edges: [] },
+) {
+  const pipelineId = crypto.randomUUID();
+  await testDb.insert(pipelines).values({
+    id: pipelineId,
+    name: "Engine Eval Test",
+    slug: `engine-eval-${pipelineId.slice(0, 8)}`,
+    organizationId: ctx.organizationId,
+    createdBy: ctx.userId,
+  });
+  const [dataset] = await testDb
+    .insert(datasets)
+    .values({
+      name: "Engine Eval Set",
+      schema: {},
+      organizationId: ctx.organizationId,
+      createdBy: ctx.userId,
+    })
+    .returning();
+  const [evalRun] = await testDb
+    .insert(evalRuns)
+    .values({
+      pipelineId,
+      datasetId: dataset.id,
+      status: "running",
+      totalItems: items,
+      startedAt: new Date(),
+    })
+    .returning();
+  const runs = await testDb
+    .insert(pipelineRuns)
+    .values(
+      Array.from({ length: items }, () => ({
+        pipelineId,
+        status: "running" as const,
+        triggerPayload: {},
+        graphSnapshot: graph,
+        evalRunId: evalRun.id,
+      })),
+    )
+    .returning({ id: pipelineRuns.id });
+  return { evalRunId: evalRun.id, runIds: runs.map((r) => r.id) };
+}
+
+async function getEvalRun(evalRunId: string) {
+  const [evalRun] = await testDb
+    .select()
+    .from(evalRuns)
+    .where(eq(evalRuns.id, evalRunId));
+  return evalRun;
 }
 
 async function getRun(runId: string) {
@@ -201,6 +256,51 @@ describe("persistenceAdapter", () => {
     run = await getRun(runId);
     expect(run.status).toBe("failed");
     expect(run.completedAt).toBeInstanceOf(Date);
+  });
+
+  test("updateRunStatus saves the eval run's status and counters as its items finish", async () => {
+    const { evalRunId, runIds } = await seedEvalRun(3);
+    const [first, second, third] = runIds;
+
+    await persistenceAdapter.updateRunStatus(first, "completed");
+    expect(await getEvalRun(evalRunId)).toMatchObject({
+      status: "running",
+      completedItems: 1,
+      failedItems: 0,
+      completedAt: null,
+    });
+
+    await persistenceAdapter.updateRunStatus(second, "failed");
+    expect(await getEvalRun(evalRunId)).toMatchObject({
+      status: "running",
+      completedItems: 1,
+      failedItems: 1,
+      completedAt: null,
+    });
+
+    await persistenceAdapter.updateRunStatus(third, "completed");
+    const evalRun = await getEvalRun(evalRunId);
+    expect(evalRun).toMatchObject({
+      status: "failed",
+      completedItems: 2,
+      failedItems: 1,
+    });
+    expect(evalRun.completedAt).toBeInstanceOf(Date);
+  });
+
+  test("updateRunStatus completes the eval run when every item completes", async () => {
+    const { evalRunId, runIds } = await seedEvalRun(2);
+    await Promise.all(
+      runIds.map((id) => persistenceAdapter.updateRunStatus(id, "completed")),
+    );
+
+    const evalRun = await getEvalRun(evalRunId);
+    expect(evalRun).toMatchObject({
+      status: "completed",
+      completedItems: 2,
+      failedItems: 0,
+    });
+    expect(evalRun.completedAt).toBeInstanceOf(Date);
   });
 
   test("step lifecycle: running upserts, completed stores input/output and a rounded duration", async () => {
@@ -343,6 +443,22 @@ describe("orchestrate (real adapters + registry)", () => {
       expect((await getRun(runId)).status).toBe("completed");
     },
   );
+
+  test("an eval-run item that finishes updates its eval run", async () => {
+    const { evalRunId, runIds } = await seedEvalRun(1, {
+      nodes: [node("a", "transform", { mapping: { x: "trigger" } })],
+      edges: [],
+    });
+
+    await orchestrate(runIds[0]);
+
+    expect((await getRun(runIds[0])).status).toBe("completed");
+    expect(await getEvalRun(evalRunId)).toMatchObject({
+      status: "completed",
+      completedItems: 1,
+      failedItems: 0,
+    });
+  });
 
   test("a failing step marks the step and run failed and stops downstream levels", async () => {
     const runId = await seedRun(

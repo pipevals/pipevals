@@ -1,6 +1,7 @@
 import { eq, and } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { pipelineRuns, stepResults } from "@/lib/db/pipeline-schema";
+import { refreshEvalRunStatus } from "./refresh-eval-run-status";
 import type {
   PersistenceAdapter,
   GraphSnapshot,
@@ -32,13 +33,19 @@ export const persistenceAdapter: PersistenceAdapter = {
   ) {
     "use step";
     const now = new Date();
-    await db
+    const [run] = await db
       .update(pipelineRuns)
       .set({
         status,
         ...(status === "running" ? { startedAt: now } : { completedAt: now }),
       })
-      .where(eq(pipelineRuns.id, runId));
+      .where(eq(pipelineRuns.id, runId))
+      .returning({ evalRunId: pipelineRuns.evalRunId });
+
+    // Keep the eval run's status and counters current as its items finish.
+    if (status !== "running" && run?.evalRunId) {
+      await refreshEvalRunStatus(run.evalRunId);
+    }
   },
 
   async recordStepRunning(runId: string, nodeId: string) {

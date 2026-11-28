@@ -182,7 +182,7 @@ describe("eval run API (PGlite integration)", () => {
       expect(res.status).toBe(404);
     });
 
-    describe("workflow start failures", () => {
+    describe("workflow start", () => {
       function failStarts(times: number) {
         for (let i = 0; i < times; i++) {
           mockWorkflowStart.mockImplementationOnce(() =>
@@ -224,6 +224,25 @@ describe("eval run API (PGlite integration)", () => {
         expect(evalRun.failedItems).toBe(1);
         expect(evalRun.startedAt).toBeInstanceOf(Date);
         expect(evalRun.completedAt).toBeNull();
+      });
+
+      test("an item that finishes while the others start is counted", async () => {
+        mockWorkflowStart.mockImplementationOnce(async (...args: unknown[]) => {
+          const [runId] = args[1] as [string];
+          await testDb
+            .update(pipelineRuns)
+            .set({ status: "completed", completedAt: new Date() })
+            .where(eq(pipelineRuns.id, runId));
+          return { runId: `wf-${runId}` };
+        });
+        const { evalRun } = await trigger();
+
+        expect(evalRun).toMatchObject({
+          status: "running",
+          completedItems: 1,
+          failedItems: 0,
+          completedAt: null,
+        });
       });
 
       test("when every start fails the eval run fails with completedAt", async () => {
@@ -309,6 +328,65 @@ describe("eval run API (PGlite integration)", () => {
   });
 
   describe("GET /api/pipelines/:id/eval-runs/:evalRunId", () => {
+    test("a started eval run whose items are all still queued is running", async () => {
+      const trigRes = await triggerEvalRun(
+        postJson(`/api/pipelines/${pipelineId}/eval-runs`, { datasetId }),
+        makePipelineParams(pipelineId),
+      );
+      const { evalRunId } = await trigRes.json();
+
+      const res = await getEvalRun(
+        new Request("http://localhost"),
+        makeEvalRunParams(pipelineId, evalRunId),
+      );
+      const detail = await res.json();
+      expect(detail.runs.map((r: { status: string }) => r.status)).toEqual([
+        "pending",
+        "pending",
+        "pending",
+      ]);
+      expect(detail).toMatchObject({
+        status: "running",
+        completedItems: 0,
+        failedItems: 0,
+        completedAt: null,
+      });
+
+      const [saved] = await testDb
+        .select()
+        .from(evalRuns)
+        .where(eq(evalRuns.id, evalRunId));
+      expect(saved.status).toBe("running");
+    });
+
+    test("returns status, counters and completedAt saved from all its runs", async () => {
+      const trigRes = await triggerEvalRun(
+        postJson(`/api/pipelines/${pipelineId}/eval-runs`, { datasetId }),
+        makePipelineParams(pipelineId),
+      );
+      const { evalRunId } = await trigRes.json();
+      // Finish the runs behind the eval run's back, as a lost update would.
+      await testDb
+        .update(pipelineRuns)
+        .set({ status: "completed", completedAt: new Date() })
+        .where(eq(pipelineRuns.evalRunId, evalRunId));
+
+      const res = await getEvalRun(
+        new Request("http://localhost"),
+        makeEvalRunParams(pipelineId, evalRunId),
+      );
+      const detail = await res.json();
+      expect(detail).toMatchObject({ status: "completed", completedItems: 3 });
+      expect(detail.completedAt).not.toBeNull();
+
+      const [saved] = await testDb
+        .select()
+        .from(evalRuns)
+        .where(eq(evalRuns.id, evalRunId));
+      expect(saved.status).toBe("completed");
+      expect(new Date(detail.completedAt)).toEqual(saved.completedAt!);
+    });
+
     test("404 on nonexistent eval run", async () => {
       const res = await getEvalRun(
         new Request("http://localhost"),
