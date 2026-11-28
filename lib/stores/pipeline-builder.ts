@@ -218,8 +218,11 @@ export const usePipelineBuilderStore = create<PipelineBuilderState>(
       const safeChanges = changes.filter(
         (c) => !(c.type === "remove" && c.id === TRIGGER_NODE_ID),
       );
-      // Dimension changes are internal ReactFlow measurements, not user edits
-      const userChanges = safeChanges.filter((c) => c.type !== "dimensions");
+      // Dimension changes are internal ReactFlow measurements and selection
+      // changes are not edits — neither pushes history or marks dirty
+      const userChanges = safeChanges.filter(
+        (c) => c.type !== "dimensions" && c.type !== "select",
+      );
       // While a node is being dragged, suppress history pushes — only push on
       // the final position event (dragging: false) so a full drag is one undo step.
       const isDragging = safeChanges.some(

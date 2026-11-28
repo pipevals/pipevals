@@ -12,6 +12,11 @@ mock.module("@xyflow/react", () => ({
           n.id === change.id ? { ...n, position: change.position } : n,
         );
       }
+      if (change.type === "select") {
+        result = result.map((n: any) =>
+          n.id === change.id ? { ...n, selected: change.selected } : n,
+        );
+      }
     }
     return result;
   },
@@ -348,6 +353,41 @@ describe("undo / redo", () => {
 
     expect(usePipelineBuilderStore.getState().canUndo()).toBe(false);
     expect(usePipelineBuilderStore.getState().dirty).toBe(false);
+  });
+
+  // --- node selection doesn't push history ---
+
+  test("onNodesChange with only select changes does not push history or mark dirty", () => {
+    usePipelineBuilderStore.setState({
+      nodes: [makeNode({ id: "n1" }), makeNode({ id: "n2", selected: true })],
+      saveError: "Failed to save pipeline",
+    });
+
+    usePipelineBuilderStore.getState().onNodesChange([
+      { type: "select", id: "n1", selected: true },
+      { type: "select", id: "n2", selected: false },
+    ]);
+
+    const s = usePipelineBuilderStore.getState();
+    expect(s.nodes.map((n) => n.selected)).toEqual([true, false]);
+    expect(s.canUndo()).toBe(false);
+    expect(s.dirty).toBe(false);
+    expect(s.saveError).toBe("Failed to save pipeline");
+  });
+
+  test("selecting a node after an undo keeps the redo stack", () => {
+    usePipelineBuilderStore.setState({ nodes: [makeNode({ id: "n1" })] });
+    usePipelineBuilderStore.getState().updateNodeLabel("n1", "Renamed");
+    usePipelineBuilderStore.getState().undo();
+
+    usePipelineBuilderStore
+      .getState()
+      .onNodesChange([{ type: "select", id: "n1", selected: true }]);
+    usePipelineBuilderStore.getState().redo();
+
+    expect(usePipelineBuilderStore.getState().nodes[0].data.label).toBe(
+      "Renamed",
+    );
   });
 
   // --- redo is cleared on new mutation ---
