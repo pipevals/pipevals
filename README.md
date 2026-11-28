@@ -31,7 +31,7 @@ Four built-in step types that cover the full evaluation loop:
 
 ### Durable Execution
 
-Pipelines run on Vercel Workflow with graph snapshots taken at trigger time. Steps execute in topological order with parallel branches where possible. Human review steps suspend execution via workflow hooks and resume automatically when all reviews are submitted.
+Pipelines run on Vercel Workflow with graph snapshots taken at trigger time. Steps execute in topological order with parallel branches where possible. Human review steps suspend execution via workflow hooks and resume automatically when all reviews are submitted. Execution is handled by [`@pipevals/workflow-walker`](https://github.com/pipevals/workflow-walker), a durable DAG walker extracted from this project that also runs on Inngest, Cloudflare Workflows and AWS Lambda durable functions.
 
 ### Datasets & Eval Runs
 
@@ -43,20 +43,22 @@ Pause pipelines at review steps with configurable rubrics — rating scales, boo
 
 ### Metrics Dashboard
 
-Track evaluation quality over time with trend charts, score distributions, step duration breakdowns, and pass rates. View metrics per-run or aggregated across eval runs. Drill into individual runs from the dashboard.
+See where quality stands and where it's headed: pass rate, average score and run duration at a glance, plus metric trends across runs and across eval runs, all populated automatically from your pipeline runs.
 
 ### Templates
 
-Start from pre-built pipeline patterns or save your own. Ships with two seed templates:
+Start from pre-built pipeline patterns or save your own. Ships with three seed templates:
 
 - **AI-as-a-Judge** — Generate a response, score it with a judge model, capture metrics.
 - **Model A/B Comparison** — Run two models in parallel, merge responses, judge both, capture comparative scores.
+- **Human-in-the-Loop Review** — Generate a response, pause for a human reviewer to score it on accuracy, tone and helpfulness, then capture metrics.
 
 ## Getting Started
 
 ### Prerequisites
 
-- [Bun](https://bun.sh)
+- [Bun](https://bun.sh) 1.4.5 or later
+- Node.js 22.19 or later (AI SDK 7 and the sandbox SDK need it)
 - PostgreSQL
 - [Vercel AI Gateway](https://vercel.com/ai-gateway) API key (for real runs)
 
@@ -86,6 +88,18 @@ bun dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000) and sign in with `demo@pipe.evals` / `pipevals-dev`.
+
+## Development
+
+```bash
+bun check             # type check (bun check, the "check" script)
+bun run test          # unit and integration tests (PGlite, no database needed)
+bun fmt               # format; bun run format:check in CI
+bun run lint          # ESLint
+bun run workflow:web  # local Vercel Workflow observability UI
+```
+
+Browser smoke tests live in [`tests/e2e`](tests/e2e/README.md) and run against a dev server with seeded data.
 
 ## Specs
 
