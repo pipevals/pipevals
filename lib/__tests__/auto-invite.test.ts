@@ -18,12 +18,14 @@ import { runMigrations } from "@/lib/__tests__/run-migrations";
 type DrizzleDb = ReturnType<typeof drizzle<typeof schema>>;
 
 function createTestAuth(db: DrizzleDb) {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let authRef: any;
-  const hook = createAutoInviteHook(db, (params) =>
-    authRef.api.addMember(params),
-  );
-  authRef = betterAuth({
+  // The hook adds members as "guest", a role this test auth's default roles
+  // don't list, so the call is typed by the API instead.
+  const addMember: Parameters<typeof createAutoInviteHook>[1] = (params) =>
+    authRef.api.addMember(
+      params as Parameters<typeof authRef.api.addMember>[0],
+    );
+  const hook = createAutoInviteHook(db, addMember);
+  const authRef = betterAuth({
     secret: "test-secret-at-least-32-characters-long",
     baseURL: "http://test.local",
     database: drizzleAdapter(db, { provider: "pg" }),

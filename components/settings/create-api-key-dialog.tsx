@@ -90,7 +90,7 @@ export function CreateApiKeyDialog({
             <DialogHeader>
               <DialogTitle>API key created</DialogTitle>
               <DialogDescription>
-                Copy your key now. You won't be able to see it again.
+                Copy your key now. You won’t be able to see it again.
               </DialogDescription>
             </DialogHeader>
             <div className="flex items-center gap-2">

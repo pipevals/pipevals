@@ -15,8 +15,6 @@ type AddMemberParams = {
   body: { userId: string; organizationId: string; role: string };
 };
 
-let addMemberFn: (params: AddMemberParams) => Promise<unknown>;
-
 const secret = process.env.BETTER_AUTH_SECRET;
 if (!secret || secret.length < 32) {
   throw new Error(
@@ -97,7 +95,9 @@ export const auth = betterAuth({
   ],
 });
 
-addMemberFn = (params) =>
+// The hook above calls this; `auth` can't reference itself in its own
+// initializer, so it goes through a function declared afterwards.
+const addMemberFn = (params: AddMemberParams): Promise<unknown> =>
   auth.api.addMember({
     body: { ...params.body, role: "guest" as const },
   });
