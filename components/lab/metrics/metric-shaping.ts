@@ -433,6 +433,8 @@ export function sortByTime<T extends { createdAt: string }>(runs: T[]): T[] {
 export interface PeriodComparison {
   current: { start: number; end: number; mean: number | null; count: number };
   previous: { start: number; end: number; mean: number | null; count: number };
+  /** Whether the runs reach back to the start of the previous period. */
+  covered: boolean;
   delta: number | null;
   kind: ChangeKind | null;
 }
@@ -475,8 +477,14 @@ export function comparePeriods(
   };
   const cur = bucket(windows.current.start, windows.current.end);
   const prev = bucket(windows.previous.start, windows.previous.end);
+  // A previous window the runs only partly reach (a pipeline younger than
+  // two periods) is not a fair baseline, so there is nothing to compare.
+  const firstRun = Math.min(
+    ...runs.map((r) => parseTime(r.createdAt) ?? Infinity),
+  );
+  const covered = firstRun <= windows.previous.start + DAY_MS;
   const curMean = mean(cur);
-  const prevMean = mean(prev);
+  const prevMean = covered ? mean(prev) : null;
   let kind: ChangeKind | null = null;
   if (curMean != null && prevMean != null) {
     kind = classifyChange(metricDirection(name), prevMean, curMean);
@@ -491,6 +499,7 @@ export function comparePeriods(
   return {
     current: { ...windows.current, mean: curMean, count: cur.length },
     previous: { ...windows.previous, mean: prevMean, count: prev.length },
+    covered,
     delta: curMean != null && prevMean != null ? curMean - prevMean : null,
     kind,
   };

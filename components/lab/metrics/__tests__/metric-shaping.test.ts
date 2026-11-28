@@ -226,7 +226,7 @@ describe("comparePeriods", () => {
 
   test("calls a difference inside the run-to-run noise flat", () => {
     const noisy = [
-      run("2026-11-15T12:00:00Z", { accuracy: 0.5 }),
+      run("2026-11-14T12:00:00Z", { accuracy: 0.5 }),
       run("2026-11-17T12:00:00Z", { accuracy: 0.9 }),
       run("2026-11-19T12:00:00Z", { accuracy: 0.6 }),
       run("2026-11-22T12:00:00Z", { accuracy: 0.95 }),
@@ -236,6 +236,20 @@ describe("comparePeriods", () => {
     const p = comparePeriods(noisy, "accuracy", end, 7);
     expect(p.delta).toBeCloseTo(0.0667, 3);
     expect(p.kind).toBe("flat");
+  });
+
+  test("does not compare against a period the runs only partly reach", () => {
+    // The first run is two days into the previous week.
+    const young = runs
+      .slice(1)
+      .map((r, i) =>
+        i === 0 ? { ...r, createdAt: "2026-11-16T12:00:00Z" } : r,
+      );
+    const p = comparePeriods(young, "accuracy", end, 7);
+    expect(p.covered).toBe(false);
+    expect(p.previous.mean).toBeNull();
+    expect(p.delta).toBeNull();
+    expect(p.current.mean).toBeCloseTo(0.85);
   });
 });
 

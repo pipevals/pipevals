@@ -83,6 +83,21 @@ describe("buildTrendModel", () => {
     expect(model.counts.failed).toBe(3);
     expect(model.summary.title).toBe("No metrics captured yet");
   });
+
+  test("reports no shift and no week-on-week change for a young pipeline", () => {
+    const model = buildTrendModel(
+      metricRuns.slice(0, 14),
+      metricNames,
+      evalRunPoints.slice(0, 1),
+    )!;
+    expect(model.summary.title).toBe("No clear shift in quality");
+    for (const track of model.tracks) {
+      expect(track.shift).toBeNull();
+      expect(track.period.covered).toBe(false);
+      expect(track.period.delta).toBeNull();
+      expect(track.period.current.mean).not.toBeNull();
+    }
+  });
 });
 
 describe("summarizeShifts", () => {

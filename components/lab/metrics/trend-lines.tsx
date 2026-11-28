@@ -232,12 +232,15 @@ function MetricTrack({
             <p className="text-xs text-muted-foreground">
               {period.current.count === 0
                 ? "No runs in the last 7 days"
-                : "No runs the week before to compare"}
+                : !period.covered
+                  ? "Under two weeks of runs, nothing to compare yet"
+                  : "No runs the week before to compare"}
             </p>
           )}
           <p className="text-xs text-muted-foreground">
-            {windowLabel(period.current.start, period.current.end)} vs{" "}
-            {windowLabel(period.previous.start, period.previous.end)}
+            {windowLabel(period.current.start, period.current.end)}
+            {period.covered &&
+              ` vs ${windowLabel(period.previous.start, period.previous.end)}`}
           </p>
         </>
       }
@@ -261,6 +264,7 @@ function MetricTrack({
           <YAxis
             domain={track.yDomain}
             ticks={track.yTicks}
+            interval={0}
             width={Y_AXIS_WIDTH}
             tickLine={false}
             axisLine={false}
@@ -327,13 +331,23 @@ function OutcomeTrack({ model }: { model: TrendModel }) {
           <p className="text-xs text-foreground">
             {counts.completed} of {counts.total} completed
           </p>
-          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <svg width="10" height="10" aria-hidden>
-              <FailMark cx={5} cy={5} />
-            </svg>
-            {counts.failed === 1 ? "1 failed" : `${counts.failed} failed`}
-            {counts.other > 0 && `, ${counts.other} cancelled`}
-          </p>
+          {counts.failed + counts.other > 0 ? (
+            <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              {counts.failed > 0 && (
+                <svg width="10" height="10" aria-hidden>
+                  <FailMark cx={5} cy={5} />
+                </svg>
+              )}
+              {[
+                counts.failed > 0 && `${counts.failed} failed`,
+                counts.other > 0 && `${counts.other} cancelled`,
+              ]
+                .filter(Boolean)
+                .join(", ")}
+            </p>
+          ) : (
+            <p className="text-xs text-muted-foreground">None failed</p>
+          )}
         </>
       }
     >
