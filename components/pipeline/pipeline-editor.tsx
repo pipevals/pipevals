@@ -24,7 +24,13 @@ const PipelineCanvas = dynamic(
   },
 );
 
-export function PipelineEditor({ pipelineId }: { pipelineId: string }) {
+export function PipelineEditor({
+  pipelineId,
+  sandboxEnabled = false,
+}: {
+  pipelineId: string;
+  sandboxEnabled?: boolean;
+}) {
   const { loading } = usePipelineLoader(pipelineId);
 
   if (loading) {
@@ -35,7 +41,7 @@ export function PipelineEditor({ pipelineId }: { pipelineId: string }) {
     <ReactFlowProvider>
       <div className="flex min-h-0 flex-1 flex-col">
         <div className="flex min-h-0 flex-1">
-          <NodePalette />
+          <NodePalette sandboxEnabled={sandboxEnabled} />
           <div className="min-w-0 flex-1">
             <PipelineCanvas />
           </div>

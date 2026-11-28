@@ -9,6 +9,7 @@ import { TriggerInputsPanel } from "./trigger-inputs-panel";
 import { ModelCombobox } from "./model-combobox";
 import { Field, Input, Label, Select, Textarea } from "./config-fields";
 import { ApiRequestFields } from "./api-request-fields";
+import { SandboxFields } from "./sandbox-fields";
 import { portRegistry } from "@/lib/pipeline/steps/ports";
 import { formatExpressionError, parse } from "@/lib/pipeline/expression";
 import type { StepType } from "@/lib/pipeline/types";
@@ -116,44 +117,6 @@ function AiSdkFields({
           value={config.maxTokens ?? ""}
           onChange={(v) => onUpdate({ maxTokens: v ? parseInt(v) : undefined })}
           placeholder="Optional"
-        />
-      </Field>
-    </>
-  );
-}
-
-function SandboxFields({
-  config,
-  onUpdate,
-}: {
-  config: SandboxConfig;
-  onUpdate: (c: Partial<SandboxConfig>) => void;
-}) {
-  return (
-    <>
-      <Field label="Runtime">
-        <Select
-          value={config.runtime}
-          onChange={(v) => onUpdate({ runtime: v as "node" | "python" })}
-          options={[
-            { value: "node", label: "Node.js" },
-            { value: "python", label: "Python" },
-          ]}
-        />
-      </Field>
-      <Field label="Code">
-        <Textarea
-          value={config.code}
-          onChange={(v) => onUpdate({ code: v })}
-          placeholder="module.exports = async (input) => { ... }"
-          rows={6}
-        />
-      </Field>
-      <Field label="Timeout (ms)">
-        <Input
-          type="number"
-          value={config.timeout}
-          onChange={(v) => onUpdate({ timeout: parseInt(v) || 30000 })}
         />
       </Field>
     </>

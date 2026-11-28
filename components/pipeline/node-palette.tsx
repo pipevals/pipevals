@@ -16,7 +16,6 @@ interface PaletteEntry {
   icon: string;
   color: string;
   description: string;
-  disabled?: boolean;
 }
 
 interface PaletteCategory {
@@ -48,7 +47,6 @@ const categories: PaletteCategory[] = [
         icon: "S",
         color: "bg-amber-600",
         description: "Execute code in a sandbox",
-        disabled: true,
       },
     ],
   },
@@ -104,7 +102,12 @@ function onDragStart(event: DragEvent, type: StepType) {
   event.dataTransfer.effectAllowed = "move";
 }
 
-export function NodePalette() {
+export function NodePalette({
+  sandboxEnabled = false,
+}: {
+  /** Whether this deployment sets SANDBOX_STEPS=enabled. */
+  sandboxEnabled?: boolean;
+}) {
   const readOnly = useOrgRoleStore(selectReadOnly);
   return (
     <aside className="flex w-56 shrink-0 flex-col border-r border-border bg-background">
@@ -121,17 +124,16 @@ export function NodePalette() {
               {category.name}
             </div>
             {category.entries.map((entry) => {
-              const isDisabled = entry.disabled || readOnly;
+              const unavailable = entry.type === "sandbox" && !sandboxEnabled;
+              const isDisabled = unavailable || readOnly;
               const node = (
                 <div
                   key={entry.type}
                   draggable={!isDisabled}
-                  onDragStart={(e) =>
-                    !entry.disabled && onDragStart(e, entry.type)
-                  }
+                  onDragStart={(e) => !isDisabled && onDragStart(e, entry.type)}
                   className={cn(
                     "flex items-center gap-2.5 rounded-md border border-transparent px-3 py-2 transition-colors",
-                    entry.disabled
+                    unavailable
                       ? "cursor-default opacity-40"
                       : readOnly
                         ? "cursor-default opacity-50"
@@ -142,7 +144,7 @@ export function NodePalette() {
                     className={cn(
                       "flex h-6 w-6 shrink-0 items-center justify-center rounded text-[10px] font-bold text-white",
                       entry.color,
-                      entry.disabled && "grayscale",
+                      unavailable && "grayscale",
                     )}
                   >
                     {entry.icon}
@@ -152,18 +154,21 @@ export function NodePalette() {
                       {entry.label}
                     </div>
                     <div className="truncate text-[10px] text-muted-foreground">
-                      {entry.disabled ? "Coming soon" : entry.description}
+                      {unavailable
+                        ? "Not enabled on this deployment"
+                        : entry.description}
                     </div>
                   </div>
                 </div>
               );
 
-              if (entry.disabled) {
+              if (unavailable) {
                 return (
                   <Tooltip key={entry.type}>
                     <TooltipTrigger asChild>{node}</TooltipTrigger>
                     <TooltipContent side="right">
-                      <p>Soon&trade;</p>
+                      <p>Sandbox steps start billable sandboxes.</p>
+                      <p>Set SANDBOX_STEPS=enabled to turn them on.</p>
                     </TooltipContent>
                   </Tooltip>
                 );

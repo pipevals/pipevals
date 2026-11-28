@@ -2,7 +2,7 @@
 
 ### Requirement: Sandbox step
 
-The system SHALL provide a `sandbox` step type that executes user-defined code in an isolated sandbox environment. Config MUST include runtime ("node" or "python"), code (string), and `timeoutMs` (default 30000, at most 300000). The handler MUST pass the step's input to the code (see "Sandbox code contract") and return the code's result.
+The system SHALL provide a `sandbox` step type that executes user-defined code in an isolated sandbox environment. Config MUST include runtime ("node" or "python"), code (string), and `timeout` in milliseconds (default 30000, at most 300000). The handler MUST pass the step's input to the code (see "Sandbox code contract") and return the code's result.
 
 #### Scenario: Execute scoring code
 

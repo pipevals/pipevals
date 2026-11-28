@@ -19,7 +19,7 @@ The sandbox step is built, but the palette shows it as "Coming soon", and it isn
 - **Isolation:**
   - Network is `deny-all` by default, with an optional `allowDomains` list.
   - `env` passes environment variables whose values can use `{{secrets.NAME}}` (from the org secrets change).
-- **Time:** `timeoutMs` (default 30 s, at most 5 minutes) bounds your code with an abort signal. Overrunning it stops the sandbox and fails with `SandboxTimeoutError`, without retrying.
+- **Time:** `timeout`, in milliseconds (default 30 s, at most 5 minutes), bounds your code with an abort signal. Overrunning it stops the sandbox and fails with `SandboxTimeoutError`, without retrying.
 - **Retries:**
   - Errors in your code and timeouts fail at once, with the last 4 KB of stderr and stdout.
   - Failures to create or reach a sandbox are retried.
@@ -36,7 +36,7 @@ The sandbox step is built, but the palette shows it as "Coming soon", and it isn
 
 ## Impact
 
-- `lib/pipeline/steps/sandbox.ts`, `SandboxFields`, the palette, and a new `SANDBOX_STEPS` environment variable.
+- `lib/pipeline/sandbox-runner.ts` (the step's logic, which `steps/sandbox.ts` calls from its `"use step"` body), `SandboxFields`, the palette, and a new `SANDBOX_STEPS` environment variable.
 - This depends on the org secrets change, for `env`.
 - The editor never offered this step, so stored sandbox configs are unlikely. One written in the old function-body style fails with a message asking for a default export.
 - Running locally needs Vercel credentials (`vercel env pull` provides `VERCEL_OIDC_TOKEN`); on Vercel they come from the deployment automatically.

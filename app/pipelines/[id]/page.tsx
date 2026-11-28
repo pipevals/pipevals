@@ -9,6 +9,7 @@ import { PipelineSubNav } from "@/components/pipeline/pipeline-sub-nav";
 import { PipelineToolbar } from "@/components/pipeline/toolbar";
 import { PipelineEditor } from "@/components/pipeline/pipeline-editor";
 import { RoleInit } from "@/components/role-init";
+import { sandboxStepsEnabled } from "@/lib/pipeline/sandbox-limits";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -37,7 +38,7 @@ export default async function PipelineEditorPage({ params }: Props) {
         pipelineSlug={pipeline.slug}
         actions={<PipelineToolbar />}
       />
-      <PipelineEditor pipelineId={id} />
+      <PipelineEditor pipelineId={id} sandboxEnabled={sandboxStepsEnabled()} />
     </div>
   );
 }

@@ -5,12 +5,12 @@
 1. Refuse the step unless `SANDBOX_STEPS=enabled`, with a `FatalError`.
 2. Resolve `env` secrets, then call `Sandbox.create`:
    - `runtime` is `node24` or `python3.13`.
-   - `timeout` is `timeoutMs` plus 60 seconds for setup.
+   - The sandbox's `timeout` is the step's `timeout` plus 60 seconds for setup.
    - `networkPolicy` is `"deny-all"`, or `{ allow: allowDomains }`.
 
    A creation failure is a `RetryableError`, so a capacity or quota error is retried.
 3. Write `input.json`, your code (`main.mjs` or `main.py`) and the fixed wrapper (`run.mjs` or `run.py`).
-4. Call `runCommand({ cmd, args: [wrapper], env, signal: AbortSignal.timeout(timeoutMs) })`.
+4. Call `runCommand({ cmd, args: [wrapper], env, signal: AbortSignal.timeout(timeout) })`.
    - An abort throws `SandboxTimeoutError` as a `FatalError`.
    - A non-zero exit throws a `FatalError` with the last 4 KB of stderr and stdout, secrets redacted.
 5. Read `result.json`. A non-object result becomes `{ value }`.
