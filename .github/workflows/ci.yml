@@ -1,0 +1,68 @@
+# Follows gesposito/open-sourcing: GHA-02 SHA pins, GHA-04 no default
+# permissions, GHA-07 no persisted credentials, GHA-20 timeouts, GHA-21
+# superseded PR runs cancelled.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  verify:
+    name: Types, format, lint, specs and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The CLIs (next, eslint, openspec) run on Node; Vercel runs Node 24.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5 # GHA-03: the same Bun as local and Vercel installs
+      - run: bun install --frozen-lockfile
+      - run: bun run check
+      - run: bun fmt --check
+      - run: bun run lint
+      - run: bun run spec
+      - run: bun run test
+
+  build:
+    name: Production build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
+      - run: bun install --frozen-lockfile
+      # `next build` alone: the `build` script also migrates the database,
+      # which only Vercel deploys do. These placeholders let the auth and
+      # database modules load; nothing connects with them.
+      - run: bunx next build
+        env:
+          BETTER_AUTH_SECRET: ci-placeholder-not-a-secret-32-chars-min
+          BETTER_AUTH_URL: http://localhost:3000
+          DATABASE_URL: postgres://ci:ci@localhost:5432/ci
