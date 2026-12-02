@@ -6,7 +6,7 @@ Give users a settings page where they can list, create and revoke their API keys
 ## Requirements
 
 ### Requirement: Settings layout with sidebar navigation
-The system SHALL provide a settings layout at `/settings` with a sidebar listing available settings pages. The sidebar MUST include a link to "API Keys". Navigating to `/settings` MUST redirect to `/settings/api-keys`.
+The system SHALL provide a settings layout at `/settings` with a sidebar listing available settings pages. The sidebar MUST include links to "API Keys" and "Secrets". Navigating to `/settings` MUST redirect to `/settings/api-keys`.
 
 #### Scenario: Navigate to settings
 - **WHEN** a user navigates to `/settings`
@@ -19,6 +19,10 @@ The system SHALL provide a settings layout at `/settings` with a sidebar listing
 #### Scenario: Unauthenticated user
 - **WHEN** an unauthenticated user navigates to `/settings/api-keys`
 - **THEN** the system redirects to `/sign-in`
+
+#### Scenario: Secrets link
+- **WHEN** a user is on `/settings/secrets`
+- **THEN** the sidebar shows "Secrets" highlighted as active
 
 ### Requirement: List API keys
 The system SHALL display a table of the current user's API keys on the `/settings/api-keys` page. Each row MUST show the key name, key prefix (first few characters), creation date, expiration date, and status (active or expired). The table MUST be sorted by most recently created first.
