@@ -64,13 +64,31 @@ export function shieldSecretReferences<T>(value: T): {
   };
 }
 
+/**
+ * A secret as sent, as well as written: escaped inside a JSON body or
+ * percent-encoded in a URL, which is how an API that echoes the request
+ * returns it.
+ */
+function sentForms(secret: string): string[] {
+  const forms = new Set([secret, JSON.stringify(secret).slice(1, -1)]);
+  for (const encode of [encodeURIComponent, encodeURI]) {
+    try {
+      forms.add(encode(secret));
+    } catch {
+      // A lone surrogate can't be percent-encoded, so it isn't sent that way.
+    }
+  }
+  return [...forms];
+}
+
 function redactString(s: string, resolved: ResolvedSecrets): string {
   const entries = [...resolved]
     .filter(([, v]) => v.length >= MIN_REDACTED_LENGTH)
+    .flatMap(([name, v]) => sentForms(v).map((form) => [name, form] as const))
     // Longest first, so a value that contains another is replaced whole.
     .sort(([, a], [, b]) => b.length - a.length);
-  for (const [name, secret] of entries) {
-    s = s.split(secret).join(`[secret ${name}]`);
+  for (const [name, form] of entries) {
+    s = s.split(form).join(`[secret ${name}]`);
   }
   return s;
 }

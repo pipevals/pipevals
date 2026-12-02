@@ -82,6 +82,22 @@ describe("API request secrets", () => {
     expect(received.at(-1)?.body).toBe(`{"key":"${TOKEN}"}`);
   });
 
+  test("redacts a secret the API echoes back escaped", async () => {
+    const tricky = 'sk"live\\0123\nxyz';
+    await createSecret(owner.organizationId, "TRICKY", tricky, owner.userId);
+    const result = await runApiRequest(
+      config({ headers: {}, bodyTemplate: { key: "{{secrets.TRICKY}}" } }),
+      { steps: {}, trigger: {} },
+      attempt,
+      local,
+    );
+    expect(received.at(-1)?.body).toBe(JSON.stringify({ key: tricky }));
+    expect(result.body).toEqual({
+      echoedAuth: null,
+      echoedBody: '{"key":"[secret TRICKY]"}',
+    });
+  });
+
   test("redacts the secret from an error", async () => {
     const error = (await runApiRequest(
       config({ url: `http://localhost:${server.port}/reject` }),

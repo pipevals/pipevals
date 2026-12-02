@@ -79,6 +79,16 @@ describe("redaction", () => {
     });
   });
 
+  test("redacts a secret escaped in JSON or encoded in a URL", () => {
+    const tricky = new Map([["TRICKY", 'p"a\\s\ns w/rd']]);
+    const body = JSON.stringify({ key: tricky.get("TRICKY") });
+    const url = `https://api.example.com/?key=${encodeURIComponent(tricky.get("TRICKY")!)}`;
+    expect(redactSecrets({ data: body, url }, tricky)).toEqual({
+      data: '{"key":"[secret TRICKY]"}',
+      url: "https://api.example.com/?key=[secret TRICKY]",
+    });
+  });
+
   test("leaves values shorter than 4 characters", () => {
     expect(redactSecrets("abc abcd", resolved)).toBe("abc abcd");
   });
