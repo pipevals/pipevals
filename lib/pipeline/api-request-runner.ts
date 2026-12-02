@@ -19,7 +19,7 @@ import {
   findSecretReferences,
   redactError,
   redactSecrets,
-  substituteSecrets,
+  shieldSecretReferences,
   type ResolvedSecrets,
 } from "@/lib/secrets/references";
 import { SecretsNotConfiguredError } from "@/lib/secrets/crypto";
@@ -100,31 +100,28 @@ export async function runApiRequest(
   try {
     const context = { steps: input.steps, trigger: input.trigger };
     const method = config.method;
+    const { shielded, reveal } = shieldSecretReferences({
+      url: config.url,
+      headers: config.headers ?? {},
+      body: config.bodyTemplate,
+    });
+    const fill = (template: unknown) =>
+      reveal(resolveTemplate(template, context), secrets);
 
-    const url = substituteSecrets(
-      String(resolveTemplate(config.url, context)),
-      secrets,
-    );
+    const url = String(fill(shielded.url));
 
     const headers: Record<string, string> = {};
-    const templated = config.headers
-      ? (resolveTemplate(config.headers, context) as Record<string, unknown>)
-      : {};
-    for (const [name, value] of Object.entries(templated)) {
+    const filledHeaders = fill(shielded.headers) as Record<string, unknown>;
+    for (const [name, value] of Object.entries(filledHeaders)) {
       if (!name.trim()) continue;
-      headers[name] = substituteSecrets(String(value), secrets);
+      headers[name] = String(value);
     }
     const has = (name: string) =>
       Object.keys(headers).some((k) => k.toLowerCase() === name);
 
     let body: string | undefined;
-    if (config.bodyTemplate && method !== "GET") {
-      body = JSON.stringify(
-        substituteSecrets(
-          resolveTemplate(config.bodyTemplate, context),
-          secrets,
-        ),
-      );
+    if (shielded.body && method !== "GET") {
+      body = JSON.stringify(fill(shielded.body));
       if (!has("content-type")) headers["Content-Type"] = "application/json";
     }
     // Workflow keeps the step id across retries, so an API that honours the

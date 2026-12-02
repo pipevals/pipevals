@@ -37,6 +37,33 @@ export function substituteSecrets<T>(value: T, resolved: ResolvedSecrets): T {
   ) as T;
 }
 
+/**
+ * Swaps each `{{secrets.NAME}}` in a config for a placeholder that only this
+ * call knows. Fill in the config's templates from run data, then pass the
+ * result to `reveal`: it replaces those placeholders and nothing else, so a
+ * reference arriving in run data stays text even when the config loaded
+ * that secret, and a secret's value is never read as a template.
+ */
+export function shieldSecretReferences<T>(value: T): {
+  shielded: T;
+  reveal: <U>(filled: U, resolved: ResolvedSecrets) => U;
+} {
+  const nonce = crypto.randomUUID();
+  const placeholder = new RegExp(`\u0000${nonce}:([A-Z][A-Z0-9_]*)\u0000`, "g");
+  return {
+    shielded: mapStrings(value, (s) =>
+      s.replace(REFERENCE, (_, name: string) => `\u0000${nonce}:${name}\u0000`),
+    ) as T,
+    reveal: (filled, resolved) =>
+      mapStrings(filled, (s) =>
+        s.replace(
+          placeholder,
+          (_, name: string) => resolved.get(name) ?? `{{secrets.${name}}}`,
+        ),
+      ) as typeof filled,
+  };
+}
+
 function redactString(s: string, resolved: ResolvedSecrets): string {
   const entries = [...resolved]
     .filter(([, v]) => v.length >= MIN_REDACTED_LENGTH)

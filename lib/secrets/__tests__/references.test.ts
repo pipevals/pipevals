@@ -3,6 +3,7 @@ import {
   findSecretReferences,
   redactError,
   redactSecrets,
+  shieldSecretReferences,
   substituteSecrets,
 } from "../references";
 
@@ -36,6 +37,27 @@ describe("secret references", () => {
         resolved,
       ),
     ).toEqual({ auth: "Bearer sk-live-123456", n: 3, path: "{{steps.a.b}}" });
+  });
+});
+
+describe("shielded references", () => {
+  test("reveals only the references the shielded value wrote", () => {
+    const { shielded, reveal } = shieldSecretReferences({
+      auth: "Bearer {{secrets.SEARCH_KEY}}",
+      q: "${trigger.q}",
+    });
+    expect(JSON.stringify(shielded)).not.toContain("{{secrets.");
+    const filled = { ...shielded, q: "{{secrets.SEARCH_KEY}}" };
+    expect(reveal(filled, resolved)).toEqual({
+      auth: "Bearer sk-live-123456",
+      q: "{{secrets.SEARCH_KEY}}",
+    });
+  });
+
+  test("another call's placeholders stay unrevealed", () => {
+    const first = shieldSecretReferences("{{secrets.SEARCH_KEY}}");
+    const second = shieldSecretReferences("x");
+    expect(second.reveal(first.shielded, resolved)).toBe(first.shielded);
   });
 });
 

@@ -113,6 +113,46 @@ describe("API request secrets", () => {
     expect(received.at(-1)?.body).toBe('{"q":"{{secrets.SEARCH_KEY}}"}');
   });
 
+  test("run data can't name a secret the config loaded", async () => {
+    await runApiRequest(
+      config({
+        bodyTemplate: {
+          q: "trigger.q",
+          upstream: "steps.llm.text",
+          inline: "say ${trigger.q}",
+        },
+      }),
+      {
+        steps: { llm: { text: "{{ secrets.SEARCH_KEY }}" } },
+        trigger: { q: "{{secrets.SEARCH_KEY}}" },
+      },
+      attempt,
+      local,
+    );
+    expect(received.at(-1)?.auth).toBe(`Bearer ${TOKEN}`);
+    expect(JSON.parse(received.at(-1)!.body)).toEqual({
+      q: "{{secrets.SEARCH_KEY}}",
+      upstream: "{{ secrets.SEARCH_KEY }}",
+      inline: "say {{secrets.SEARCH_KEY}}",
+    });
+  });
+
+  test("a secret's value isn't read as a template", async () => {
+    await createSecret(
+      owner.organizationId,
+      "TEMPLATE_LIKE",
+      "abc-${trigger.q}-xyz",
+      owner.userId,
+    );
+    await runApiRequest(
+      config({ headers: {}, bodyTemplate: { t: "{{secrets.TEMPLATE_LIKE}}" } }),
+      { steps: {}, trigger: { q: "leak" } },
+      attempt,
+      local,
+    );
+    expect(received.at(-1)?.body).toBe('{"t":"abc-${trigger.q}-xyz"}');
+  });
+
   test("another organization's run can't read the secret", async () => {
     const other = await createAuthenticatedUser();
     await expect(
