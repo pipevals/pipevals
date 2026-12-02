@@ -56,8 +56,13 @@ export function parseRetryAfter(
   return Math.min(Math.max(ms, 0), MAX_RETRY_AFTER_MS);
 }
 
-function describeBody(body: unknown): string {
-  const text = typeof body === "string" ? body : JSON.stringify(body);
+function describeBody(body: unknown, secrets: ResolvedSecrets): string {
+  // Redact the whole text before shortening it: a secret cut in half no
+  // longer matches, and the text also holds object keys and numbers.
+  const text = redactSecrets(
+    typeof body === "string" ? body : JSON.stringify(body),
+    secrets,
+  );
   return text.length > 500 ? `${text.slice(0, 500)}…` : text;
 }
 
@@ -170,8 +175,7 @@ export async function runApiRequest(
     }
     const { status } = response;
     const failOnErrorStatus = config.failOnErrorStatus !== false;
-    // Redact before shortening: a secret cut in half no longer matches.
-    const message = `API request failed with status ${status}: ${describeBody(redactSecrets(responseBody, secrets))}`;
+    const message = `API request failed with status ${status}: ${describeBody(responseBody, secrets)}`;
 
     if (status === 429 || status >= 500) {
       const lastAttempt = attempt.attempt >= attempt.maxAttempts;

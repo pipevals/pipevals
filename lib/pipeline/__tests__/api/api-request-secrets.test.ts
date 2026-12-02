@@ -11,6 +11,7 @@ const { createSecret } = await import("@/lib/secrets/store");
 type ApiRequestConfig = import("@/lib/pipeline/types").ApiRequestConfig;
 
 const TOKEN = "sk-live-0123456789";
+const NUMERIC = "987654321";
 const attempt = { stepId: "step_1", attempt: 1, maxAttempts: 4 };
 const local = { allowLocalhost: true };
 let owner: TestContext;
@@ -20,6 +21,7 @@ const received: { auth: string | null; body: string }[] = [];
 beforeAll(async () => {
   owner = await createAuthenticatedUser();
   await createSecret(owner.organizationId, "SEARCH_KEY", TOKEN, owner.userId);
+  await createSecret(owner.organizationId, "PIN", NUMERIC, owner.userId);
   server = Bun.serve({
     port: 0,
     async fetch(req) {
@@ -29,6 +31,17 @@ beforeAll(async () => {
       const url = new URL(req.url);
       if (url.pathname === "/reject") {
         return Response.json({ error: `bad token ${auth}` }, { status: 401 });
+      }
+      if (url.pathname === "/reject-key") {
+        // The token as a JSON key, across the 500-character cut.
+        const pad = "x".repeat(Number(url.searchParams.get("pad")));
+        return Response.json({ [`${pad}${auth}`]: 1 }, { status: 403 });
+      }
+      if (url.pathname === "/reject-number") {
+        return new Response(`{"pin":${NUMERIC}}`, { status: 403 });
+      }
+      if (url.pathname === "/echo-key") {
+        return Response.json({ [auth ?? ""]: "seen" });
       }
       if (url.pathname === "/reject-long") {
         // Puts the token across the 500-character cut of the error message.
@@ -121,6 +134,42 @@ describe("API request secrets", () => {
     ).catch((e) => e)) as Error;
     expect(error).toBeInstanceOf(FatalError);
     expect(error.message).not.toContain("sk-live");
+  });
+
+  test("an error cut short keeps no part of a secret used as a key", async () => {
+    // The key starts after '{"' and "Bearer ", so the token crosses 500.
+    const error = (await runApiRequest(
+      config({ url: `http://localhost:${server.port}/reject-key?pad=483` }),
+      { steps: {}, trigger: {} },
+      attempt,
+      local,
+    ).catch((e) => e)) as Error;
+    expect(error).toBeInstanceOf(FatalError);
+    expect(error.message).not.toContain("sk-live");
+  });
+
+  test("an error redacts a secret the API returns as a number", async () => {
+    const error = (await runApiRequest(
+      config({
+        url: `http://localhost:${server.port}/reject-number`,
+        headers: { "X-Pin": "{{secrets.PIN}}" },
+      }),
+      { steps: {}, trigger: {} },
+      attempt,
+      local,
+    ).catch((e) => e)) as Error;
+    expect(error.message).toContain('{"pin":[secret PIN]}');
+    expect(error.message).not.toContain(NUMERIC);
+  });
+
+  test("redacts a secret the API returns as a key", async () => {
+    const result = await runApiRequest(
+      config({ url: `http://localhost:${server.port}/echo-key` }),
+      { steps: {}, trigger: {} },
+      attempt,
+      local,
+    );
+    expect(result.body).toEqual({ "Bearer [secret SEARCH_KEY]": "seen" });
   });
 
   test("an unknown secret fails once with the spec's message", async () => {

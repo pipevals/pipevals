@@ -89,6 +89,12 @@ describe("redaction", () => {
     });
   });
 
+  test("redacts object keys too", () => {
+    expect(redactSecrets<unknown>({ "sk-live-123456": 1 }, resolved)).toEqual({
+      "[secret SEARCH_KEY]": 1,
+    });
+  });
+
   test("leaves values shorter than 4 characters", () => {
     expect(redactSecrets("abc abcd", resolved)).toBe("abc abcd");
   });
