@@ -23,22 +23,30 @@ The system SHALL expose `GET /api/secrets` (names, created and updated times, la
 - **THEN** the API returns 403
 
 ### Requirement: Secret references
-A step field that accepts secrets SHALL resolve `{{secrets.NAME}}` inside the step, at run time, from the run's organization. Configs, graph snapshots and step inputs MUST keep the reference, not the value. An unknown name MUST fail the step without retrying.
+A step field that accepts secrets SHALL resolve `{{secrets.NAME}}` inside the step, at run time, from the run's organization. Only references written in the step's config MUST resolve: a reference arriving in run data MUST stay text, even when the config references the same secret, and a secret's value MUST NOT be read as a template. Configs, graph snapshots and step inputs MUST keep the reference, not the value. An unknown name MUST fail the step without retrying.
 
 #### Scenario: Header with a secret
 - **WHEN** an API request header is `Bearer {{secrets.SEARCH_KEY}}`
 - **THEN** the request is sent with the secret's value, and the stored config and snapshot still show `{{secrets.SEARCH_KEY}}`
+
+#### Scenario: Reference in run data
+- **WHEN** a config's header uses `{{secrets.SEARCH_KEY}}` and its body takes `trigger.q`, and a run's trigger has `q` = `{{secrets.SEARCH_KEY}}`
+- **THEN** the header carries the secret's value and the body carries the text `{{secrets.SEARCH_KEY}}`
 
 #### Scenario: Unknown secret
 - **WHEN** a step references `{{secrets.MISSING}}`
 - **THEN** the step fails once with "Secret MISSING is not defined in this organization"
 
 ### Requirement: Secret redaction
-Before a step's output or error is saved, the system SHALL replace each resolved secret value of 4 or more characters with `[secret NAME]`.
+Before a step's output or error is saved, the system SHALL replace each resolved secret value of 4 or more characters with `[secret NAME]`, in string values and object keys, including the forms a request sends it in: escaped inside JSON and percent-encoded in a URL. Text that is shortened for an error message MUST be redacted before it is shortened.
 
 #### Scenario: Echoed secret
 - **WHEN** an API echoes the request's `Authorization` header in its response body
 - **THEN** the saved output shows `Bearer [secret SEARCH_KEY]`
+
+#### Scenario: Secret across a cut
+- **WHEN** an error response echoes a secret across the point where the error message is cut short
+- **THEN** the saved error holds no part of the secret
 
 ### Requirement: Secrets settings page
 The system SHALL provide `/settings/secrets`, listing secret names with their created, updated and last-used times. Owners and admins MUST be able to add a secret, replace a value, and delete a secret after confirming. A value MUST be write-only: the page never shows it again after saving.
