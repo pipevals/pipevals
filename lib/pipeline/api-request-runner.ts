@@ -170,7 +170,8 @@ export async function runApiRequest(
     }
     const { status } = response;
     const failOnErrorStatus = config.failOnErrorStatus !== false;
-    const message = `API request failed with status ${status}: ${describeBody(responseBody)}`;
+    // Redact before shortening: a secret cut in half no longer matches.
+    const message = `API request failed with status ${status}: ${describeBody(redactSecrets(responseBody, secrets))}`;
 
     if (status === 429 || status >= 500) {
       const lastAttempt = attempt.attempt >= attempt.maxAttempts;

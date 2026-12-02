@@ -30,6 +30,11 @@ beforeAll(async () => {
       if (url.pathname === "/reject") {
         return Response.json({ error: `bad token ${auth}` }, { status: 401 });
       }
+      if (url.pathname === "/reject-long") {
+        // Puts the token across the 500-character cut of the error message.
+        const pad = "x".repeat(Number(url.searchParams.get("pad")));
+        return new Response(`${pad}${auth}`, { status: 403 });
+      }
       return Response.json({ echoedAuth: auth, echoedBody: body });
     },
   });
@@ -88,6 +93,18 @@ describe("API request secrets", () => {
     expect(error.message).toContain("bad token Bearer [secret SEARCH_KEY]");
     expect(error.message).not.toContain(TOKEN);
     expect(error.stack).not.toContain(TOKEN);
+  });
+
+  test("an error cut short keeps no part of the secret", async () => {
+    // "Bearer " is 7 characters, so the token starts at 492 and crosses 500.
+    const error = (await runApiRequest(
+      config({ url: `http://localhost:${server.port}/reject-long?pad=485` }),
+      { steps: {}, trigger: {} },
+      attempt,
+      local,
+    ).catch((e) => e)) as Error;
+    expect(error).toBeInstanceOf(FatalError);
+    expect(error.message).not.toContain("sk-live");
   });
 
   test("an unknown secret fails once with the spec's message", async () => {
