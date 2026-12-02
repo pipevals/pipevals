@@ -131,7 +131,7 @@ The system SHALL display a configuration panel when a node is selected. The pane
 
 #### Scenario: Configure a condition node
 - **WHEN** a user selects a condition node
-- **THEN** the panel shows an expression field and a list of output handles that can be added/removed/renamed
+- **THEN** the panel shows an expression field and two branch labels, "When true" and "When false", with no way to add a third
 
 #### Scenario: Configure an API request node
 - **WHEN** a user selects an API request node
@@ -336,3 +336,14 @@ A pasted node MUST get a slug that no other node in the graph uses, so the pipel
 #### Scenario: References between pasted nodes follow the new slugs
 - **WHEN** a user copies `generator` and `judge`, whose prompt template reads `${steps.generator.text}` and `{{steps.context.text}}`, where `context` is not copied, and pastes them
 - **THEN** the pasted judge's prompt template reads `${steps.generator_2.text}` and `{{steps.context.text}}`
+
+### Requirement: Condition expression feedback
+The condition config panel SHALL parse the expression on every change with the same parser the step uses, and show the first error with its position under the field. Renaming a branch label MUST update the `sourceHandle` of the node's edges that used the old label.
+
+#### Scenario: Invalid expression
+- **WHEN** a user types `steps.judge.object.score >` in the expression field
+- **THEN** the field shows an error that an operand is missing at the end of the expression
+
+#### Scenario: Rename a branch
+- **WHEN** a user renames the "When true" label from `true` to `pass`
+- **THEN** the node's outgoing edges with `sourceHandle` `true` now use `pass`
