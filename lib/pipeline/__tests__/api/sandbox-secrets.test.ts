@@ -81,6 +81,18 @@ describe("sandbox secrets", () => {
     expect(error.message).not.toContain(VALUE);
   });
 
+  test("the kept tail of a failure holds no part of a printed secret", async () => {
+    // The message keeps the last 4096 characters, which start 13 characters
+    // into the secret.
+    const error = (await runSandbox(
+      config(),
+      { steps: {}, trigger: {} },
+      fake({ exitCode: 1, stdout: `${VALUE}${"x".repeat(4096 - 8)}` }),
+    ).catch((e) => e)) as Error;
+    expect(error).toBeInstanceOf(FatalError);
+    expect(error.message).not.toContain(VALUE.slice(-8));
+  });
+
   test("an unknown secret fails once", async () => {
     const promise = runSandbox(
       { ...config(), env: { K: "{{secrets.MISSING}}" } },

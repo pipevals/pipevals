@@ -208,9 +208,11 @@ export async function runSandbox(
           command.stderr(),
           command.stdout(),
         ]);
-        const output = [stderr.trim(), stdout.trim()]
-          .filter(Boolean)
-          .join("\n");
+        // Redact before keeping the tail: a secret cut in half no longer matches.
+        const output = redactSecrets(
+          [stderr.trim(), stdout.trim()].filter(Boolean).join("\n"),
+          secrets,
+        );
         throw new FatalError(
           `Sandbox code exited with code ${command.exitCode}${output ? `:\n${tail(output)}` : ""}`,
         );
