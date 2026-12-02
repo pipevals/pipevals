@@ -37,6 +37,9 @@ beforeAll(async () => {
         const pad = "x".repeat(Number(url.searchParams.get("pad")));
         return Response.json({ [`${pad}${auth}`]: 1 }, { status: 403 });
       }
+      if (url.pathname === "/reject-quoting-body") {
+        return Response.json({ error: `invalid: ${body}` }, { status: 400 });
+      }
       if (url.pathname === "/reject-number") {
         return new Response(`{"pin":${NUMERIC}}`, { status: 403 });
       }
@@ -146,6 +149,28 @@ describe("API request secrets", () => {
     ).catch((e) => e)) as Error;
     expect(error).toBeInstanceOf(FatalError);
     expect(error.message).not.toContain("sk-live");
+  });
+
+  test("an error redacts a secret the API quotes inside a string", async () => {
+    await createSecret(
+      owner.organizationId,
+      "QUOTED",
+      'pw"q\\7788\nzz',
+      owner.userId,
+    );
+    const error = (await runApiRequest(
+      config({
+        url: `http://localhost:${server.port}/reject-quoting-body`,
+        headers: {},
+        bodyTemplate: { key: "{{secrets.QUOTED}}" },
+      }),
+      { steps: {}, trigger: {} },
+      attempt,
+      local,
+    ).catch((e) => e)) as Error;
+    expect(error).toBeInstanceOf(FatalError);
+    expect(error.message).toContain("[secret QUOTED]");
+    expect(error.message).not.toContain("7788");
   });
 
   test("an error redacts a secret the API returns as a number", async () => {

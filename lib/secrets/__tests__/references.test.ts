@@ -89,6 +89,14 @@ describe("redaction", () => {
     });
   });
 
+  test("redacts a secret escaped twice", () => {
+    const tricky = new Map([["TRICKY", 'p"a\\s\ns']]);
+    const twice = JSON.stringify(JSON.stringify({ key: tricky.get("TRICKY") }));
+    expect(redactSecrets(twice, tricky)).toBe(
+      JSON.stringify(JSON.stringify({ key: "[secret TRICKY]" })),
+    );
+  });
+
   test("redacts object keys too", () => {
     expect(redactSecrets<unknown>({ "sk-live-123456": 1 }, resolved)).toEqual({
       "[secret SEARCH_KEY]": 1,

@@ -77,7 +77,9 @@ export function shieldSecretReferences<T>(value: T): {
  * returns it.
  */
 function sentForms(secret: string): string[] {
-  const forms = new Set([secret, JSON.stringify(secret).slice(1, -1)]);
+  const json = JSON.stringify(secret).slice(1, -1);
+  // Escaped twice: a JSON body quoted inside another JSON string.
+  const forms = new Set([secret, json, JSON.stringify(json).slice(1, -1)]);
   for (const encode of [encodeURIComponent, encodeURI]) {
     try {
       forms.add(encode(secret));

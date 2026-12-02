@@ -57,10 +57,12 @@ export function parseRetryAfter(
 }
 
 function describeBody(body: unknown, secrets: ResolvedSecrets): string {
-  // Redact the whole text before shortening it: a secret cut in half no
-  // longer matches, and the text also holds object keys and numbers.
+  // Redact the parsed body, where an echoed secret looks as it was sent, then
+  // the serialized text, which also holds numbers, and only then shorten it:
+  // a secret cut in half no longer matches.
+  const redacted = redactSecrets(body, secrets);
   const text = redactSecrets(
-    typeof body === "string" ? body : JSON.stringify(body),
+    typeof redacted === "string" ? redacted : JSON.stringify(redacted),
     secrets,
   );
   return text.length > 500 ? `${text.slice(0, 500)}…` : text;
