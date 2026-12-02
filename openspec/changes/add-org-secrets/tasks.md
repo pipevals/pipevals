@@ -13,5 +13,5 @@
 ## 3. Verification
 
 - [x] 3.1 `bun check`, `tsc --noEmit`, lint, tests and `next build` pass; `openspec validate add-org-secrets --strict` passes
-- [ ] 3.2 Give Preview deployments their own database (a Neon branch) before deploying; verified by a preview build migrating the branch, not production
-- [ ] 3.3 Set `SECRETS_ENCRYPTION_KEY` locally and on Vercel, with a different key for Preview
+- [x] 3.2 Give Preview deployments their own database (a Neon branch) before deploying; verified by a preview build migrating the branch, not production
+- [x] 3.3 Set `SECRETS_ENCRYPTION_KEY` locally and on Vercel, with a different key for Preview
