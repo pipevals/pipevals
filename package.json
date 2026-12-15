@@ -60,7 +60,7 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.5.17",
-    "@fission-ai/openspec": "2.1.1",
+    "@fission-ai/openspec": "2.3.0",
     "@remotion/cli": "^4.0.547",
     "@tailwindcss/postcss": "^4.3.5",
     "@testing-library/jest-dom": "^8.0.0",
