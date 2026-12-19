@@ -6,7 +6,8 @@ context: |
   API conventions: RESTful, JSON responses
   Testing: oven-sh/bun for unit tests
   Package manager: oven-sh/bun
-  Style: eslint/eslint with prettier/prettier, strict TypeScript
+  Style: eslint/eslint (eslint-config-next) and oven-sh/bun's formatter (bun fmt), strict TypeScript
+  Checks: `bun run check` runs the type check, format check, lint, specs and tests; `bun run check:tsc` runs TypeScript 7's tsc
   Domain: LLM Evaluation Platform that enables teams to systematically benchmark, evaluate, and monitor AI systems across different dimensions.
 
 # Project context (optional)

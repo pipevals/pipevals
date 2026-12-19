@@ -57,8 +57,7 @@ Start from pre-built pipeline patterns or save your own. Ships with three seed t
 
 ### Prerequisites
 
-- [Bun](https://bun.sh) 1.4.5 or later
-- Node.js 22.19 or later (AI SDK 7 and the sandbox SDK need it)
+- [Bun](https://bun.sh) 1.4.5 and Node.js 24, as pinned in `mise.toml` (`mise install` sets up both); AI SDK 7 and the sandbox SDK need Node.js 22.19 or later
 - PostgreSQL
 - [Vercel AI Gateway](https://vercel.com/ai-gateway) API key (for real runs)
 
@@ -92,10 +91,13 @@ Open [http://localhost:3000](http://localhost:3000) and sign in with `demo@pipe.
 ## Development
 
 ```bash
-bun check             # type check (bun check, the "check" script)
+bun run check         # the gate CI runs: typecheck, format:check, lint, spec, test
+bun run typecheck     # type check with Bun's checker
+bun run check:tsc     # type check with TypeScript 7's tsc (CI runs it too)
 bun run test          # unit and integration tests (PGlite, no database needed)
-bun fmt               # format; bun run format:check in CI
-bun run lint          # ESLint
+bun fmt               # format
+bun run lint          # ESLint, warnings fail
+bun run spec          # validate the OpenSpec specs and changes
 bun run workflow:web  # local Vercel Workflow observability UI
 ```
 
