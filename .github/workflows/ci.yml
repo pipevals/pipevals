@@ -34,13 +34,10 @@ jobs:
         with:
           bun-version: 1.4.5 # GHA-03: the same Bun as local and Vercel installs
       - run: bun install --frozen-lockfile
+      # The local gate: Bun's type check, format check, lint, specs and tests.
       - run: bun run check
       # TypeScript 7's own compiler, to confirm Bun's checker agrees with it.
       - run: bun run check:tsc
-      - run: bun fmt --check
-      - run: bun run lint
-      - run: bun run spec
-      - run: bun run test
 
   build:
     name: Production build
