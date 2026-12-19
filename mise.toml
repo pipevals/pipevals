@@ -1,0 +1,4 @@
+[tools]
+bun = "1.4.5"
+# The next, eslint and openspec CLIs run on Node, as in CI and on Vercel.
+node = "24"
