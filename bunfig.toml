@@ -5,8 +5,10 @@
 preload = ["./lib/__tests__/setup-dom.ts", "./lib/__tests__/setup-matchers.ts"]
 
 [fmt]
-# Generated or tool-managed: OpenSpec specs and skills, drizzle-kit snapshots.
-ignorePatterns = ["openspec/**", ".agents/**", "drizzle/**"]
+# Generated or tool-managed: OpenSpec specs and skills, drizzle-kit snapshots,
+# and Claude Code's folder (OpenSpec's skill links, local settings that bun fmt
+# would otherwise check, since it doesn't read the global git ignore).
+ignorePatterns = ["openspec/**", ".agents/**", "drizzle/**", ".claude/**"]
 
 [install]
 # Dependency cooldown (open-sourcing DEP-02): resolve only versions published
