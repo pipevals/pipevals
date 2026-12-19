@@ -14,3 +14,5 @@ ignorePatterns = ["openspec/**", ".agents/**", "drizzle/**"]
 # packages are exempt.
 minimumReleaseAge = 604800 # seconds
 minimumReleaseAgeExcludes = ["@pipevals/workflow-walker"]
+# `bun add` writes exact versions, not ^ ranges.
+exact = true
