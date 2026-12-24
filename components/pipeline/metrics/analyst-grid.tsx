@@ -9,11 +9,7 @@ import { useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 
 import type { EvalRunDataPoint } from "@/components/pipeline/metrics-dashboard";
-import {
-  ChartContainer,
-  ChartTooltip,
-  type ChartConfig,
-} from "@/components/ui/chart";
+import { ChartContainer, ChartTooltip, type ChartConfig } from "@/components/ui/chart";
 import {
   Table,
   TableBody,
@@ -61,14 +57,8 @@ export interface AnalystGridProps {
 }
 
 export function AnalystGrid({ runs, metricNames, evalRuns }: AnalystGridProps) {
-  const heatmap = useMemo(
-    () => buildHeatmap(runs, metricNames),
-    [runs, metricNames],
-  );
-  const distributions = useMemo(
-    () => (heatmap ? buildDistributions(heatmap) : []),
-    [heatmap],
-  );
+  const heatmap = useMemo(() => buildHeatmap(runs, metricNames), [runs, metricNames]);
+  const distributions = useMemo(() => (heatmap ? buildDistributions(heatmap) : []), [heatmap]);
   const steps = useMemo(() => stepDurations(runs), [runs]);
   const summary = useMemo(() => summarizeRuns(runs), [runs]);
 
@@ -86,9 +76,7 @@ export function AnalystGrid({ runs, metricNames, evalRuns }: AnalystGridProps) {
         <Figure
           label="Failed"
           value={String(summary.failed)}
-          note={
-            summary.cancelled > 0 ? `${summary.cancelled} cancelled` : undefined
-          }
+          note={summary.cancelled > 0 ? `${summary.cancelled} cancelled` : undefined}
         />
         <Figure
           label="Median duration"
@@ -110,9 +98,7 @@ export function AnalystGrid({ runs, metricNames, evalRuns }: AnalystGridProps) {
       <RunHeatmap heatmap={heatmap} runs={runs} metricNames={metricNames} />
 
       <div className="grid grid-cols-1 gap-10 @4xl:grid-cols-[3fr_2fr]">
-        {distributions.length > 0 && (
-          <Distributions distributions={distributions} />
-        )}
+        {distributions.length > 0 && <Distributions distributions={distributions} />}
         {steps.length > 0 && <StepDurations steps={steps} />}
       </div>
 
@@ -121,15 +107,7 @@ export function AnalystGrid({ runs, metricNames, evalRuns }: AnalystGridProps) {
   );
 }
 
-function Figure({
-  label,
-  value,
-  note,
-}: {
-  label: string;
-  value: string;
-  note?: string;
-}) {
+function Figure({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
     <div className="flex flex-col gap-0.5">
       <dt className="text-xs text-muted-foreground">{label}</dt>
@@ -152,11 +130,7 @@ function SectionHeading({
     <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
       <div className="flex flex-col gap-0.5">
         <h4 className="text-sm font-medium text-foreground">{title}</h4>
-        {description && (
-          <p className="max-w-prose text-xs text-muted-foreground">
-            {description}
-          </p>
-        )}
+        {description && <p className="max-w-prose text-xs text-muted-foreground">{description}</p>}
       </div>
       {children}
     </div>
@@ -174,9 +148,7 @@ function RunHeatmap({
 }) {
   const { columns, rows, weekStarts } = heatmap;
   // Row 0 is run status; rows 1… are metrics.
-  const [active, setActive] = useState<{ row: number; col: number } | null>(
-    null,
-  );
+  const [active, setActive] = useState<{ row: number; col: number } | null>(null);
   const [focus, setFocus] = useState({ row: 0, col: columns.length - 1 });
   const [tableOpen, setTableOpen] = useState(false);
   const tableId = useId();
@@ -226,8 +198,7 @@ function RunHeatmap({
       setActive({ row, col });
     },
   });
-  const isActive = (row: number, col: number) =>
-    active?.row === row && active.col === col;
+  const isActive = (row: number, col: number) => active?.row === row && active.col === col;
 
   return (
     <section className="flex flex-col gap-3">
@@ -235,11 +206,7 @@ function RunHeatmap({
         title="Every run, every metric"
         description="One column per run, oldest first. Each cell is shaded by how the run ranks within its metric, from worse to better as on the scale; for latency, better means faster."
       >
-        <TableToggle
-          open={tableOpen}
-          onToggle={() => setTableOpen((o) => !o)}
-          controls={tableId}
-        />
+        <TableToggle open={tableOpen} onToggle={() => setTableOpen((o) => !o)} controls={tableId} />
       </SectionHeading>
 
       <HeatLegend binCount={heatmap.binCount} />
@@ -255,10 +222,7 @@ function RunHeatmap({
           onPointerLeave={() => setActive(null)}
         >
           <div role="row" className="contents">
-            <div
-              role="rowheader"
-              className="self-center pr-3 text-xs text-muted-foreground"
-            >
+            <div role="rowheader" className="self-center pr-3 text-xs text-muted-foreground">
               Status
             </div>
             {columns.map((c, col) => (
@@ -294,10 +258,7 @@ function RunHeatmap({
             const row = i + 1;
             return (
               <div role="row" key={r.name} className="contents">
-                <div
-                  role="rowheader"
-                  className="self-center truncate pr-3 text-xs text-foreground"
-                >
+                <div role="rowheader" className="self-center truncate pr-3 text-xs text-foreground">
                   {r.label}
                 </div>
                 {columns.map((c, col) => {
@@ -318,11 +279,7 @@ function RunHeatmap({
                         bin == null && "ring-1 ring-border ring-inset",
                         isActive(row, col) && "ring-2 ring-foreground",
                       )}
-                      style={
-                        bin != null
-                          ? { backgroundColor: HEAT_VARS[bin] }
-                          : undefined
-                      }
+                      style={bin != null ? { backgroundColor: HEAT_VARS[bin] } : undefined}
                     >
                       {r.shiftColumn === col && (
                         <span
@@ -356,9 +313,7 @@ function RunHeatmap({
 
       <HeatInspector heatmap={heatmap} active={active} />
 
-      {tableOpen && (
-        <RunsTable id={tableId} runs={runs} metricNames={metricNames} />
-      )}
+      {tableOpen && <RunsTable id={tableId} runs={runs} metricNames={metricNames} />}
     </section>
   );
 }
@@ -366,12 +321,7 @@ function RunHeatmap({
 function CrossGlyph() {
   return (
     <svg width="8" height="8" viewBox="0 0 8 8" aria-hidden>
-      <path
-        d="M1 1L7 7M7 1L1 7"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-      />
+      <path d="M1 1L7 7M7 1L1 7" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
     </svg>
   );
 }
@@ -391,15 +341,10 @@ function HeatLegend({ binCount }: { binCount: number }) {
           ))}
         </span>
         Better
-        <span className="sr-only">
-          , in {binCount} steps by rank within each metric
-        </span>
+        <span className="sr-only">, in {binCount} steps by rank within each metric</span>
       </li>
       <li className="flex items-center gap-1.5">
-        <span
-          className="h-3 w-4 rounded-[2px] ring-1 ring-border ring-inset"
-          aria-hidden
-        />
+        <span className="h-3 w-4 rounded-[2px] ring-1 ring-border ring-inset" aria-hidden />
         No value
       </li>
       <li className="flex items-center gap-1.5">
@@ -445,8 +390,7 @@ function HeatInspector({
     const column = heatmap.columns[active.col];
     const where = (
       <span className="text-muted-foreground">
-        <span className="font-mono">{column.runId}</span>,{" "}
-        {dateTimeLabel(column.t)}
+        <span className="font-mono">{column.runId}</span>, {dateTimeLabel(column.t)}
         {column.evalRunId ? ", part of an eval run" : ""}
       </span>
     );
@@ -456,9 +400,7 @@ function HeatInspector({
           <span
             className={cn(
               "font-medium capitalize",
-              column.status === "failed"
-                ? "text-destructive"
-                : "text-foreground",
+              column.status === "failed" ? "text-destructive" : "text-foreground",
             )}
           >
             {column.status}
@@ -477,9 +419,7 @@ function HeatInspector({
           </span>
           <span className="text-foreground">{row.label}</span>
           {bin != null && (
-            <span className="text-muted-foreground">
-              {rankWords(bin, heatmap.binCount)}
-            </span>
+            <span className="text-muted-foreground">{rankWords(bin, heatmap.binCount)}</span>
           )}
           {where}
         </>
@@ -487,10 +427,7 @@ function HeatInspector({
     }
   }
   return (
-    <p
-      aria-live="polite"
-      className="flex min-h-5 flex-wrap items-baseline gap-x-2 text-xs"
-    >
+    <p aria-live="polite" className="flex min-h-5 flex-wrap items-baseline gap-x-2 text-xs">
       {content}
     </p>
   );
@@ -498,12 +435,9 @@ function HeatInspector({
 
 function rankWords(bin: number, binCount: number): string {
   if (binCount !== 4) return `Step ${bin + 1} of ${binCount}`;
-  return [
-    "Worst quarter of runs",
-    "Below the median",
-    "Above the median",
-    "Best quarter of runs",
-  ][bin];
+  return ["Worst quarter of runs", "Below the median", "Above the median", "Best quarter of runs"][
+    bin
+  ];
 }
 
 const histogramConfig = {
@@ -557,10 +491,7 @@ function MetricHistogram({ distribution }: { distribution: Distribution }) {
             : `Median ${median != null ? format.value(median) : "—"}, ${count} runs`}
         </span>
       </figcaption>
-      <ChartContainer
-        config={histogramConfig}
-        className="aspect-auto h-28 w-full"
-      >
+      <ChartContainer config={histogramConfig} className="aspect-auto h-28 w-full">
         <BarChart
           data={data}
           margin={{ top: 4, right: 4, bottom: 0, left: 0 }}
@@ -605,9 +536,7 @@ function MetricHistogram({ distribution }: { distribution: Distribution }) {
           <ChartTooltip
             cursor={{ fill: "var(--muted)", fillOpacity: 0.6 }}
             isAnimationActive={false}
-            content={
-              <BinTooltip metricLabel={label} format={format} split={!!shift} />
-            }
+            content={<BinTooltip metricLabel={label} format={format} split={!!shift} />}
           />
         </BarChart>
       </ChartContainer>
@@ -729,10 +658,7 @@ function EvalRunsTable({
   evalRuns: EvalRunDataPoint[];
   metricNames: string[];
 }) {
-  const rows = useMemo(
-    () => evalRunTable(evalRuns, metricNames),
-    [evalRuns, metricNames],
-  );
+  const rows = useMemo(() => evalRunTable(evalRuns, metricNames), [evalRuns, metricNames]);
   const formats = useMemo(
     () =>
       new Map(
@@ -740,9 +666,7 @@ function EvalRunsTable({
           name,
           metricFormat(
             name,
-            evalRuns
-              .map((p) => numericMetric(p, name))
-              .filter((v): v is number => v != null),
+            evalRuns.map((p) => numericMetric(p, name)).filter((v): v is number => v != null),
           ),
         ]),
       ),
@@ -762,26 +686,18 @@ function EvalRunsTable({
       />
       {rows.length === 0 ? (
         <p className="text-sm text-muted-foreground">
-          No eval runs yet. Run the pipeline against a dataset to score it on
-          the same items each time; each run then shows here against the one
-          before.
+          No eval runs yet. Run the pipeline against a dataset to score it on the same items each
+          time; each run then shows here against the one before.
         </p>
       ) : (
         <>
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="text-muted-foreground font-normal">
-                  Dataset
-                </TableHead>
-                <TableHead className="text-muted-foreground font-normal">
-                  Date
-                </TableHead>
+                <TableHead className="text-muted-foreground font-normal">Dataset</TableHead>
+                <TableHead className="text-muted-foreground font-normal">Date</TableHead>
                 {metricNames.map((name) => (
-                  <TableHead
-                    key={name}
-                    className="text-right text-muted-foreground font-normal"
-                  >
+                  <TableHead key={name} className="text-right text-muted-foreground font-normal">
                     {metricLabel(name)}
                   </TableHead>
                 ))}
@@ -790,9 +706,7 @@ function EvalRunsTable({
             <TableBody>
               {rows.map((row) => (
                 <TableRow key={row.evalRunId}>
-                  <TableCell className="font-medium">
-                    {row.datasetName}
-                  </TableCell>
+                  <TableCell className="font-medium">{row.datasetName}</TableCell>
                   <TableCell className="text-muted-foreground tabular-nums">
                     {row.t != null ? dayLabel(row.t) : "—"}
                   </TableCell>
@@ -810,9 +724,7 @@ function EvalRunsTable({
                           >
                             <ChangeIcon kind={cell.kind} size={12} />
                             {format.delta(cell.delta)}
-                            <span className="sr-only">
-                              {CHANGE_WORDS[cell.kind]}
-                            </span>
+                            <span className="sr-only">{CHANGE_WORDS[cell.kind]}</span>
                           </span>
                         ) : (
                           <span className="ml-2 inline-block min-w-14 text-left text-muted-foreground">
@@ -828,8 +740,7 @@ function EvalRunsTable({
           </Table>
           {datasets > 0 && rows.every((r) => r.first) && (
             <p className="text-xs text-muted-foreground">
-              Each dataset has one eval run so far. Run one again to see what
-              changed.
+              Each dataset has one eval run so far. Run one again to see what changed.
             </p>
           )}
         </>

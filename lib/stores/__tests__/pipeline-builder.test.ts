@@ -34,15 +34,10 @@ describe("triggerSchema", () => {
 });
 
 function resetStore() {
-  usePipelineBuilderStore.setState(
-    usePipelineBuilderStore.getInitialState(),
-    true,
-  );
+  usePipelineBuilderStore.setState(usePipelineBuilderStore.getInitialState(), true);
 }
 
-function makeNode(
-  overrides: Partial<PipelineNode> & { id: string },
-): PipelineNode {
+function makeNode(overrides: Partial<PipelineNode> & { id: string }): PipelineNode {
   return {
     type: "api_request",
     position: { x: 0, y: 0 },
@@ -78,9 +73,7 @@ describe("initial state", () => {
 
 describe("addNode", () => {
   test("adds a node with correct type, position, and default config", () => {
-    usePipelineBuilderStore
-      .getState()
-      .addNode("api_request", { x: 100, y: 200 });
+    usePipelineBuilderStore.getState().addNode("api_request", { x: 100, y: 200 });
 
     const { nodes, dirty } = usePipelineBuilderStore.getState();
     expect(nodes).toHaveLength(1);
@@ -192,11 +185,7 @@ describe("renameConditionBranch", () => {
     usePipelineBuilderStore.getState().renameConditionBranch("cond", 0, "pass");
     const s = usePipelineBuilderStore.getState();
     expect(s.nodes[0].data.config.handles).toEqual(["pass", "false"]);
-    expect(s.edges.map((e) => e.sourceHandle)).toEqual([
-      "pass",
-      "false",
-      "true",
-    ]);
+    expect(s.edges.map((e) => e.sourceHandle)).toEqual(["pass", "false", "true"]);
     expect(s.dirty).toBe(true);
   });
 
@@ -273,11 +262,7 @@ describe("onConnect", () => {
 
 describe("deleteSelected", () => {
   test("deletes a selected node and its connected edges", () => {
-    const nodes = [
-      makeNode({ id: "n1" }),
-      makeNode({ id: "n2" }),
-      makeNode({ id: "n3" }),
-    ];
+    const nodes = [makeNode({ id: "n1" }), makeNode({ id: "n2" }), makeNode({ id: "n3" })];
     const edges = [
       makeEdge({ id: "e1", source: "n1", target: "n2" }),
       makeEdge({ id: "e2", source: "n2", target: "n3" }),
@@ -301,9 +286,7 @@ describe("deleteSelected", () => {
 
   test("deletes a selected edge (prefers edge over node)", () => {
     const nodes = [makeNode({ id: "n1" }), makeNode({ id: "n2" })];
-    const edges = [
-      makeEdge({ id: "e1", source: "n1", target: "n2", selected: true }),
-    ];
+    const edges = [makeEdge({ id: "e1", source: "n1", target: "n2", selected: true })];
     usePipelineBuilderStore.setState({
       nodes,
       edges,
@@ -390,13 +373,11 @@ describe("load", () => {
   });
 
   test("throws on non-ok response and resets loading", async () => {
-    mockFetch(() =>
-      Promise.resolve(new Response("Not Found", { status: 404 })),
-    );
+    mockFetch(() => Promise.resolve(new Response("Not Found", { status: 404 })));
 
-    await expect(
-      usePipelineBuilderStore.getState().load("bad-id"),
-    ).rejects.toThrow("Failed to load pipeline");
+    await expect(usePipelineBuilderStore.getState().load("bad-id")).rejects.toThrow(
+      "Failed to load pipeline",
+    );
 
     expect(usePipelineBuilderStore.getState().loading).toBe(false);
   });
@@ -436,9 +417,7 @@ describe("save", () => {
       dirty: true,
     });
 
-    const fetchMock = mockFetch(() =>
-      Promise.resolve(new Response("{}", { status: 200 })),
-    );
+    const fetchMock = mockFetch(() => Promise.resolve(new Response("{}", { status: 200 })));
 
     await usePipelineBuilderStore.getState().save();
 
@@ -464,9 +443,7 @@ describe("save", () => {
       dirty: true,
     });
 
-    mockFetch(() =>
-      Promise.resolve(new Response("Server Error", { status: 500 })),
-    );
+    mockFetch(() => Promise.resolve(new Response("Server Error", { status: 500 })));
 
     await expect(usePipelineBuilderStore.getState().save()).rejects.toThrow(
       "Failed to save pipeline",
@@ -494,9 +471,7 @@ describe("save", () => {
     await expect(usePipelineBuilderStore.getState().save()).rejects.toThrow(
       "First problem (and 1 more)",
     );
-    expect(usePipelineBuilderStore.getState().saveError).toBe(
-      "First problem (and 1 more)",
-    );
+    expect(usePipelineBuilderStore.getState().saveError).toBe("First problem (and 1 more)");
   });
 
   test("does nothing when pipelineId is null", async () => {

@@ -1,17 +1,10 @@
 import { describe, expect, test, beforeAll } from "bun:test";
-import {
-  setupMocks,
-  setActiveHeaders,
-  createAuthenticatedUser,
-  type TestContext,
-} from "./setup";
+import { setupMocks, setActiveHeaders, createAuthenticatedUser, type TestContext } from "./setup";
 
 const { db: testDb } = await setupMocks();
 
-const { GET: getMetrics } =
-  await import("@/app/api/pipelines/[id]/runs/metrics/route");
-const { pipelines, pipelineRuns, stepResults } =
-  await import("@/lib/db/pipeline-schema");
+const { GET: getMetrics } = await import("@/app/api/pipelines/[id]/runs/metrics/route");
+const { pipelines, pipelineRuns, stepResults } = await import("@/lib/db/pipeline-schema");
 
 let ctx: TestContext;
 
@@ -90,28 +83,19 @@ describe("GET /api/pipelines/:id/runs/metrics", () => {
 
   test("401 on unauthenticated request", async () => {
     setActiveHeaders(new Headers());
-    const res = await getMetrics(
-      new Request("http://localhost"),
-      metricsParams("any"),
-    );
+    const res = await getMetrics(new Request("http://localhost"), metricsParams("any"));
     expect(res.status).toBe(401);
     setActiveHeaders(ctx.headers);
   });
 
   test("404 on nonexistent pipeline", async () => {
-    const res = await getMetrics(
-      new Request("http://localhost"),
-      metricsParams("nonexistent"),
-    );
+    const res = await getMetrics(new Request("http://localhost"), metricsParams("nonexistent"));
     expect(res.status).toBe(404);
   });
 
   test("200 with empty runs array for pipeline with no runs", async () => {
     const pipelineId = await seedPipeline();
-    const res = await getMetrics(
-      new Request("http://localhost"),
-      metricsParams(pipelineId),
-    );
+    const res = await getMetrics(new Request("http://localhost"), metricsParams(pipelineId));
     expect(res.status).toBe(200);
     const data = await res.json();
     expect(data.runs).toEqual([]);
@@ -141,10 +125,7 @@ describe("GET /api/pipelines/:id/runs/metrics", () => {
       ],
     });
 
-    const res = await getMetrics(
-      new Request("http://localhost"),
-      metricsParams(pipelineId),
-    );
+    const res = await getMetrics(new Request("http://localhost"), metricsParams(pipelineId));
     expect(res.status).toBe(200);
 
     const data = await res.json();
@@ -179,10 +160,7 @@ describe("GET /api/pipelines/:id/runs/metrics", () => {
       ],
     });
 
-    const res = await getMetrics(
-      new Request("http://localhost"),
-      metricsParams(pipelineId),
-    );
+    const res = await getMetrics(new Request("http://localhost"), metricsParams(pipelineId));
     const data = await res.json();
     expect(data.runs[0].metrics).toEqual({ score: 8, latency: 1200 });
   });
@@ -203,10 +181,7 @@ describe("GET /api/pipelines/:id/runs/metrics", () => {
       ],
     });
 
-    const res = await getMetrics(
-      new Request("http://localhost"),
-      metricsParams(pipelineId),
-    );
+    const res = await getMetrics(new Request("http://localhost"), metricsParams(pipelineId));
     const data = await res.json();
     const steps = data.runs[0].steps;
     expect(steps).toHaveLength(2);
@@ -228,10 +203,7 @@ describe("GET /api/pipelines/:id/runs/metrics", () => {
       completedAt: new Date("2026-03-18T10:00:05Z"),
     });
 
-    const res = await getMetrics(
-      new Request("http://localhost"),
-      metricsParams(pipelineId),
-    );
+    const res = await getMetrics(new Request("http://localhost"), metricsParams(pipelineId));
     const data = await res.json();
     expect(data.runs[0].durationMs).toBe(5000);
   });
@@ -266,16 +238,11 @@ describe("GET /api/pipelines/:id/runs/metrics", () => {
       });
     }
 
-    const res = await getMetrics(
-      new Request("http://localhost"),
-      metricsParams(pipelineId),
-    );
+    const res = await getMetrics(new Request("http://localhost"), metricsParams(pipelineId));
     const data = await res.json();
     expect(data.runs.length).toBeGreaterThanOrEqual(3);
 
-    const dates = data.runs.map((r: { createdAt: string }) =>
-      new Date(r.createdAt).getTime(),
-    );
+    const dates = data.runs.map((r: { createdAt: string }) => new Date(r.createdAt).getTime());
     for (let i = 1; i < dates.length; i++) {
       expect(dates[i]).toBeGreaterThanOrEqual(dates[i - 1]);
     }
@@ -333,10 +300,7 @@ describe("GET /api/pipelines/:id/runs/metrics", () => {
       stepOutputs: [{ nodeId, output: { text: "result" }, durationMs: 500 }],
     });
 
-    const res = await getMetrics(
-      new Request("http://localhost"),
-      metricsParams(pipelineId),
-    );
+    const res = await getMetrics(new Request("http://localhost"), metricsParams(pipelineId));
     const data = await res.json();
     expect(data.runs[0].metrics).toEqual({});
   });

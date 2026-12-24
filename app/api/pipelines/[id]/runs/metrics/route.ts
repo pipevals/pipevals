@@ -33,11 +33,7 @@ export async function GET(request: Request, { params }: RouteParams) {
     where = and(eq(pipelineRuns.pipelineId, id), terminalFilter);
   } else {
     // Default: ad-hoc runs only (consistent with GET /runs)
-    where = and(
-      eq(pipelineRuns.pipelineId, id),
-      isNull(pipelineRuns.evalRunId),
-      terminalFilter,
-    );
+    where = and(eq(pipelineRuns.pipelineId, id), isNull(pipelineRuns.evalRunId), terminalFilter);
   }
 
   // The window holds the latest runs: fetch newest first so `limit` and

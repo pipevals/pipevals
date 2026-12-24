@@ -19,9 +19,7 @@ export async function getPipelinesForOrg(
   });
 }
 
-export type PipelineSummary = Awaited<
-  ReturnType<typeof getPipelinesForOrg>
->[number];
+export type PipelineSummary = Awaited<ReturnType<typeof getPipelinesForOrg>>[number];
 
 export async function getTemplatesForOrg(organizationId: string) {
   return db
@@ -44,6 +42,4 @@ export async function getTemplatesForOrg(organizationId: string) {
     .orderBy(asc(pipelineTemplates.name));
 }
 
-export type TemplateSummary = Awaited<
-  ReturnType<typeof getTemplatesForOrg>
->[number];
+export type TemplateSummary = Awaited<ReturnType<typeof getTemplatesForOrg>>[number];

@@ -77,12 +77,9 @@ export function SecretsTable() {
   const handleDelete = async () => {
     if (!deleteTarget) return;
     setDeleteError(null);
-    const res = await fetch(
-      `/api/secrets/${encodeURIComponent(deleteTarget)}`,
-      {
-        method: "DELETE",
-      },
-    );
+    const res = await fetch(`/api/secrets/${encodeURIComponent(deleteTarget)}`, {
+      method: "DELETE",
+    });
     if (!res.ok) {
       setDeleteError("Failed to delete the secret. Please try again.");
       return;
@@ -104,10 +101,7 @@ export function SecretsTable() {
     return (
       <div className="flex flex-col gap-3">
         {Array.from({ length: 3 }).map((_, i) => (
-          <div
-            key={i}
-            className="h-12 animate-pulse rounded-lg border border-border bg-muted/40"
-          />
+          <div key={i} className="h-12 animate-pulse rounded-lg border border-border bg-muted/40" />
         ))}
       </div>
     );
@@ -206,9 +200,7 @@ export function SecretsTable() {
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                         <DropdownMenuItem
-                          onClick={() =>
-                            openDialog({ kind: "replace", name: s.name })
-                          }
+                          onClick={() => openDialog({ kind: "replace", name: s.name })}
                         >
                           <HugeiconsIcon icon={PencilEdit02Icon} size={16} />
                           Replace value
@@ -245,16 +237,11 @@ export function SecretsTable() {
           <AlertDialogHeader>
             <AlertDialogTitle>Delete secret</AlertDialogTitle>
             <AlertDialogDescription>
-              Steps that use{" "}
-              <code className="font-medium text-foreground">
-                {deleteTarget}
-              </code>{" "}
+              Steps that use <code className="font-medium text-foreground">{deleteTarget}</code>{" "}
               will fail until a secret with that name is added again.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          {deleteError && (
-            <p className="text-xs text-destructive">{deleteError}</p>
-          )}
+          {deleteError && <p className="text-xs text-destructive">{deleteError}</p>}
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction

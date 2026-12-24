@@ -1,17 +1,8 @@
 "use client";
 
-export function Label({
-  children,
-  htmlFor,
-}: {
-  children: React.ReactNode;
-  htmlFor?: string;
-}) {
+export function Label({ children, htmlFor }: { children: React.ReactNode; htmlFor?: string }) {
   return (
-    <label
-      htmlFor={htmlFor}
-      className="text-[11px] font-medium text-muted-foreground"
-    >
+    <label htmlFor={htmlFor} className="text-[11px] font-medium text-muted-foreground">
       {children}
     </label>
   );
@@ -117,13 +108,7 @@ export function Textarea({
   );
 }
 
-export function Field({
-  label,
-  children,
-}: {
-  label: string;
-  children: React.ReactNode;
-}) {
+export function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-1">
       <Label>{label}</Label>

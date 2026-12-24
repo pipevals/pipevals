@@ -21,18 +21,13 @@ import { DatasetPickerDialog } from "./dataset-picker-dialog";
 
 const EMPTY_SCHEMA: Record<string, unknown> = {};
 
-function sampleFromSchema(
-  schema: Record<string, unknown>,
-): Record<string, unknown> | null {
+function sampleFromSchema(schema: Record<string, unknown>): Record<string, unknown> | null {
   const keys = Object.keys(schema);
   if (keys.length === 0) return null;
   return schema;
 }
 
-async function triggerRun(
-  url: string,
-  { arg }: { arg?: Record<string, unknown> } = {},
-) {
+async function triggerRun(url: string, { arg }: { arg?: Record<string, unknown> } = {}) {
   const res = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -92,9 +87,7 @@ export function TriggerRunButton({
       <div className="flex rounded-md overflow-hidden">
         <Button
           size="sm"
-          onClick={() =>
-            hasRequiredFields ? setPayloadDialogOpen(true) : trigger()
-          }
+          onClick={() => (hasRequiredFields ? setPayloadDialogOpen(true) : trigger())}
           disabled={isMutating || readOnly}
           className="rounded-none border-0 ring-0"
         >
@@ -113,9 +106,7 @@ export function TriggerRunButton({
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuItem
-              onClick={() =>
-                hasRequiredFields ? setPayloadDialogOpen(true) : trigger()
-              }
+              onClick={() => (hasRequiredFields ? setPayloadDialogOpen(true) : trigger())}
               disabled={isMutating || readOnly}
             >
               Trigger Run

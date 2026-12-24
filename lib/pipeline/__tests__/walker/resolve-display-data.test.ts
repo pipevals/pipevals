@@ -15,10 +15,7 @@ const input: StepInput = {
 
 describe("resolveDisplayData", () => {
   test("resolves step output paths", () => {
-    const result = resolveDisplayData(
-      { "AI Response": "steps.llm.text" },
-      input,
-    );
+    const result = resolveDisplayData({ "AI Response": "steps.llm.text" }, input);
     expect(result).toEqual({
       "AI Response": "The quarterly report shows growth.",
     });
@@ -30,10 +27,7 @@ describe("resolveDisplayData", () => {
   });
 
   test("resolves nested paths", () => {
-    const result = resolveDisplayData(
-      { Score: "steps.api.body.data.score" },
-      input,
-    );
+    const result = resolveDisplayData({ Score: "steps.api.body.data.score" }, input);
     expect(result).toEqual({ Score: 0.85 });
   });
 
@@ -54,10 +48,7 @@ describe("resolveDisplayData", () => {
   });
 
   test("unresolvable path returns null", () => {
-    const result = resolveDisplayData(
-      { Missing: "steps.nonexistent.field" },
-      input,
-    );
+    const result = resolveDisplayData({ Missing: "steps.nonexistent.field" }, input);
     expect(result).toEqual({ Missing: null });
   });
 

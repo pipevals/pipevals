@@ -3,19 +3,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Copy01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import type { PathSegment } from "./dot-path";
 
 export type JsonContainer = Record<string, unknown> | unknown[];
 
-export function isPlainObject(
-  value: unknown,
-): value is Record<string, unknown> {
+export function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
@@ -24,9 +18,7 @@ export function isContainer(value: unknown): value is JsonContainer {
 }
 
 export function childrenOf(value: JsonContainer): [PathSegment, unknown][] {
-  return Array.isArray(value)
-    ? value.map((child, index) => [index, child])
-    : Object.entries(value);
+  return Array.isArray(value) ? value.map((child, index) => [index, child]) : Object.entries(value);
 }
 
 export function sizeOf(value: JsonContainer): number {
@@ -91,20 +83,12 @@ export function startsExpanded({
 export const LONG_STRING = 96;
 
 export function isLongString(value: unknown): value is string {
-  return (
-    typeof value === "string" &&
-    (value.length > LONG_STRING || value.includes("\n"))
-  );
+  return typeof value === "string" && (value.length > LONG_STRING || value.includes("\n"));
 }
 
-export function clipString(
-  value: string,
-  max = 72,
-): { text: string; hidden: number } {
+export function clipString(value: string, max = 72): { text: string; hidden: number } {
   const firstLine = value.split("\n", 1)[0];
-  const cut = (
-    firstLine.length > max ? firstLine.slice(0, max) : firstLine
-  ).trimEnd();
+  const cut = (firstLine.length > max ? firstLine.slice(0, max) : firstLine).trimEnd();
   return { text: cut, hidden: value.length - cut.length };
 }
 
@@ -123,8 +107,7 @@ const tones = {
 
 export function toneOf(value: unknown): string {
   if (typeof value === "string") return tones.string;
-  if (typeof value === "number" || typeof value === "bigint")
-    return tones.number;
+  if (typeof value === "number" || typeof value === "bigint") return tones.number;
   if (typeof value === "boolean") return tones.boolean;
   return tones.empty;
 }
@@ -140,11 +123,7 @@ export function ScalarValue({
 }) {
   const text =
     display ??
-    (typeof value === "string"
-      ? `"${value}"`
-      : value === undefined
-        ? "undefined"
-        : String(value));
+    (typeof value === "string" ? `"${value}"` : value === undefined ? "undefined" : String(value));
   return (
     <span data-type={typeOf(value)} className={cn(toneOf(value), className)}>
       {text}
@@ -169,22 +148,19 @@ export function useCopy() {
 
   useEffect(() => () => clearTimeout(timer.current), []);
 
-  const copy = useCallback(
-    async (text: string, key: string, message: string) => {
-      clearTimeout(timer.current);
-      try {
-        await navigator.clipboard.writeText(text);
-        setCopied({ key, message });
-      } catch {
-        setCopied({
-          key: "",
-          message: "Couldn't copy. Select the text and copy it instead.",
-        });
-      }
-      timer.current = setTimeout(() => setCopied(null), 1600);
-    },
-    [],
-  );
+  const copy = useCallback(async (text: string, key: string, message: string) => {
+    clearTimeout(timer.current);
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied({ key, message });
+    } catch {
+      setCopied({
+        key: "",
+        message: "Couldn't copy. Select the text and copy it instead.",
+      });
+    }
+    timer.current = setTimeout(() => setCopied(null), 1600);
+  }, []);
 
   return { copy, copied };
 }
@@ -233,10 +209,7 @@ export function PathKey({
           )}
         </button>
       </TooltipTrigger>
-      <TooltipContent
-        side="top"
-        className="max-w-72 font-mono text-[11px] break-all"
-      >
+      <TooltipContent side="top" className="max-w-72 font-mono text-[11px] break-all">
         {copied ? "Copied " : "Copy "}
         {path}
       </TooltipContent>

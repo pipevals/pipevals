@@ -12,16 +12,11 @@ import type { DatasetInfo } from "@/lib/pipeline/types/shared";
  * default 200, so it covers the first MAX_PAGE_SIZE datasets, newest first;
  * datasets past those are missing (their names fall back to a short id).
  */
-export function useDatasetLookup<T extends DatasetInfo = DatasetInfo>(
-  enabled = true,
-) {
+export function useDatasetLookup<T extends DatasetInfo = DatasetInfo>(enabled = true) {
   const { data } = useSWR<PaginatedResponse<T>>(
     enabled ? `/api/datasets?limit=${MAX_PAGE_SIZE}` : null,
   );
   const datasets = data?.data;
-  const nameById = useMemo(
-    () => new Map((datasets ?? []).map((d) => [d.id, d.name])),
-    [datasets],
-  );
+  const nameById = useMemo(() => new Map((datasets ?? []).map((d) => [d.id, d.name])), [datasets]);
   return { datasets, nameById };
 }

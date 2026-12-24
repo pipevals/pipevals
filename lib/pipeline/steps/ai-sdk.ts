@@ -11,10 +11,10 @@ export const aiSdkHandler: StepHandler<AiSdkConfig> = async (config, input) => {
   const start = Date.now();
 
   if (config.responseFormat) {
-    const resolvedSchema = resolveTemplate(
-      config.responseFormat,
-      context,
-    ) as Record<string, unknown>;
+    const resolvedSchema = resolveTemplate(config.responseFormat, context) as Record<
+      string,
+      unknown
+    >;
     const result = await generateText({
       model,
       prompt,

@@ -35,17 +35,12 @@ export async function getDatasetsForOrg(
 
   if (!pagination) return { data: rows, totalCount: rows.length };
 
-  const [{ totalCount }] = await db
-    .select({ totalCount: count() })
-    .from(datasets)
-    .where(filter);
+  const [{ totalCount }] = await db.select({ totalCount: count() }).from(datasets).where(filter);
 
   return { data: rows, totalCount };
 }
 
-export type DatasetSummary = Awaited<
-  ReturnType<typeof getDatasetsForOrg>
->["data"][number];
+export type DatasetSummary = Awaited<ReturnType<typeof getDatasetsForOrg>>["data"][number];
 
 export async function getDatasetWithItems(datasetId: string) {
   const dataset = await db.query.datasets.findFirst({
@@ -62,8 +57,6 @@ export async function getDatasetWithItems(datasetId: string) {
   return { ...dataset, items };
 }
 
-export type DatasetWithItems = NonNullable<
-  Awaited<ReturnType<typeof getDatasetWithItems>>
->;
+export type DatasetWithItems = NonNullable<Awaited<ReturnType<typeof getDatasetWithItems>>>;
 
 export type DatasetItem = DatasetWithItems["items"][number];

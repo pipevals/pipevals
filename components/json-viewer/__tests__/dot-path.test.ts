@@ -5,9 +5,7 @@ import { appendPath, formatPath, stepOutputPath } from "../dot-path";
 
 describe("formatPath", () => {
   test("joins plain keys with dots", () => {
-    expect(formatPath("steps.judge", ["object", "score"])).toBe(
-      "steps.judge.object.score",
-    );
+    expect(formatPath("steps.judge", ["object", "score"])).toBe("steps.judge.object.score");
   });
 
   test("writes array indices in brackets", () => {
@@ -20,9 +18,7 @@ describe("formatPath", () => {
   });
 
   test("starts without a dot from an empty base, as in a step input", () => {
-    expect(formatPath("", ["steps", "generate", "text"])).toBe(
-      "steps.generate.text",
-    );
+    expect(formatPath("", ["steps", "generate", "text"])).toBe("steps.generate.text");
     expect(formatPath("", [0, "prompt"])).toBe("[0].prompt");
   });
 

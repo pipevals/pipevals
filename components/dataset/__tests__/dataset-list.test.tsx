@@ -42,9 +42,7 @@ function serveDatasets(all: DatasetSummary[]) {
 }
 
 function datasetLinks() {
-  return screen
-    .getAllByRole("link")
-    .filter((a) => a.textContent?.startsWith("Dataset "));
+  return screen.getAllByRole("link").filter((a) => a.textContent?.startsWith("Dataset "));
 }
 
 beforeEach(() => {
@@ -62,10 +60,7 @@ describe("DatasetList pagination", () => {
     const user = userEvent.setup();
 
     renderWithProviders(
-      <DatasetList
-        initialDatasets={all.slice(0, 200)}
-        initialTotalCount={all.length}
-      />,
+      <DatasetList initialDatasets={all.slice(0, 200)} initialTotalCount={all.length} />,
     );
 
     expect(datasetLinks()).toHaveLength(200);
@@ -75,9 +70,7 @@ describe("DatasetList pagination", () => {
 
     await waitFor(() => expect(datasetLinks()).toHaveLength(250));
     expect(screen.getByText("Dataset 249")).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Load more" }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Load more" })).not.toBeInTheDocument();
 
     const offsets = fetchMock.mock.calls.map(([input]) =>
       requestUrl(input).searchParams.get("offset"),
@@ -89,14 +82,10 @@ describe("DatasetList pagination", () => {
     const all = makeDatasets(3);
     serveDatasets(all);
 
-    renderWithProviders(
-      <DatasetList initialDatasets={all} initialTotalCount={all.length} />,
-    );
+    renderWithProviders(<DatasetList initialDatasets={all} initialTotalCount={all.length} />);
 
     expect(datasetLinks()).toHaveLength(3);
-    expect(
-      screen.queryByRole("button", { name: "Load more" }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Load more" })).not.toBeInTheDocument();
   });
 });
 
@@ -109,25 +98,17 @@ describe("DatasetList for guests", () => {
     serveDatasets([]);
     useOrgRoleStore.setState({ role: "guest" });
 
-    renderWithProviders(
-      <DatasetList initialDatasets={[]} initialTotalCount={0} />,
-    );
+    renderWithProviders(<DatasetList initialDatasets={[]} initialTotalCount={0} />);
 
-    expect(
-      screen.getByRole("button", { name: "Create your first dataset" }),
-    ).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Create your first dataset" })).toBeDisabled();
   });
 
   test("keeps it enabled for members", () => {
     serveDatasets([]);
     useOrgRoleStore.setState({ role: "member" });
 
-    renderWithProviders(
-      <DatasetList initialDatasets={[]} initialTotalCount={0} />,
-    );
+    renderWithProviders(<DatasetList initialDatasets={[]} initialTotalCount={0} />);
 
-    expect(
-      screen.getByRole("button", { name: "Create your first dataset" }),
-    ).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Create your first dataset" })).toBeEnabled();
   });
 });

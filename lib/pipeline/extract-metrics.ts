@@ -14,9 +14,7 @@ export function extractMetrics(run: {
   }[];
 }): CapturedMetric[] {
   const metricNodeIds = new Set(
-    run.graphSnapshot.nodes
-      .filter((n) => n.type === "metric_capture")
-      .map((n) => n.id),
+    run.graphSnapshot.nodes.filter((n) => n.type === "metric_capture").map((n) => n.id),
   );
 
   return run.stepResults

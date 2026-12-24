@@ -27,9 +27,7 @@ export const portRegistry: Record<StepType, PortDefinition> = {
             .map((seg) => `["${seg}"]`)
             .join("");
           const isPython = config.runtime === "python";
-          return isPython
-            ? `return input${brackets}`
-            : `return input${brackets};`;
+          return isPython ? `return input${brackets}` : `return input${brackets};`;
         },
       },
     ],
@@ -37,9 +35,7 @@ export const portRegistry: Record<StepType, PortDefinition> = {
   },
 
   condition: {
-    inputs: [
-      { configField: "expression", mode: "scalar", valueSuffix: " != null" },
-    ],
+    inputs: [{ configField: "expression", mode: "scalar", valueSuffix: " != null" }],
     outputs: [],
   },
 

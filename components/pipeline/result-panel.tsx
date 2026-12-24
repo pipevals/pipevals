@@ -8,18 +8,13 @@ import { StatusBadge } from "./nodes/status-badge";
 import { ShapeSummary } from "@/components/json-viewer/shape-summary";
 import { stepOutputPath } from "@/components/json-viewer/dot-path";
 import { Button } from "@/components/ui/button";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { CheckmarkCircle01Icon, Copy01Icon } from "@hugeicons/core-free-icons";
 
 function formatMetricValue(value: unknown): string {
   if (value == null) return "—";
-  if (typeof value === "number")
-    return Number.isInteger(value) ? String(value) : value.toFixed(4);
+  if (typeof value === "number") return Number.isInteger(value) ? String(value) : value.toFixed(4);
   return String(value);
 }
 
@@ -36,10 +31,7 @@ function MetricsPanel({ run }: { run: RunData }) {
       </div>
       <div className="flex flex-col gap-1 p-4">
         {metrics.map((m) => (
-          <div
-            key={m.name}
-            className="flex items-center justify-between gap-2 text-xs"
-          >
+          <div key={m.name} className="flex items-center justify-between gap-2 text-xs">
             <span className="shrink-0 text-muted-foreground">{m.name}</span>
             <span
               className="truncate font-mono font-medium tabular-nums text-foreground"
@@ -72,11 +64,7 @@ function TriggerPayloadPanel({ run }: { run: RunData | null }) {
             {payload ? "Empty payload" : "No trigger payload recorded"}
           </p>
         ) : (
-          <ShapeSummary
-            value={payload}
-            label="Trigger payload"
-            rootPath="trigger"
-          />
+          <ShapeSummary value={payload} label="Trigger payload" rootPath="trigger" />
         )}
       </div>
     </div>
@@ -189,43 +177,26 @@ export function ResultPanel() {
           <div className="flex flex-col gap-0.5 text-xs text-foreground">
             <div className="flex justify-between">
               <span className="text-muted-foreground">Started</span>
-              <span className="font-mono">
-                {formatTimestamp(stepResult?.startedAt ?? null)}
-              </span>
+              <span className="font-mono">{formatTimestamp(stepResult?.startedAt ?? null)}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-muted-foreground">Completed</span>
-              <span className="font-mono">
-                {formatTimestamp(stepResult?.completedAt ?? null)}
-              </span>
+              <span className="font-mono">{formatTimestamp(stepResult?.completedAt ?? null)}</span>
             </div>
           </div>
         </Section>
 
-        <Section
-          label="Input"
-          copyValue={JSON.stringify(stepResult?.input ?? null, null, 2)}
-        >
-          <ShapeSummary
-            value={stepResult?.input ?? null}
-            label="Input"
-            rootPath=""
-          />
+        <Section label="Input" copyValue={JSON.stringify(stepResult?.input ?? null, null, 2)}>
+          <ShapeSummary value={stepResult?.input ?? null} label="Input" rootPath="" />
         </Section>
 
         {status === "failed" && stepResult?.error != null && (
-          <Section
-            label="Error"
-            copyValue={JSON.stringify(stepResult.error, null, 2)}
-          >
+          <Section label="Error" copyValue={JSON.stringify(stepResult.error, null, 2)}>
             <ShapeSummary value={stepResult.error} label="Error" />
           </Section>
         )}
 
-        <Section
-          label="Output"
-          copyValue={JSON.stringify(stepResult?.output ?? null, null, 2)}
-        >
+        <Section label="Output" copyValue={JSON.stringify(stepResult?.output ?? null, null, 2)}>
           <ShapeSummary
             value={stepResult?.output ?? null}
             label="Output"

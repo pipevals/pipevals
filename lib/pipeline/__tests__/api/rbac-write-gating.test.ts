@@ -14,8 +14,7 @@ const { POST: createPipeline } = await import("@/app/api/pipelines/route");
 const { PUT: updatePipeline, DELETE: deletePipeline } =
   await import("@/app/api/pipelines/[id]/route");
 const { POST: createDataset } = await import("@/app/api/datasets/route");
-const { PUT: updateDataset, DELETE: deleteDataset } =
-  await import("@/app/api/datasets/[id]/route");
+const { PUT: updateDataset, DELETE: deleteDataset } = await import("@/app/api/datasets/[id]/route");
 
 let owner: TestContext;
 let guestHeaders: Headers;
@@ -100,10 +99,7 @@ describe("requireAuth({ write: true }): guest blocked from mutations", () => {
 describe("requirePipeline({ write: true }): guest blocked from pipeline mutations", () => {
   test("PUT /api/pipelines/:id returns 403 for guest", async () => {
     setActiveHeaders(guestHeaders);
-    const res = await updatePipeline(
-      putJson({ nodes: [], edges: [] }),
-      makeParams(pipelineId),
-    );
+    const res = await updatePipeline(putJson({ nodes: [], edges: [] }), makeParams(pipelineId));
     expect(res.status).toBe(403);
   });
 
@@ -118,10 +114,7 @@ describe("requirePipeline({ write: true }): guest blocked from pipeline mutation
 
   test("PUT /api/pipelines/:id succeeds for member (owner)", async () => {
     setActiveHeaders(owner.headers);
-    const res = await updatePipeline(
-      putJson({ nodes: [], edges: [] }),
-      makeParams(pipelineId),
-    );
+    const res = await updatePipeline(putJson({ nodes: [], edges: [] }), makeParams(pipelineId));
     expect(res.status).toBe(200);
   });
 });
@@ -133,10 +126,7 @@ describe("requirePipeline({ write: true }): guest blocked from pipeline mutation
 describe("requireDataset({ write: true }): guest blocked from dataset mutations", () => {
   test("PUT /api/datasets/:id returns 403 for guest", async () => {
     setActiveHeaders(guestHeaders);
-    const res = await updateDataset(
-      putJson({ name: "Renamed" }),
-      makeParams(datasetId),
-    );
+    const res = await updateDataset(putJson({ name: "Renamed" }), makeParams(datasetId));
     expect(res.status).toBe(403);
   });
 
@@ -151,10 +141,7 @@ describe("requireDataset({ write: true }): guest blocked from dataset mutations"
 
   test("PUT /api/datasets/:id succeeds for member (owner)", async () => {
     setActiveHeaders(owner.headers);
-    const res = await updateDataset(
-      putJson({ name: "Owner Renamed" }),
-      makeParams(datasetId),
-    );
+    const res = await updateDataset(putJson({ name: "Owner Renamed" }), makeParams(datasetId));
     expect(res.status).toBe(200);
   });
 });

@@ -6,9 +6,7 @@ const nextConfig: NextConfig = {
     optimizePackageImports: ["@xyflow/react"],
   },
   images: {
-    remotePatterns: [
-      { protocol: "https", hostname: "avatars.githubusercontent.com" },
-    ],
+    remotePatterns: [{ protocol: "https", hostname: "avatars.githubusercontent.com" }],
   },
 };
 

@@ -15,11 +15,7 @@ const VALUE = "scorer-key-0123456789";
 let owner: TestContext;
 let seenEnv: Record<string, string> = {};
 
-function fake(behaviour: {
-  exitCode: number;
-  stdout: string;
-  result?: string;
-}): CreateSandbox {
+function fake(behaviour: { exitCode: number; stdout: string; result?: string }): CreateSandbox {
   return async () => ({
     writeFiles: async () => {},
     runCommand: async ({ env }) => {
@@ -100,8 +96,6 @@ describe("sandbox secrets", () => {
       fake({ exitCode: 0, stdout: "" }),
     );
     await expect(promise).rejects.toBeInstanceOf(FatalError);
-    await expect(promise).rejects.toThrow(
-      "Secret MISSING is not defined in this organization",
-    );
+    await expect(promise).rejects.toThrow("Secret MISSING is not defined in this organization");
   });
 });

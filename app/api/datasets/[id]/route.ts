@@ -42,11 +42,7 @@ export async function PUT(request: Request, { params }: RouteParams) {
     return NextResponse.json(result.dataset);
   }
 
-  const [updated] = await db
-    .update(datasets)
-    .set(updates)
-    .where(eq(datasets.id, id))
-    .returning();
+  const [updated] = await db.update(datasets).set(updates).where(eq(datasets.id, id)).returning();
 
   return NextResponse.json(updated);
 }

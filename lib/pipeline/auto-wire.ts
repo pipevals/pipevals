@@ -20,12 +20,7 @@ export function autoWireInputs(
   triggerSchema: Record<string, unknown>,
 ): AutoWirePatch | null {
   // 1. Resolve source dot-path from output port declarations
-  const dotPath = resolveSourceDotPath(
-    sourceType,
-    sourceSlug,
-    sourceId,
-    triggerSchema,
-  );
+  const dotPath = resolveSourceDotPath(sourceType, sourceSlug, sourceId, triggerSchema);
   if (dotPath === null) return null;
 
   // 2. Look up target's first input port
@@ -70,9 +65,7 @@ function applyPort(
       const currentValue = targetConfig[port.configField];
       if (currentValue !== "" && currentValue !== undefined) return null;
 
-      const value = port.valueSuffix
-        ? `${dotPath}${port.valueSuffix}`
-        : dotPath;
+      const value = port.valueSuffix ? `${dotPath}${port.valueSuffix}` : dotPath;
       return {
         config: { ...targetConfig, [port.configField]: value },
       };

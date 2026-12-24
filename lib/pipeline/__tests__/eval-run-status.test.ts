@@ -20,11 +20,7 @@ describe("deriveEvalRunStatus", () => {
   });
 
   test("returns running when some runs are in progress", () => {
-    const runs = [
-      { status: "completed" },
-      { status: "running" },
-      { status: "pending" },
-    ];
+    const runs = [{ status: "completed" }, { status: "running" }, { status: "pending" }];
     expect(deriveEvalRunStatus(runs)).toEqual({
       status: "running",
       completedItems: 1,

@@ -23,13 +23,7 @@ const RunViewerCanvas = dynamic(
   },
 );
 
-export function RunViewer({
-  pipelineId,
-  runId,
-}: {
-  pipelineId: string;
-  runId: string;
-}) {
+export function RunViewer({ pipelineId, runId }: { pipelineId: string; runId: string }) {
   const { loading, error } = useRunLoader(pipelineId, runId);
 
   if (loading) {

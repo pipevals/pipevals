@@ -35,9 +35,7 @@ describe("aggregateMetrics", () => {
   });
 
   test("ignores non-numeric metric values", () => {
-    const entries = [
-      { status: "completed", metrics: { score: 5, label: "good" as unknown } },
-    ];
+    const entries = [{ status: "completed", metrics: { score: 5, label: "good" as unknown } }];
     const result = aggregateMetrics(entries);
     expect(result.score).toBe(5);
     expect(result).not.toHaveProperty("label");

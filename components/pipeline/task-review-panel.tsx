@@ -26,10 +26,7 @@ interface TaskDetail {
   reviewerName: string | null;
 }
 
-function isComplete(
-  rubric: RubricField[],
-  values: Record<string, unknown>,
-): boolean {
+function isComplete(rubric: RubricField[], values: Record<string, unknown>): boolean {
   return rubric.every((field) => {
     const v = values[field.name];
     if (v === undefined || v === null) return false;
@@ -48,9 +45,7 @@ export function TaskReviewPanel({ onSubmitted }: { onSubmitted: () => void }) {
 
   const [values, setValues] = useState<Record<string, unknown>>({});
   const [submitting, setSubmitting] = useState(false);
-  const [submitResult, setSubmitResult] = useState<"success" | "error" | null>(
-    null,
-  );
+  const [submitResult, setSubmitResult] = useState<"success" | "error" | null>(null);
 
   const handleChange = useCallback((name: string, value: unknown) => {
     setValues((prev) => ({ ...prev, [name]: value }));
@@ -127,8 +122,7 @@ export function TaskReviewPanel({ onSubmitted }: { onSubmitted: () => void }) {
 
         {isCancelled ? (
           <p className="text-sm text-muted-foreground">
-            This review was cancelled because its run was cancelled. There is
-            nothing left to score.
+            This review was cancelled because its run was cancelled. There is nothing left to score.
           </p>
         ) : isAlreadyCompleted ? (
           <TaskScoringReadonly
@@ -137,11 +131,7 @@ export function TaskReviewPanel({ onSubmitted }: { onSubmitted: () => void }) {
           />
         ) : (
           <>
-            <TaskScoringForm
-              rubric={rubric}
-              values={values}
-              onChange={handleChange}
-            />
+            <TaskScoringForm rubric={rubric} values={values} onChange={handleChange} />
 
             <div className="mt-4 flex items-center gap-3">
               <button
@@ -159,9 +149,7 @@ export function TaskReviewPanel({ onSubmitted }: { onSubmitted: () => void }) {
               </button>
 
               {submitResult === "success" && (
-                <span className="text-xs font-medium text-emerald-600">
-                  Review submitted!
-                </span>
+                <span className="text-xs font-medium text-emerald-600">Review submitted!</span>
               )}
               {submitResult === "error" && (
                 <span className="text-xs font-medium text-destructive">
@@ -181,10 +169,7 @@ export function TaskReviewPanel({ onSubmitted }: { onSubmitted: () => void }) {
           </h3>
           <div className="flex flex-col gap-2">
             {siblingReviews.map((sibling) => (
-              <div
-                key={sibling.id}
-                className="rounded border border-border bg-muted/30 px-4 py-3"
-              >
+              <div key={sibling.id} className="rounded border border-border bg-muted/30 px-4 py-3">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-medium text-foreground">
                     {sibling.reviewerName ?? "Reviewer"}

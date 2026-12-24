@@ -5,11 +5,7 @@ import Link from "next/link";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Rocket01Icon } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { usePipelineBuilderStore } from "@/lib/stores/pipeline-builder";
 import { useOrgRoleStore, selectReadOnly } from "@/lib/stores/org-role";
 import { SaveAsTemplateDialog } from "./save-as-template-dialog";
@@ -59,11 +55,7 @@ export function PipelineToolbar() {
             </Button>
           </span>
         </TooltipTrigger>
-        {dirty && (
-          <TooltipContent>
-            Deploy your changes before saving as a template
-          </TooltipContent>
-        )}
+        {dirty && <TooltipContent>Deploy your changes before saving as a template</TooltipContent>}
       </Tooltip>
 
       {pipelineId && (
@@ -83,10 +75,7 @@ export function PipelineToolbar() {
         {saving ? "Saving…" : "Deploy"}
       </Button>
 
-      <SaveAsTemplateDialog
-        open={templateDialogOpen}
-        onOpenChange={setTemplateDialogOpen}
-      />
+      <SaveAsTemplateDialog open={templateDialogOpen} onOpenChange={setTemplateDialogOpen} />
     </div>
   );
 }

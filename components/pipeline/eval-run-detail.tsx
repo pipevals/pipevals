@@ -53,8 +53,7 @@ export function EvalRunDetail({
   pipelineId: string;
   evalRunId: string;
 }) {
-  const isTerminal = (s: string) =>
-    s === "completed" || s === "failed" || s === "cancelled";
+  const isTerminal = (s: string) => s === "completed" || s === "failed" || s === "cancelled";
 
   const { data: evalRun } = useSWR<EvalRunData>(
     `/api/pipelines/${pipelineId}/eval-runs/${evalRunId}`,
@@ -72,20 +71,12 @@ export function EvalRunDetail({
   );
 
   if (!evalRun) {
-    return (
-      <div className="py-12 text-center text-xs text-muted-foreground">
-        Loading…
-      </div>
-    );
+    return <div className="py-12 text-center text-xs text-muted-foreground">Loading…</div>;
   }
 
   const progressPct =
     evalRun.totalItems > 0
-      ? Math.round(
-          ((evalRun.completedItems + evalRun.failedItems) /
-            evalRun.totalItems) *
-            100,
-        )
+      ? Math.round(((evalRun.completedItems + evalRun.failedItems) / evalRun.totalItems) * 100)
       : 0;
 
   // Build per-run metrics map
@@ -112,8 +103,7 @@ export function EvalRunDetail({
         <div className="flex items-center gap-3">
           <StatusDot status={evalRun.status} />
           <span className="text-xs text-muted-foreground">
-            {evalRun.completedItems + evalRun.failedItems}/{evalRun.totalItems}{" "}
-            items processed
+            {evalRun.completedItems + evalRun.failedItems}/{evalRun.totalItems} items processed
           </span>
         </div>
 
@@ -130,10 +120,7 @@ export function EvalRunDetail({
       {metricKeys.length > 0 && metrics && (
         <div className="flex gap-4">
           {metricKeys.map((key) => (
-            <div
-              key={key}
-              className="rounded-md border border-border px-4 py-3 min-w-[120px]"
-            >
+            <div key={key} className="rounded-md border border-border px-4 py-3 min-w-[120px]">
               <p className="text-xs text-muted-foreground">{key}</p>
               <p className="text-lg font-semibold text-foreground font-mono">
                 {typeof metrics.aggregate[key] === "number"
@@ -183,10 +170,7 @@ export function EvalRunDetail({
                     </Link>
                   </TableCell>
                   {metricKeys.map((key) => (
-                    <TableCell
-                      key={key}
-                      className="text-xs font-mono text-muted-foreground"
-                    >
+                    <TableCell key={key} className="text-xs font-mono text-muted-foreground">
                       {typeof runMetrics[key] === "number"
                         ? (runMetrics[key] as number).toFixed(2)
                         : "—"}

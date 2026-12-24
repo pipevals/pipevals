@@ -11,9 +11,10 @@ describe("inferSchema", () => {
   });
 
   test("nested object", () => {
-    expect(
-      inferSchema({ user: { id: "abc", active: true }, count: 5 }),
-    ).toEqual({ user: { id: "", active: false }, count: 0 });
+    expect(inferSchema({ user: { id: "abc", active: true }, count: 5 })).toEqual({
+      user: { id: "", active: false },
+      count: 0,
+    });
   });
 
   test("array with single element is replaced by zero-value of that element type", () => {
@@ -34,9 +35,13 @@ describe("inferSchema", () => {
   });
 
   test("full mixed payload from spec", () => {
-    expect(
-      inferSchema({ a: "hello", b: 42, c: true, d: [1, 2], e: { x: "y" } }),
-    ).toEqual({ a: "", b: 0, c: false, d: [0], e: { x: "" } });
+    expect(inferSchema({ a: "hello", b: 42, c: true, d: [1, 2], e: { x: "y" } })).toEqual({
+      a: "",
+      b: 0,
+      c: false,
+      d: [0],
+      e: { x: "" },
+    });
   });
 
   // Null inside an array stays null (null → null per contract).

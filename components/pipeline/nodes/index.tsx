@@ -26,21 +26,11 @@ function ConditionNode(props: StepNodeProps) {
   const handles = (props.data.config as { handles?: string[] })?.handles;
 
   const outputs = useMemo(
-    () =>
-      (handles ?? DEFAULT_CONDITION_HANDLES)
-        .slice(0, 2)
-        .map((h) => ({ id: h, label: h })),
+    () => (handles ?? DEFAULT_CONDITION_HANDLES).slice(0, 2).map((h) => ({ id: h, label: h })),
     [handles],
   );
 
-  return (
-    <BaseNode
-      {...props}
-      icon={<span>?</span>}
-      color="bg-emerald-600"
-      outputs={outputs}
-    />
-  );
+  return <BaseNode {...props} icon={<span>?</span>} color="bg-emerald-600" outputs={outputs} />;
 }
 
 function TransformNode(props: StepNodeProps) {

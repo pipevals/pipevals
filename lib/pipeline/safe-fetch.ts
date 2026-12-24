@@ -91,9 +91,7 @@ function ipv6Groups(address: string): number[] | null {
     tail === undefined
       ? left
       : [...left, ...Array(8 - left.length - right.length).fill(0), ...right];
-  return groups.length === 8 && groups.every((g) => g >= 0 && g <= 0xffff)
-    ? groups
-    : null;
+  return groups.length === 8 && groups.every((g) => g >= 0 && g <= 0xffff) ? groups : null;
 }
 
 /**
@@ -106,8 +104,7 @@ function embeddedIPv4(address: string): string | null {
   const zeros = (n: number) => g.slice(0, n).every((x) => x === 0);
   const mapped = zeros(5) && g[5] === 0xffff;
   const compatible = zeros(6);
-  const nat64 =
-    g[0] === 0x64 && g[1] === 0xff9b && g.slice(2, 6).every((x) => x === 0);
+  const nat64 = g[0] === 0x64 && g[1] === 0xff9b && g.slice(2, 6).every((x) => x === 0);
   if (!mapped && !compatible && !nat64) return null;
   return [g[6] >> 8, g[6] & 0xff, g[7] >> 8, g[7] & 0xff].join(".");
 }
@@ -144,8 +141,7 @@ export function pinnedLookup(addresses: ResolvedAddress[]): LookupFunction {
       return;
     }
     const match =
-      addresses.find((a) => !options.family || a.family === options.family) ??
-      addresses[0];
+      addresses.find((a) => !options.family || a.family === options.family) ?? addresses[0];
     callback(null, match.address, match.family);
   }) as LookupFunction;
 }
@@ -162,8 +158,7 @@ export async function checkDestination(
   url: URL,
   options: Pick<SafeFetchOptions, "allowLocalhost" | "resolve">,
 ): Promise<ResolvedAddress[]> {
-  const allowLocalhost =
-    options.allowLocalhost ?? process.env.NODE_ENV !== "production";
+  const allowLocalhost = options.allowLocalhost ?? process.env.NODE_ENV !== "production";
   const local = allowLocalhost && isLocalhost(url);
 
   if (url.protocol !== "https:" && !(url.protocol === "http:" && local)) {
@@ -205,11 +200,7 @@ export async function checkDestination(
 }
 
 const REDIRECTS = new Set([301, 302, 303, 307, 308]);
-const CREDENTIAL_HEADERS = new Set([
-  "authorization",
-  "cookie",
-  "proxy-authorization",
-]);
+const CREDENTIAL_HEADERS = new Set(["authorization", "cookie", "proxy-authorization"]);
 
 function send(
   url: URL,
@@ -285,42 +276,27 @@ export async function safeFetch(
   try {
     for (let redirects = 0; ; redirects++) {
       const addresses = await checkDestination(url, options);
-      const response = await send(
-        url,
-        method,
-        headers,
-        body,
-        addresses,
-        options.maxBytes,
-        signal,
-      );
+      const response = await send(url, method, headers, body, addresses, options.maxBytes, signal);
       const location = response.headers.location;
       if (!REDIRECTS.has(response.status) || !location) return response;
 
       if (redirects >= options.maxRedirects) {
-        throw new DestinationError(
-          `Stopped after ${options.maxRedirects} redirects`,
-        );
+        throw new DestinationError(`Stopped after ${options.maxRedirects} redirects`);
       }
       const next = new URL(location, url);
       if (next.origin !== url.origin) {
         headers = Object.fromEntries(
-          Object.entries(headers).filter(
-            ([k]) => !CREDENTIAL_HEADERS.has(k.toLowerCase()),
-          ),
+          Object.entries(headers).filter(([k]) => !CREDENTIAL_HEADERS.has(k.toLowerCase())),
         );
       }
       if (
         response.status === 303 ||
-        ((response.status === 301 || response.status === 302) &&
-          method === "POST")
+        ((response.status === 301 || response.status === 302) && method === "POST")
       ) {
         method = "GET";
         body = undefined;
         headers = Object.fromEntries(
-          Object.entries(headers).filter(
-            ([k]) => k.toLowerCase() !== "content-type",
-          ),
+          Object.entries(headers).filter(([k]) => k.toLowerCase() !== "content-type"),
         );
       }
       url = next;

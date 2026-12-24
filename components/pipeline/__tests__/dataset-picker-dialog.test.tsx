@@ -43,8 +43,6 @@ describe("DatasetPickerDialog", () => {
     );
 
     expect(await screen.findByText("Dataset 249")).toBeInTheDocument();
-    expect(
-      screen.queryByText("No compatible datasets"),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText("No compatible datasets")).not.toBeInTheDocument();
   });
 });

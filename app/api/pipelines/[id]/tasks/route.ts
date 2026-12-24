@@ -13,9 +13,7 @@ export async function GET(request: Request, { params }: RouteParams) {
   if ("error" in result) return result.error;
 
   const url = new URL(request.url);
-  const statusFilter = taskStatusEnum.find(
-    (s) => s === url.searchParams.get("status"),
-  );
+  const statusFilter = taskStatusEnum.find((s) => s === url.searchParams.get("status"));
   const { limit, offset } = parsePagination(url);
 
   const conditions = [eq(tasks.pipelineId, id)];

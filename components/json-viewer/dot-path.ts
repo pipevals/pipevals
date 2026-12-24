@@ -6,8 +6,7 @@ const PLAIN_KEY = /^[\w-]+$/;
 
 export function appendPath(base: string, segment: PathSegment): string {
   if (typeof segment === "number") return `${base}[${segment}]`;
-  if (PLAIN_KEY.test(segment))
-    return base === "" ? segment : `${base}.${segment}`;
+  if (PLAIN_KEY.test(segment)) return base === "" ? segment : `${base}.${segment}`;
   const quoted = segment.replace(/[\\"]/g, "\\$&");
   return `${base}["${quoted}"]`;
 }

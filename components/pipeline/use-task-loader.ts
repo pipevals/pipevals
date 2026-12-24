@@ -1,14 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
-import {
-  useTaskReviewStore,
-  type TaskListItem,
-} from "@/lib/stores/task-review";
-import {
-  flattenPages,
-  usePaginatedList,
-} from "@/components/use-paginated-list";
+import { useTaskReviewStore, type TaskListItem } from "@/lib/stores/task-review";
+import { flattenPages, usePaginatedList } from "@/components/use-paginated-list";
 
 const POLL_INTERVAL_MS = 5000;
 

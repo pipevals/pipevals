@@ -4,11 +4,7 @@ import { AppHeader } from "@/components/app-header";
 import { PipelineSubNav } from "@/components/pipeline/pipeline-sub-nav";
 import { MetricsDashboard } from "@/components/pipeline/metrics-dashboard";
 
-export default async function MetricsPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+export default async function MetricsPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
 
   const result = await requirePipeline(id);

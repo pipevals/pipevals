@@ -16,10 +16,7 @@ import {
   createAuthenticatedUser,
   type TestContext,
 } from "../../lib/pipeline/__tests__/api/setup";
-import {
-  seedPipelines,
-  seedPipelineDefinitions,
-} from "../../lib/db/seed-templates";
+import { seedPipelines, seedPipelineDefinitions } from "../../lib/db/seed-templates";
 
 // -- Bootstrap test DB and mocks --
 
@@ -29,17 +26,12 @@ const { db: testDb } = await setupMocks();
 
 const { GET: listPipelines } = await import("@/app/api/pipelines/route");
 const { GET: getPipeline } = await import("@/app/api/pipelines/[id]/route");
-const { POST: triggerRun, GET: listRuns } =
-  await import("@/app/api/pipelines/[id]/runs/route");
+const { POST: triggerRun, GET: listRuns } = await import("@/app/api/pipelines/[id]/runs/route");
 
 // -- Helpers --
 
-const JUDGE = seedPipelineDefinitions.find(
-  (d) => d.slug === "ai-as-a-judge-scoring",
-)!;
-const AB = seedPipelineDefinitions.find(
-  (d) => d.slug === "model-ab-comparison",
-)!;
+const JUDGE = seedPipelineDefinitions.find((d) => d.slug === "ai-as-a-judge-scoring")!;
+const AB = seedPipelineDefinitions.find((d) => d.slug === "model-ab-comparison")!;
 
 let ctx: TestContext;
 
@@ -87,10 +79,7 @@ describe("API smoke tests (PGlite)", () => {
     });
 
     test("GET returns 4 nodes and 3 edges", async () => {
-      const res = await getPipeline(
-        new Request("http://localhost"),
-        pipelineParams(pipelineId),
-      );
+      const res = await getPipeline(new Request("http://localhost"), pipelineParams(pipelineId));
       expect(res.status).toBe(200);
 
       const data = await res.json();
@@ -99,15 +88,10 @@ describe("API smoke tests (PGlite)", () => {
     });
 
     test("node labels are Trigger, Generator, Judge, Metrics", async () => {
-      const res = await getPipeline(
-        new Request("http://localhost"),
-        pipelineParams(pipelineId),
-      );
+      const res = await getPipeline(new Request("http://localhost"), pipelineParams(pipelineId));
       const data = await res.json();
 
-      const labels = data.nodes.map(
-        (n: { data: { label: string } }) => n.data.label,
-      );
+      const labels = data.nodes.map((n: { data: { label: string } }) => n.data.label);
       expect(labels).toContain("Trigger");
       expect(labels).toContain("Generator");
       expect(labels).toContain("Judge");
@@ -115,25 +99,17 @@ describe("API smoke tests (PGlite)", () => {
     });
 
     test("trigger schema has prompt field", async () => {
-      const res = await getPipeline(
-        new Request("http://localhost"),
-        pipelineParams(pipelineId),
-      );
+      const res = await getPipeline(new Request("http://localhost"), pipelineParams(pipelineId));
       const data = await res.json();
 
       expect(data.triggerSchema).toEqual({ prompt: "" });
     });
 
     test("Judge node has responseFormat with score and reasoning", async () => {
-      const res = await getPipeline(
-        new Request("http://localhost"),
-        pipelineParams(pipelineId),
-      );
+      const res = await getPipeline(new Request("http://localhost"), pipelineParams(pipelineId));
       const data = await res.json();
 
-      const judge = data.nodes.find(
-        (n: { data: { label: string } }) => n.data.label === "Judge",
-      );
+      const judge = data.nodes.find((n: { data: { label: string } }) => n.data.label === "Judge");
       const rf = judge.data.config.responseFormat;
       expect(rf.properties.score).toBeDefined();
       expect(rf.properties.reasoning).toBeDefined();
@@ -182,17 +158,12 @@ describe("API smoke tests (PGlite)", () => {
     });
 
     test("GET /runs returns the triggered run", async () => {
-      const res = await listRuns(
-        new Request("http://localhost"),
-        runsParams(pipelineId),
-      );
+      const res = await listRuns(new Request("http://localhost"), runsParams(pipelineId));
       expect(res.status).toBe(200);
 
       const { data } = await res.json();
       expect(data.length).toBeGreaterThanOrEqual(1);
-      expect(["pending", "running", "completed", "failed"]).toContain(
-        data[0].status,
-      );
+      expect(["pending", "running", "completed", "failed"]).toContain(data[0].status);
     });
   });
 
@@ -204,10 +175,7 @@ describe("API smoke tests (PGlite)", () => {
     });
 
     test("GET returns 6 nodes and 6 edges", async () => {
-      const res = await getPipeline(
-        new Request("http://localhost"),
-        pipelineParams(pipelineId),
-      );
+      const res = await getPipeline(new Request("http://localhost"), pipelineParams(pipelineId));
       expect(res.status).toBe(200);
 
       const data = await res.json();
@@ -216,15 +184,10 @@ describe("API smoke tests (PGlite)", () => {
     });
 
     test("node labels are correct", async () => {
-      const res = await getPipeline(
-        new Request("http://localhost"),
-        pipelineParams(pipelineId),
-      );
+      const res = await getPipeline(new Request("http://localhost"), pipelineParams(pipelineId));
       const data = await res.json();
 
-      const labels = data.nodes.map(
-        (n: { data: { label: string } }) => n.data.label,
-      );
+      const labels = data.nodes.map((n: { data: { label: string } }) => n.data.label);
       expect(labels).toContain("Trigger");
       expect(labels).toContain("Model A");
       expect(labels).toContain("Model B");
@@ -234,10 +197,7 @@ describe("API smoke tests (PGlite)", () => {
     });
 
     test("Model A and Model B use different models", async () => {
-      const res = await getPipeline(
-        new Request("http://localhost"),
-        pipelineParams(pipelineId),
-      );
+      const res = await getPipeline(new Request("http://localhost"), pipelineParams(pipelineId));
       const data = await res.json();
 
       const modelA = data.nodes.find(
@@ -250,10 +210,7 @@ describe("API smoke tests (PGlite)", () => {
     });
 
     test("trigger fans out to both models", async () => {
-      const res = await getPipeline(
-        new Request("http://localhost"),
-        pipelineParams(pipelineId),
-      );
+      const res = await getPipeline(new Request("http://localhost"), pipelineParams(pipelineId));
       const data = await res.json();
 
       const trigger = data.nodes.find(
@@ -266,15 +223,11 @@ describe("API smoke tests (PGlite)", () => {
     });
 
     test("Collect Responses maps both model outputs", async () => {
-      const res = await getPipeline(
-        new Request("http://localhost"),
-        pipelineParams(pipelineId),
-      );
+      const res = await getPipeline(new Request("http://localhost"), pipelineParams(pipelineId));
       const data = await res.json();
 
       const collect = data.nodes.find(
-        (n: { data: { label: string } }) =>
-          n.data.label === "Collect Responses",
+        (n: { data: { label: string } }) => n.data.label === "Collect Responses",
       );
       expect(collect.data.config.mapping).toEqual({
         response_a: "steps.model_a.text",

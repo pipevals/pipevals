@@ -1,16 +1,10 @@
-import {
-  createAuthMiddleware,
-  APIError,
-  getSessionFromCtx,
-} from "better-auth/api";
+import { createAuthMiddleware, APIError, getSessionFromCtx } from "better-auth/api";
 import { defaultAc } from "better-auth/plugins/organization/access";
 import type { Role } from "better-auth/plugins/access";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import type * as schema from "./db/schema";
 
-export const guestRole = defaultAc.newRole({}) as unknown as Role<
-  Record<string, string[]>
->;
+export const guestRole = defaultAc.newRole({}) as unknown as Role<Record<string, string[]>>;
 
 export const GUEST_ALLOWED_ORG_PATHS = new Set([
   "/organization/set-active",
@@ -28,9 +22,7 @@ const GUEST_BLOCKED_API_KEY_PATHS = new Set([
   "/api-key/update",
 ]);
 
-export function createGuestHooks(
-  db: PgDatabase<PgQueryResultHKT, typeof schema>,
-) {
+export function createGuestHooks(db: PgDatabase<PgQueryResultHKT, typeof schema>) {
   return {
     before: createAuthMiddleware(async (ctx) => {
       const isOrgPath = ctx.path.startsWith("/organization/");
@@ -42,8 +34,7 @@ export function createGuestHooks(
       const session = await getSessionFromCtx(ctx);
       if (!session) return;
 
-      const activeOrgId = session.session.activeOrganizationId as
-        string | undefined;
+      const activeOrgId = session.session.activeOrganizationId as string | undefined;
       if (!activeOrgId) return;
 
       const memberRecord = await db.query.member.findFirst({

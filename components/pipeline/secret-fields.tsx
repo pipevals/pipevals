@@ -21,10 +21,7 @@ export function SecretMenu({
   label: string;
   onPick: (reference: string) => void;
 }) {
-  const { data, error } = useSWR<{ secrets: { name: string }[] }>(
-    "/api/secrets",
-    fetcher,
-  );
+  const { data, error } = useSWR<{ secrets: { name: string }[] }>("/api/secrets", fetcher);
   // Guests can't list secrets, so there is nothing to offer them.
   if (error) return null;
   const names = data?.secrets.map((s) => s.name) ?? [];
@@ -42,14 +39,9 @@ export function SecretMenu({
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuLabel className="text-xs">
-          Insert a secret
-        </DropdownMenuLabel>
+        <DropdownMenuLabel className="text-xs">Insert a secret</DropdownMenuLabel>
         {names.map((name) => (
-          <DropdownMenuItem
-            key={name}
-            onClick={() => onPick(`{{secrets.${name}}}`)}
-          >
+          <DropdownMenuItem key={name} onClick={() => onPick(`{{secrets.${name}}}`)}>
             <code className="text-xs">{name}</code>
           </DropdownMenuItem>
         ))}
@@ -81,9 +73,7 @@ export function KeyValueRows({
 }) {
   const entries = Object.entries(rows);
   const rename = (from: string, to: string) =>
-    onChange(
-      Object.fromEntries(entries.map(([k, v]) => [k === from ? to : k, v])),
-    );
+    onChange(Object.fromEntries(entries.map(([k, v]) => [k === from ? to : k, v])));
 
   return (
     <div className="flex flex-col gap-1">

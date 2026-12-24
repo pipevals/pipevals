@@ -2,11 +2,7 @@
 
 import { cn } from "@/lib/utils";
 import { shortId, formatDateTime } from "@/lib/format";
-import {
-  useTaskReviewStore,
-  filterTasks,
-  type TaskListItem,
-} from "@/lib/stores/task-review";
+import { useTaskReviewStore, filterTasks, type TaskListItem } from "@/lib/stores/task-review";
 import { LoadMoreButton } from "@/components/load-more-button";
 
 /** Group sibling tasks (same runId + nodeId) to compute progress. */
@@ -14,9 +10,7 @@ function getProgress(
   task: TaskListItem,
   allTasks: TaskListItem[],
 ): { completed: number; total: number; reviewers: TaskListItem[] } {
-  const siblings = allTasks.filter(
-    (t) => t.runId === task.runId && t.nodeId === task.nodeId,
-  );
+  const siblings = allTasks.filter((t) => t.runId === task.runId && t.nodeId === task.nodeId);
   const completed = siblings.filter((t) => t.status === "completed");
   return {
     completed: completed.length,

@@ -30,8 +30,7 @@ const orchestrate = createWalker({
   persistence: memory,
   steps: {
     transform: {
-      handler: (config, input) =>
-        transformHandler(config as unknown as TransformConfig, input),
+      handler: (config, input) => transformHandler(config as unknown as TransformConfig, input),
     },
   },
 });

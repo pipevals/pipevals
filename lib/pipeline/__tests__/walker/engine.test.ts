@@ -6,11 +6,7 @@
  */
 import { describe, expect, test, beforeAll, beforeEach, mock } from "bun:test";
 import { and, eq } from "drizzle-orm";
-import {
-  setupMocks,
-  createAuthenticatedUser,
-  type TestContext,
-} from "../api/setup";
+import { setupMocks, createAuthenticatedUser, type TestContext } from "../api/setup";
 import type { ReviewHookPayload } from "@/lib/pipeline/walker/review-hook";
 
 const { db: testDb } = await setupMocks();
@@ -39,8 +35,7 @@ mock.module("@/lib/pipeline/walker/review-hook", () => ({
 }));
 
 const { orchestrate } = await import("@/lib/pipeline/walker/pipeline-walker");
-const { persistenceAdapter } =
-  await import("@/lib/pipeline/persistence-adapter");
+const { persistenceAdapter } = await import("@/lib/pipeline/persistence-adapter");
 const { hookAdapter } = await import("@/lib/pipeline/hook-adapter");
 const { datasets, evalRuns, pipelines, pipelineRuns, stepResults, tasks } =
   await import("@/lib/db/pipeline-schema");
@@ -75,19 +70,11 @@ type SnapEdge = {
   label: null;
 };
 
-function node(
-  id: string,
-  type: string,
-  config: Record<string, unknown>,
-): SnapNode {
+function node(id: string, type: string, config: Record<string, unknown>): SnapNode {
   return { id, type, label: id, slug: id, config, positionX: 0, positionY: 0 };
 }
 
-function edge(
-  source: string,
-  target: string,
-  sourceHandle: string | null = null,
-): SnapEdge {
+function edge(source: string, target: string, sourceHandle: string | null = null): SnapEdge {
   return {
     id: `${source}->${target}${sourceHandle ? `:${sourceHandle}` : ""}`,
     sourceNodeId: source,
@@ -169,26 +156,17 @@ async function seedEvalRun(
 }
 
 async function getEvalRun(evalRunId: string) {
-  const [evalRun] = await testDb
-    .select()
-    .from(evalRuns)
-    .where(eq(evalRuns.id, evalRunId));
+  const [evalRun] = await testDb.select().from(evalRuns).where(eq(evalRuns.id, evalRunId));
   return evalRun;
 }
 
 async function getRun(runId: string) {
-  const [run] = await testDb
-    .select()
-    .from(pipelineRuns)
-    .where(eq(pipelineRuns.id, runId));
+  const [run] = await testDb.select().from(pipelineRuns).where(eq(pipelineRuns.id, runId));
   return run;
 }
 
 async function getSteps(runId: string) {
-  const rows = await testDb
-    .select()
-    .from(stepResults)
-    .where(eq(stepResults.runId, runId));
+  const rows = await testDb.select().from(stepResults).where(eq(stepResults.runId, runId));
   return Object.fromEntries(rows.map((r) => [r.nodeId, r]));
 }
 
@@ -214,11 +192,7 @@ const scoreGate = (threshold: number) => ({
     }),
     node("bad", "metric_capture", { metrics: { failed: "steps.gate.branch" } }),
   ],
-  edges: [
-    edge("prep", "gate"),
-    edge("gate", "good", "pass"),
-    edge("gate", "bad", "fail"),
-  ],
+  edges: [edge("prep", "gate"), edge("gate", "good", "pass"), edge("gate", "bad", "fail")],
 });
 
 // --- persistence adapter ---
@@ -252,9 +226,7 @@ describe("persistenceAdapter", () => {
     const runId = await seedRun(graph);
 
     const { graphSnapshot } = await persistenceAdapter.loadRunData(runId);
-    const configs = Object.fromEntries(
-      graphSnapshot.nodes.map((n) => [n.id, n.config]),
-    );
+    const configs = Object.fromEntries(graphSnapshot.nodes.map((n) => [n.id, n.config]));
 
     expect(configs.call.organizationId).toBe(ctx.organizationId);
     expect(configs.code.organizationId).toBe(ctx.organizationId);
@@ -267,9 +239,7 @@ describe("persistenceAdapter", () => {
   });
 
   test("loadRunData rejects for an unknown run", async () => {
-    await expect(
-      persistenceAdapter.loadRunData(crypto.randomUUID()),
-    ).rejects.toThrow(/not found/);
+    await expect(persistenceAdapter.loadRunData(crypto.randomUUID())).rejects.toThrow(/not found/);
   });
 
   test("updateRunStatus sets startedAt on running and completedAt on terminal states", async () => {
@@ -319,9 +289,7 @@ describe("persistenceAdapter", () => {
 
   test("updateRunStatus completes the eval run when every item completes", async () => {
     const { evalRunId, runIds } = await seedEvalRun(2);
-    await Promise.all(
-      runIds.map((id) => persistenceAdapter.updateRunStatus(id, "completed")),
-    );
+    await Promise.all(runIds.map((id) => persistenceAdapter.updateRunStatus(id, "completed")));
 
     const evalRun = await getEvalRun(evalRunId);
     expect(evalRun).toMatchObject({
@@ -379,20 +347,8 @@ describe("persistenceAdapter", () => {
     await persistenceAdapter.recordStepRunning(runId, "e1");
     await persistenceAdapter.recordStepRunning(runId, "e2");
 
-    await persistenceAdapter.recordStepFailed(
-      runId,
-      "e1",
-      {},
-      new TypeError("boom"),
-      5,
-    );
-    await persistenceAdapter.recordStepFailed(
-      runId,
-      "e2",
-      {},
-      "plain string",
-      5,
-    );
+    await persistenceAdapter.recordStepFailed(runId, "e1", {}, new TypeError("boom"), 5);
+    await persistenceAdapter.recordStepFailed(runId, "e2", {}, "plain string", 5);
 
     const steps = await getSteps(runId);
     expect(steps.e1.status).toBe("failed");
@@ -483,9 +439,7 @@ describe("orchestrate (real adapters + registry)", () => {
       expect(results.gate).toEqual({ branch });
       if (good) expect(results.good).toEqual(good);
       else expect(results.good).toBeUndefined();
-      expect((await getSteps(runId)).good === undefined).toBe(
-        good === undefined,
-      );
+      expect((await getSteps(runId)).good === undefined).toBe(good === undefined);
       expect((await getRun(runId)).status).toBe("completed");
     },
   );
@@ -529,9 +483,7 @@ describe("orchestrate (real adapters + registry)", () => {
     const steps = await getSteps(runId);
     expect(steps.ok.status).toBe("completed");
     expect(steps.broken.status).toBe("failed");
-    expect((steps.broken.error as { message: string }).message).toMatch(
-      /missing/,
-    );
+    expect((steps.broken.error as { message: string }).message).toMatch(/missing/);
     expect(steps.after).toBeUndefined();
   });
 
@@ -541,9 +493,7 @@ describe("orchestrate (real adapters + registry)", () => {
       edges: [],
     });
 
-    await expect(orchestrate(runId)).rejects.toThrow(
-      /Unknown step type "does_not_exist"/,
-    );
+    await expect(orchestrate(runId)).rejects.toThrow(/Unknown step type "does_not_exist"/);
     expect((await getRun(runId)).status).toBe("failed");
     expect((await getSteps(runId)).x.status).toBe("failed");
   });
@@ -588,10 +538,7 @@ describe("human review (hookAdapter)", () => {
     expect(steps.review.status).toBe("awaiting_review");
     expect(steps.score).toBeUndefined();
 
-    const taskRows = await testDb
-      .select()
-      .from(tasks)
-      .where(eq(tasks.runId, runId));
+    const taskRows = await testDb.select().from(tasks).where(eq(tasks.runId, runId));
     expect(taskRows).toHaveLength(2);
     expect(taskRows.map((t) => t.reviewerIndex).sort()).toEqual([0, 1]);
     for (const t of taskRows) {
@@ -719,14 +666,8 @@ describe("human review (hookAdapter)", () => {
 
   test("only human_review nodes suspend", () => {
     const base = { id: "n", slug: "n", label: "n", config: {} };
-    expect(hookAdapter.shouldSuspend({ ...base, type: "human_review" })).toBe(
-      true,
-    );
-    expect(hookAdapter.shouldSuspend({ ...base, type: "transform" })).toBe(
-      false,
-    );
-    expect(hookAdapter.shouldSuspend({ ...base, type: "condition" })).toBe(
-      false,
-    );
+    expect(hookAdapter.shouldSuspend({ ...base, type: "human_review" })).toBe(true);
+    expect(hookAdapter.shouldSuspend({ ...base, type: "transform" })).toBe(false);
+    expect(hookAdapter.shouldSuspend({ ...base, type: "condition" })).toBe(false);
   });
 });

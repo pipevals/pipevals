@@ -16,12 +16,7 @@ function createAuth(db: DrizzleDb, baseURL = "http://localhost:3000") {
     secret: "test-secret-at-least-32-characters-long",
     baseURL,
     database: drizzleAdapter(db, { provider: "pg" }),
-    plugins: [
-      organization(),
-      admin(),
-      apiKey({ apiKeyHeaders: ["x-api-key"] }),
-      testUtils(),
-    ],
+    plugins: [organization(), admin(), apiKey({ apiKeyHeaders: ["x-api-key"] }), testUtils()],
   });
 }
 
@@ -31,10 +26,7 @@ type TestAuth = ReturnType<typeof createAuth>;
 // imports this module gets its own in-memory database. Within a single file,
 // repeated calls to setupTestDb() reuse the same instance to avoid redundant
 // migration and auth initialization overhead.
-const _cache = new Map<
-  string,
-  { pg: PGlite; db: DrizzleDb; auth: TestAuth; test: TestHelpers }
->();
+const _cache = new Map<string, { pg: PGlite; db: DrizzleDb; auth: TestAuth; test: TestHelpers }>();
 
 export async function setupTestDb(): Promise<{
   pg: PGlite;
@@ -85,9 +77,7 @@ function createAuthWithGuestHooks(db: DrizzleDb, baseURL: string) {
 // files that need distinct auth instances can pass different URLs.
 const _guestCache = new Map<string, GuestTestContext>();
 
-export async function setupGuestTestDb(
-  baseURL: string,
-): Promise<GuestTestContext> {
+export async function setupGuestTestDb(baseURL: string): Promise<GuestTestContext> {
   const cached = _guestCache.get(baseURL);
   if (cached) return cached;
 
@@ -149,9 +139,7 @@ export async function setupMocks() {
   mock.module("@/lib/auth", () => ({ auth: testAuth }));
   mock.module("@/lib/db", () => ({ db: testDb }));
 
-  const mockWorkflowStart = mock(() =>
-    Promise.resolve({ runId: `wf-${crypto.randomUUID()}` }),
-  );
+  const mockWorkflowStart = mock(() => Promise.resolve({ runId: `wf-${crypto.randomUUID()}` }));
   const mockResumeHook = mock(() => Promise.resolve());
   const mockWorkflowCancel = mock(() => Promise.resolve());
   const mockGetRun = mock((_runId: string) => ({ cancel: mockWorkflowCancel }));

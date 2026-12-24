@@ -12,15 +12,10 @@ import {
 import { validateNodeSlugs } from "@/lib/pipeline/validate-slugs";
 
 function resetStore() {
-  usePipelineBuilderStore.setState(
-    usePipelineBuilderStore.getInitialState(),
-    true,
-  );
+  usePipelineBuilderStore.setState(usePipelineBuilderStore.getInitialState(), true);
 }
 
-function makeNode(
-  overrides: Partial<PipelineNode> & { id: string },
-): PipelineNode {
+function makeNode(overrides: Partial<PipelineNode> & { id: string }): PipelineNode {
   return {
     type: "api_request",
     position: { x: 0, y: 0 },
@@ -95,9 +90,7 @@ describe("undo / redo", () => {
 
     usePipelineBuilderStore.getState().redo();
     expect(usePipelineBuilderStore.getState().nodes).toHaveLength(1);
-    expect(usePipelineBuilderStore.getState().nodes[0].type).toBe(
-      "api_request",
-    );
+    expect(usePipelineBuilderStore.getState().nodes[0].type).toBe("api_request");
   });
 
   // --- undo deleteSelected ---
@@ -185,9 +178,7 @@ describe("undo / redo", () => {
 
     usePipelineBuilderStore.getState().updateNodeSlug("n1", "new-slug");
     usePipelineBuilderStore.getState().undo();
-    expect(usePipelineBuilderStore.getState().nodes[0].data.slug).toBe(
-      "old-slug",
-    );
+    expect(usePipelineBuilderStore.getState().nodes[0].data.slug).toBe("old-slug");
   });
 
   // --- undo setTriggerSchema ---
@@ -225,9 +216,7 @@ describe("undo / redo", () => {
 
     usePipelineBuilderStore
       .getState()
-      .onNodesChange([
-        { type: "position", id: "n1", position: { x: 100, y: 200 } },
-      ]);
+      .onNodesChange([{ type: "position", id: "n1", position: { x: 100, y: 200 } }]);
     expect(usePipelineBuilderStore.getState().nodes[0].position).toEqual({
       x: 100,
       y: 200,
@@ -246,9 +235,7 @@ describe("undo / redo", () => {
     const n1 = makeNode({ id: "n1" });
     usePipelineBuilderStore.setState({ nodes: [n1] });
 
-    usePipelineBuilderStore
-      .getState()
-      .onNodesChange([{ type: "dimensions", id: "n1" }]);
+    usePipelineBuilderStore.getState().onNodesChange([{ type: "dimensions", id: "n1" }]);
     expect(usePipelineBuilderStore.getState().canUndo()).toBe(false);
   });
 
@@ -285,8 +272,7 @@ describe("undo / redo", () => {
   }
 
   function position(id: string) {
-    return usePipelineBuilderStore.getState().nodes.find((n) => n.id === id)!
-      .position;
+    return usePipelineBuilderStore.getState().nodes.find((n) => n.id === id)!.position;
   }
 
   test("intermediate drag position changes add no further history entries", () => {
@@ -359,10 +345,7 @@ describe("undo / redo", () => {
 
   test("an edit during a drag gets its own history entry", () => {
     usePipelineBuilderStore.setState({
-      nodes: [
-        makeNode({ id: "n1", position: { x: 0, y: 0 } }),
-        makeNode({ id: "n2" }),
-      ],
+      nodes: [makeNode({ id: "n1", position: { x: 0, y: 0 } }), makeNode({ id: "n2" })],
     });
     const { onNodesChange } = usePipelineBuilderStore.getState();
 
@@ -409,9 +392,7 @@ describe("undo / redo", () => {
     usePipelineBuilderStore.setState({ nodes: [n1] });
     const { onNodesChange } = usePipelineBuilderStore.getState();
 
-    onNodesChange([
-      { type: "position", id: "n1", position: { x: 5, y: 0 }, dragging: false },
-    ]);
+    onNodesChange([{ type: "position", id: "n1", position: { x: 5, y: 0 }, dragging: false }]);
     onNodesChange([
       {
         type: "position",
@@ -471,9 +452,7 @@ describe("undo / redo", () => {
       .onNodesChange([{ type: "select", id: "n1", selected: true }]);
     usePipelineBuilderStore.getState().redo();
 
-    expect(usePipelineBuilderStore.getState().nodes[0].data.label).toBe(
-      "Renamed",
-    );
+    expect(usePipelineBuilderStore.getState().nodes[0].data.label).toBe("Renamed");
   });
 
   // --- redo is cleared on new mutation ---
@@ -603,9 +582,7 @@ describe("undo / redo", () => {
     const edge = makeEdge({ id: "e1", source: "a", target: "b" });
     usePipelineBuilderStore.setState({ edges: [edge] });
 
-    usePipelineBuilderStore
-      .getState()
-      .onEdgesChange([{ type: "remove", id: "e1" }]);
+    usePipelineBuilderStore.getState().onEdgesChange([{ type: "remove", id: "e1" }]);
     expect(usePipelineBuilderStore.getState().edges).toHaveLength(0);
 
     usePipelineBuilderStore.getState().undo();
@@ -756,9 +733,7 @@ describe("copy / paste", () => {
     usePipelineBuilderStore.getState().copySelected();
     usePipelineBuilderStore.getState().pasteClipboard();
 
-    const original = usePipelineBuilderStore
-      .getState()
-      .nodes.find((n) => n.id === "n1")!;
+    const original = usePipelineBuilderStore.getState().nodes.find((n) => n.id === "n1")!;
     expect(original.selected).toBe(false);
   });
 
@@ -786,9 +761,7 @@ describe("copy / paste", () => {
     expect(newEdge.source).not.toBe("n1");
     expect(newEdge.target).not.toBe("n2");
     // The edge should connect the two pasted nodes
-    const pastedIds = new Set(
-      nodes.filter((n) => n.id !== "n1" && n.id !== "n2").map((n) => n.id),
-    );
+    const pastedIds = new Set(nodes.filter((n) => n.id !== "n1" && n.id !== "n2").map((n) => n.id));
     expect(pastedIds.has(newEdge.source)).toBe(true);
     expect(pastedIds.has(newEdge.target)).toBe(true);
   });
@@ -845,9 +818,7 @@ describe("copy / paste", () => {
     usePipelineBuilderStore.getState().copySelected();
     usePipelineBuilderStore.getState().pasteClipboard();
 
-    const pasted = usePipelineBuilderStore
-      .getState()
-      .nodes.find((n) => n.id !== "n1")!;
+    const pasted = usePipelineBuilderStore.getState().nodes.find((n) => n.id !== "n1")!;
     expect(pasted.data.config).toEqual({
       url: "https://example.com",
       method: "POST",
@@ -907,9 +878,7 @@ describe("copy / paste", () => {
     usePipelineBuilderStore.getState().copySelected();
     usePipelineBuilderStore.getState().pasteClipboard();
 
-    const pasted = usePipelineBuilderStore
-      .getState()
-      .nodes.find((n) => n.id !== "n1")!;
+    const pasted = usePipelineBuilderStore.getState().nodes.find((n) => n.id !== "n1")!;
     expect(pasted.type).toBe("sandbox");
   });
 
@@ -937,9 +906,7 @@ describe("copy / paste", () => {
     usePipelineBuilderStore.getState().pasteClipboard();
 
     // Mutate the pasted node's config
-    const pasted = usePipelineBuilderStore
-      .getState()
-      .nodes.find((n) => n.id !== "n1")!;
+    const pasted = usePipelineBuilderStore.getState().nodes.find((n) => n.id !== "n1")!;
     pasted.data.config.url = "mutated";
 
     // Original clipboard should be unaffected
@@ -961,18 +928,13 @@ describe("copy / paste", () => {
     usePipelineBuilderStore.getState().pasteClipboard();
 
     // Mutate the nested object on the pasted node
-    const pasted = usePipelineBuilderStore
-      .getState()
-      .nodes.find((n) => n.id !== "n1")!;
-    (pasted.data.config.headers as Record<string, string>)["Content-Type"] =
-      "text/plain";
+    const pasted = usePipelineBuilderStore.getState().nodes.find((n) => n.id !== "n1")!;
+    (pasted.data.config.headers as Record<string, string>)["Content-Type"] = "text/plain";
 
     // Original clipboard's nested object should be unaffected
     const { clipboard } = usePipelineBuilderStore.getState();
     expect(
-      (clipboard!.nodes[0].data.config.headers as Record<string, string>)[
-        "Content-Type"
-      ],
+      (clipboard!.nodes[0].data.config.headers as Record<string, string>)["Content-Type"],
     ).toBe("application/json");
   });
 
@@ -992,9 +954,7 @@ describe("copy / paste", () => {
   }
 
   function pastedNode(slug: string) {
-    return usePipelineBuilderStore
-      .getState()
-      .nodes.find((n) => n.data.slug === slug)!;
+    return usePipelineBuilderStore.getState().nodes.find((n) => n.data.slug === slug)!;
   }
 
   test("pasting twice gives every node a unique slug that passes save validation", () => {
@@ -1124,8 +1084,7 @@ describe("copy / paste", () => {
         label: "Judge",
         slug: "judge",
         config: {
-          promptTemplate:
-            "Rate ${steps.generator.text} against {{steps.context.text}}",
+          promptTemplate: "Rate ${steps.generator.text} against {{steps.context.text}}",
         },
       },
     });
@@ -1181,9 +1140,7 @@ describe("copy / paste", () => {
     expect(pastedNode("judge_2").data.config.promptTemplate).toBe(
       "Rate ${steps.generator_2.text} against {{steps.context.text}}",
     );
-    expect(pastedNode("gate_2").data.config.expression).toBe(
-      "steps.judge_2.text != null",
-    );
+    expect(pastedNode("gate_2").data.config.expression).toBe("steps.judge_2.text != null");
     expect(pastedNode("code_2").data.config.code).toBe(
       'return input["steps"]["generator_2"]["text"] + input.steps.context.text;',
     );

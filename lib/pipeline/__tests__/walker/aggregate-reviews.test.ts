@@ -14,19 +14,13 @@ const config: HumanReviewConfig = {
   requiredReviewers: 1,
 };
 
-function review(
-  index: number,
-  scores: Record<string, unknown>,
-): ReviewHookPayload {
+function review(index: number, scores: Record<string, unknown>): ReviewHookPayload {
   return { reviewerId: `user_${index}`, reviewerIndex: index, scores };
 }
 
 describe("aggregateReviews", () => {
   test("single reviewer: scores pass through as-is", () => {
-    const result = aggregateReviews(
-      [review(0, { accuracy: 4, tone: 3 })],
-      config,
-    );
+    const result = aggregateReviews([review(0, { accuracy: 4, tone: 3 })], config);
     expect(result.scores).toEqual({ accuracy: 4, tone: 3 });
     expect((result.reviews as unknown[]).length).toBe(1);
   });
@@ -45,20 +39,14 @@ describe("aggregateReviews", () => {
 
   test("two reviewers: fractional mean", () => {
     const result = aggregateReviews(
-      [
-        review(0, { accuracy: 4, tone: 3 }),
-        review(1, { accuracy: 5, tone: 4 }),
-      ],
+      [review(0, { accuracy: 4, tone: 3 }), review(1, { accuracy: 5, tone: 4 })],
       config,
     );
     expect(result.scores).toEqual({ accuracy: 4.5, tone: 3.5 });
   });
 
   test("preserves individual reviews in output", () => {
-    const reviews = [
-      review(0, { accuracy: 4, tone: 3 }),
-      review(1, { accuracy: 5, tone: 4 }),
-    ];
+    const reviews = [review(0, { accuracy: 4, tone: 3 }), review(1, { accuracy: 5, tone: 4 })];
     const result = aggregateReviews(reviews, config);
     const outputReviews = result.reviews as Array<{
       reviewerId: string;
@@ -73,10 +61,7 @@ describe("aggregateReviews", () => {
   });
 
   test("non-rating fields are not aggregated in scores", () => {
-    const result = aggregateReviews(
-      [review(0, { accuracy: 4, tone: 3, notes: "Good" })],
-      config,
-    );
+    const result = aggregateReviews([review(0, { accuracy: 4, tone: 3, notes: "Good" })], config);
     // notes is a text field, should not appear in scores
     expect(result.scores).toEqual({ accuracy: 4, tone: 3 });
   });
@@ -94,10 +79,7 @@ describe("aggregateReviews", () => {
       rubric: [{ name: "notes", type: "text" }],
       requiredReviewers: 1,
     };
-    const result = aggregateReviews(
-      [review(0, { notes: "Looks great" })],
-      textOnlyConfig,
-    );
+    const result = aggregateReviews([review(0, { notes: "Looks great" })], textOnlyConfig);
     expect(result.scores).toEqual({});
   });
 });

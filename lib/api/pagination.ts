@@ -24,9 +24,6 @@ export interface PaginatedResponse<T> {
 }
 
 /** Wrap a paginated result with totalCount metadata. */
-export function paginatedResponse<T>(
-  data: T[],
-  totalCount: number,
-): NextResponse {
+export function paginatedResponse<T>(data: T[], totalCount: number): NextResponse {
   return NextResponse.json({ data, totalCount } satisfies PaginatedResponse<T>);
 }

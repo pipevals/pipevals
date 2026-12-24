@@ -13,12 +13,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -37,17 +32,9 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { HugeiconsIcon } from "@hugeicons/react";
-import {
-  CheckmarkCircle01Icon,
-  Copy01Icon,
-  Delete01Icon,
-} from "@hugeicons/core-free-icons";
+import { CheckmarkCircle01Icon, Copy01Icon, Delete01Icon } from "@hugeicons/core-free-icons";
 import type { DatasetWithItems, DatasetItem } from "@/lib/api/datasets";
 import { handleApiError } from "@/lib/handle-api-error";
 import { useOrgRoleStore, selectReadOnly } from "@/lib/stores/org-role";
@@ -158,10 +145,7 @@ export function DatasetDetail({ dataset: initial }: DatasetDetailProps) {
                         }}
                       >
                         {idCopied ? (
-                          <HugeiconsIcon
-                            icon={CheckmarkCircle01Icon}
-                            size={12}
-                          />
+                          <HugeiconsIcon icon={CheckmarkCircle01Icon} size={12} />
                         ) : (
                           <HugeiconsIcon icon={Copy01Icon} size={12} />
                         )}
@@ -175,11 +159,7 @@ export function DatasetDetail({ dataset: initial }: DatasetDetailProps) {
               </BreadcrumbItem>
             </BreadcrumbList>
           </Breadcrumb>
-          <Button
-            size="sm"
-            onClick={() => setAddingItems(true)}
-            disabled={readOnly}
-          >
+          <Button size="sm" onClick={() => setAddingItems(true)} disabled={readOnly}>
             Add Items
           </Button>
         </div>
@@ -189,9 +169,7 @@ export function DatasetDetail({ dataset: initial }: DatasetDetailProps) {
         {/* Dataset info */}
         <div className="flex flex-col gap-1">
           {initial.description && (
-            <p className="text-xs text-muted-foreground">
-              {initial.description}
-            </p>
+            <p className="text-xs text-muted-foreground">{initial.description}</p>
           )}
           <p className="text-xs text-muted-foreground">
             Schema: {schemaKeys.join(", ")} &middot; {items.length} items
@@ -202,18 +180,10 @@ export function DatasetDetail({ dataset: initial }: DatasetDetailProps) {
         {items.length === 0 ? (
           <div className="flex flex-col items-center gap-4 py-16">
             <div className="text-center">
-              <p className="text-sm font-medium text-foreground">
-                No items yet
-              </p>
-              <p className="text-xs text-muted-foreground mt-1">
-                Add items as a JSON array
-              </p>
+              <p className="text-sm font-medium text-foreground">No items yet</p>
+              <p className="text-xs text-muted-foreground mt-1">Add items as a JSON array</p>
             </div>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => setAddingItems(true)}
-            >
+            <Button size="sm" variant="outline" onClick={() => setAddingItems(true)}>
               Add items
             </Button>
           </div>
@@ -234,13 +204,8 @@ export function DatasetDetail({ dataset: initial }: DatasetDetailProps) {
                 {items.map((item) => (
                   <TableRow key={item.id}>
                     {schemaKeys.map((key) => (
-                      <TableCell
-                        key={key}
-                        className="text-xs max-w-xs truncate"
-                      >
-                        {String(
-                          (item.data as Record<string, unknown>)[key] ?? "",
-                        )}
+                      <TableCell key={key} className="text-xs max-w-xs truncate">
+                        {String((item.data as Record<string, unknown>)[key] ?? "")}
                       </TableCell>
                     ))}
                     <TableCell>
@@ -291,9 +256,7 @@ export function DatasetDetail({ dataset: initial }: DatasetDetailProps) {
           <div className="flex flex-col gap-4">
             <p className="text-xs text-muted-foreground">
               Paste a JSON array of objects with keys:{" "}
-              <code className="font-mono text-foreground">
-                {schemaKeys.join(", ")}
-              </code>
+              <code className="font-mono text-foreground">{schemaKeys.join(", ")}</code>
             </p>
             <Textarea
               value={jsonInput}

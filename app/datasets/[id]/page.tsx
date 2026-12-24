@@ -16,11 +16,7 @@ export async function generateMetadata({
   return { title: dataset?.name ?? "Dataset" };
 }
 
-export default async function DatasetDetailPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+export default async function DatasetDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { user, organizationId, role } = await requireSessionWithOrg();
 

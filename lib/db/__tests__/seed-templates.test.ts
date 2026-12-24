@@ -45,9 +45,7 @@ describe("seed template definitions", () => {
 
   test("all seed node slugs pass validateNodeSlugs", () => {
     for (const def of seedPipelineDefinitions) {
-      const errors = validateNodeSlugs(
-        def.nodes.map((n) => ({ id: n.id, slug: n.slug })),
-      );
+      const errors = validateNodeSlugs(def.nodes.map((n) => ({ id: n.id, slug: n.slug })));
       expect(errors).toEqual([]);
     }
   });

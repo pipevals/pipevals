@@ -6,17 +6,14 @@ await setupMocks();
 // Auth tests use empty headers — unauthenticated
 setActiveHeaders(new Headers());
 
-const { GET: listPipelines, POST: createPipeline } =
-  await import("@/app/api/pipelines/route");
+const { GET: listPipelines, POST: createPipeline } = await import("@/app/api/pipelines/route");
 const {
   GET: getPipeline,
   PUT: updatePipeline,
   DELETE: deletePipeline,
 } = await import("@/app/api/pipelines/[id]/route");
-const { POST: triggerRun, GET: listRuns } =
-  await import("@/app/api/pipelines/[id]/runs/route");
-const { GET: getRun } =
-  await import("@/app/api/pipelines/[id]/runs/[runId]/route");
+const { POST: triggerRun, GET: listRuns } = await import("@/app/api/pipelines/[id]/runs/route");
+const { GET: getRun } = await import("@/app/api/pipelines/[id]/runs/[runId]/route");
 
 function json(body: unknown) {
   return new Request("http://localhost", {
@@ -44,19 +41,13 @@ describe("auth: 401 on unauthenticated requests", () => {
 
   test("GET /api/pipelines/:id", async () => {
     setActiveHeaders(new Headers());
-    const res = await getPipeline(
-      new Request("http://localhost"),
-      pipelineParams,
-    );
+    const res = await getPipeline(new Request("http://localhost"), pipelineParams);
     expect(res.status).toBe(401);
   });
 
   test("PUT /api/pipelines/:id", async () => {
     setActiveHeaders(new Headers());
-    const res = await updatePipeline(
-      json({ nodes: [], edges: [] }),
-      pipelineParams,
-    );
+    const res = await updatePipeline(json({ nodes: [], edges: [] }), pipelineParams);
     expect(res.status).toBe(401);
   });
 

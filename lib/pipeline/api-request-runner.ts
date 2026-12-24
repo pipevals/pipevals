@@ -44,14 +44,9 @@ export function currentAttempt(): StepAttempt {
 }
 
 /** `Retry-After` in seconds or as an HTTP date, in milliseconds. */
-export function parseRetryAfter(
-  value: string | undefined,
-  now = Date.now(),
-): number | undefined {
+export function parseRetryAfter(value: string | undefined, now = Date.now()): number | undefined {
   if (!value) return undefined;
-  const ms = /^\d+$/.test(value.trim())
-    ? Number(value) * 1000
-    : Date.parse(value) - now;
+  const ms = /^\d+$/.test(value.trim()) ? Number(value) * 1000 : Date.parse(value) - now;
   if (!Number.isFinite(ms)) return undefined;
   return Math.min(Math.max(ms, 0), MAX_RETRY_AFTER_MS);
 }
@@ -83,10 +78,7 @@ async function loadSecrets(config: ApiRequestConfig): Promise<ResolvedSecrets> {
   try {
     return await resolveSecrets(config.organizationId, names);
   } catch (error) {
-    if (
-      error instanceof SecretNotFoundError ||
-      error instanceof SecretsNotConfiguredError
-    ) {
+    if (error instanceof SecretNotFoundError || error instanceof SecretsNotConfiguredError) {
       throw new FatalError(error.message);
     }
     throw error;
@@ -112,8 +104,7 @@ export async function runApiRequest(
       headers: config.headers ?? {},
       body: config.bodyTemplate,
     });
-    const fill = (template: unknown) =>
-      reveal(resolveTemplate(template, context), secrets);
+    const fill = (template: unknown) => reveal(resolveTemplate(template, context), secrets);
 
     const url = String(fill(shielded.url));
 
@@ -123,8 +114,7 @@ export async function runApiRequest(
       if (!name.trim()) continue;
       headers[name] = String(value);
     }
-    const has = (name: string) =>
-      Object.keys(headers).some((k) => k.toLowerCase() === name);
+    const has = (name: string) => Object.keys(headers).some((k) => k.toLowerCase() === name);
 
     let body: string | undefined;
     if (shielded.body && method !== "GET") {
@@ -155,10 +145,7 @@ export async function runApiRequest(
         },
       );
     } catch (error) {
-      if (
-        error instanceof DestinationError ||
-        error instanceof ResponseTooLargeError
-      ) {
+      if (error instanceof DestinationError || error instanceof ResponseTooLargeError) {
         throw new FatalError(error.message);
       }
       if (error instanceof RequestTimeoutError) {
@@ -183,10 +170,7 @@ export async function runApiRequest(
       const lastAttempt = attempt.attempt >= attempt.maxAttempts;
       if (failOnErrorStatus || !lastAttempt) {
         const retryAfter = parseRetryAfter(response.headers["retry-after"]);
-        throw new RetryableError(
-          message,
-          retryAfter === undefined ? undefined : { retryAfter },
-        );
+        throw new RetryableError(message, retryAfter === undefined ? undefined : { retryAfter });
       }
     } else if (status >= 400 && failOnErrorStatus) {
       throw new FatalError(message);

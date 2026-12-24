@@ -21,10 +21,7 @@ export async function DELETE(_request: Request, { params }: RouteParams) {
   }
 
   if (template.organizationId === null) {
-    return NextResponse.json(
-      { error: "Built-in templates cannot be deleted" },
-      { status: 403 },
-    );
+    return NextResponse.json({ error: "Built-in templates cannot be deleted" }, { status: 403 });
   }
 
   if (template.organizationId !== authResult.organizationId) {

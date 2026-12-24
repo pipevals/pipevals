@@ -62,10 +62,7 @@ export const auth = betterAuth({
       },
       delete: {
         before: async (user) => {
-          await db
-            .update(apikey)
-            .set({ enabled: false })
-            .where(eq(apikey.referenceId, user.id));
+          await db.update(apikey).set({ enabled: false }).where(eq(apikey.referenceId, user.id));
           return true;
         },
       },

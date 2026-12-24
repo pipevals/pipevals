@@ -17,9 +17,7 @@ const ENTRIES_PER_SECOND = 1.5;
 const CLOSING_DURATION = 5 * FPS;
 
 function tierDuration(entryCount: number) {
-  return Math.round(
-    TIER_BASE_DURATION + (entryCount / ENTRIES_PER_SECOND) * FPS,
-  );
+  return Math.round(TIER_BASE_DURATION + (entryCount / ENTRIES_PER_SECOND) * FPS);
 }
 
 export function getTerminalTotalDuration() {
@@ -62,9 +60,5 @@ export function TerminalComposition() {
     </Sequence>,
   );
 
-  return (
-    <AbsoluteFill style={{ backgroundColor: "#141416" }}>
-      {sequences}
-    </AbsoluteFill>
-  );
+  return <AbsoluteFill style={{ backgroundColor: "#141416" }}>{sequences}</AbsoluteFill>;
 }

@@ -2,10 +2,7 @@ import "dotenv/config";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import * as schema from "../lib/db/schema";
-import {
-  seedPipelineDefinitions,
-  seedTemplates,
-} from "../lib/db/seed-templates";
+import { seedPipelineDefinitions, seedTemplates } from "../lib/db/seed-templates";
 import { validateGraph } from "../lib/pipeline/graph-validation";
 
 // Validate all seed definitions at startup (fail fast)

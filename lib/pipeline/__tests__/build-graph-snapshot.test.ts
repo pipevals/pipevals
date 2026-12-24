@@ -1,9 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { buildGraphSnapshot } from "@/lib/pipeline/build-graph-snapshot";
 
-const makeNode = (
-  overrides: Partial<Parameters<typeof buildGraphSnapshot>[0][number]> = {},
-) => ({
+const makeNode = (overrides: Partial<Parameters<typeof buildGraphSnapshot>[0][number]> = {}) => ({
   id: crypto.randomUUID(),
   type: "api_request" as string,
   label: "Test",
@@ -51,10 +49,7 @@ describe("buildGraphSnapshot", () => {
     const triggerEdge = makeEdge(trigger.id, n1.id);
     const stepEdge = makeEdge(n1.id, n2.id);
 
-    const result = buildGraphSnapshot(
-      [trigger, n1, n2],
-      [triggerEdge, stepEdge],
-    );
+    const result = buildGraphSnapshot([trigger, n1, n2], [triggerEdge, stepEdge]);
 
     expect(result!.edges).toHaveLength(1);
     expect(result!.edges[0].sourceNodeId).toBe(n1.id);

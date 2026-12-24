@@ -2,12 +2,7 @@ import { NextResponse } from "next/server";
 import { and, eq, inArray } from "drizzle-orm";
 import { getRun } from "workflow/api";
 import { db } from "@/lib/db";
-import {
-  pipelineRuns,
-  runStatusEnum,
-  stepResults,
-  tasks,
-} from "@/lib/db/pipeline-schema";
+import { pipelineRuns, runStatusEnum, stepResults, tasks } from "@/lib/db/pipeline-schema";
 import { requirePipeline } from "@/lib/api/auth";
 import { refreshEvalRunStatus } from "@/lib/pipeline/refresh-eval-run-status";
 import { isCancellableRunStatus } from "@/lib/stores/run-viewer";
@@ -50,12 +45,7 @@ export async function POST(_request: Request, { params }: RouteParams) {
     const [updated] = await tx
       .update(pipelineRuns)
       .set({ status: "cancelled", completedAt: now })
-      .where(
-        and(
-          eq(pipelineRuns.id, runId),
-          inArray(pipelineRuns.status, CANCELLABLE_STATUSES),
-        ),
-      )
+      .where(and(eq(pipelineRuns.id, runId), inArray(pipelineRuns.status, CANCELLABLE_STATUSES)))
       .returning({ id: pipelineRuns.id });
     if (!updated) return false;
 
@@ -83,8 +73,5 @@ export async function POST(_request: Request, { params }: RouteParams) {
 }
 
 function notCancellable() {
-  return NextResponse.json(
-    { error: "Run is not cancellable" },
-    { status: 409 },
-  );
+  return NextResponse.json({ error: "Run is not cancellable" }, { status: 409 });
 }

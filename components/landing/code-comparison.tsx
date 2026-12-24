@@ -6,9 +6,7 @@ type Language = "python" | "node";
 
 // ─── Token types & parser ───────────────────────────────────────────
 
-type Token =
-  | { type: "text"; content: string }
-  | { type: "span"; color: string; content: string };
+type Token = { type: "text"; content: string } | { type: "span"; color: string; content: string };
 
 function parseTokens(html: string): Token[] {
   const re = /<span style="color:(#[0-9a-fA-F]{6})">([^<]*)<\/span>/g;
@@ -178,10 +176,7 @@ function useTypewriter(tokens: Token[], speed = 20) {
     setCharIndex(0);
   }
 
-  const totalChars = useMemo(
-    () => tokens.reduce((sum, t) => sum + t.content.length, 0),
-    [tokens],
-  );
+  const totalChars = useMemo(() => tokens.reduce((sum, t) => sum + t.content.length, 0), [tokens]);
 
   const playing = charIndex < totalChars;
   const done = charIndex >= totalChars;
@@ -223,9 +218,7 @@ function useTypewriter(tokens: Token[], speed = 20) {
 export function CodeComparison({ dark = false }: { dark?: boolean }) {
   const [lang, setLang] = useState<Language>("python");
   const example = examples[lang];
-  const { visibleTokens, playing, skip, replay } = useTypewriter(
-    example.diffTokens,
-  );
+  const { visibleTokens, playing, skip, replay } = useTypewriter(example.diffTokens);
 
   return (
     <>
@@ -280,13 +273,11 @@ export function CodeComparison({ dark = false }: { dark?: boolean }) {
         <div className="bg-[#1e1e1e] p-6 lg:p-8 flex flex-col">
           <div className="flex items-center justify-between mb-6">
             <span className="text-[10px] font-bold uppercase tracking-widest flex items-center text-[#0033FF]">
-              <span className="w-2 h-2 rounded-full bg-[#0033FF] animate-pulse mr-2" />
-              + Pipevals Evaluation
+              <span className="w-2 h-2 rounded-full bg-[#0033FF] animate-pulse mr-2" />+ Pipevals
+              Evaluation
             </span>
             <div className="flex items-center gap-3">
-              <span className="text-[10px] text-[#0033FF] font-bold">
-                +8 lines
-              </span>
+              <span className="text-[10px] text-[#0033FF] font-bold">+8 lines</span>
               <button
                 onClick={playing ? skip : replay}
                 className="text-[10px] font-bold text-[#94a3b8] hover:text-white transition-colors"
@@ -320,8 +311,7 @@ export function CodeComparison({ dark = false }: { dark?: boolean }) {
           </pre>
           <div className="mt-8 pt-6 border-t border-white/5 flex items-center justify-between">
             <span className="text-[10px] font-bold text-[#0033FF]">
-              {example.commentPrefix} Pipeline runs, metrics stream to your
-              dashboard
+              {example.commentPrefix} Pipeline runs, metrics stream to your dashboard
             </span>
             <svg
               className="w-4 h-4 text-green-400"
@@ -330,11 +320,7 @@ export function CodeComparison({ dark = false }: { dark?: boolean }) {
               stroke="currentColor"
               strokeWidth={2.5}
             >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M5 13l4 4L19 7"
-              />
+              <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
             </svg>
           </div>
         </div>

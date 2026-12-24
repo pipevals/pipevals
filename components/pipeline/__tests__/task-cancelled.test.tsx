@@ -3,10 +3,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { TaskQueueSidebar } from "../task-queue-sidebar";
 import { TaskReviewPanel } from "../task-review-panel";
-import {
-  useTaskReviewStore,
-  type TaskListItem,
-} from "@/lib/stores/task-review";
+import { useTaskReviewStore, type TaskListItem } from "@/lib/stores/task-review";
 import {
   jsonResponse,
   renderWithProviders,
@@ -48,11 +45,7 @@ describe("cancelled review tasks", () => {
       ]);
 
     renderWithProviders(
-      <TaskQueueSidebar
-        hasMore={false}
-        loadingMore={false}
-        onLoadMore={() => {}}
-      />,
+      <TaskQueueSidebar hasMore={false} loadingMore={false} onLoadMore={() => {}} />,
     );
 
     expect(screen.getByText("Cancelled")).toBeInTheDocument();
@@ -84,12 +77,8 @@ describe("cancelled review tasks", () => {
 
     renderWithProviders(<TaskReviewPanel onSubmitted={() => {}} />);
 
-    await waitFor(() =>
-      expect(screen.getByText("Review cancelled")).toBeInTheDocument(),
-    );
-    expect(
-      screen.getByText(/cancelled because its run was cancelled/),
-    ).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByText("Review cancelled")).toBeInTheDocument());
+    expect(screen.getByText(/cancelled because its run was cancelled/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /submit/i })).toBeNull();
   });
 });

@@ -32,9 +32,7 @@ export function aggregateReviews(
   reviews: ReviewHookPayload[],
   config: HumanReviewConfig,
 ): Record<string, unknown> {
-  const ratingFields = config.rubric
-    .filter((f) => f.type === "rating")
-    .map((f) => f.name);
+  const ratingFields = config.rubric.filter((f) => f.type === "rating").map((f) => f.name);
 
   const scores: Record<string, number> = {};
   for (const fieldName of ratingFields) {

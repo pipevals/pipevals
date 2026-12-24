@@ -97,8 +97,7 @@ export function usePaginatedList<T extends { id: string }>(
 
   const loadedPages = pages?.length ?? 0;
   const lastPage = pages?.[loadedPages - 1];
-  const hasMore =
-    lastPage !== undefined && loadedPages * PAGE_SIZE < lastPage.totalCount;
+  const hasMore = lastPage !== undefined && loadedPages * PAGE_SIZE < lastPage.totalCount;
   const isLoadingMore = isValidating && size > loadedPages;
 
   const loadMore = useCallback(() => {

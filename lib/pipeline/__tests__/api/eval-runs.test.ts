@@ -16,8 +16,7 @@ const { PUT: updatePipeline } = await import("@/app/api/pipelines/[id]/route");
 const { POST: createDataset } = await import("@/app/api/datasets/route");
 const { POST: triggerEvalRun, GET: listEvalRuns } =
   await import("@/app/api/pipelines/[id]/eval-runs/route");
-const { GET: getEvalRun } =
-  await import("@/app/api/pipelines/[id]/eval-runs/[evalRunId]/route");
+const { GET: getEvalRun } = await import("@/app/api/pipelines/[id]/eval-runs/[evalRunId]/route");
 const { GET: getEvalRunMetrics } =
   await import("@/app/api/pipelines/[id]/eval-runs/[evalRunId]/metrics/route");
 const { evalRuns, pipelineRuns } = await import("@/lib/db/pipeline-schema");
@@ -129,10 +128,7 @@ describe("eval run API (PGlite integration)", () => {
       expect(detail.runs).toHaveLength(3);
       // Each run should have the correct trigger payload
       const payloads = detail.runs
-        .map(
-          (r: { triggerPayload?: { prompt?: string } }) =>
-            r.triggerPayload?.prompt,
-        )
+        .map((r: { triggerPayload?: { prompt?: string } }) => r.triggerPayload?.prompt)
         .sort();
       expect(payloads).toEqual(["bye", "hello", "thanks"]);
     });
@@ -199,10 +195,7 @@ describe("eval run API (PGlite integration)", () => {
       }
 
       async function read(evalRunId: string) {
-        const [evalRun] = await testDb
-          .select()
-          .from(evalRuns)
-          .where(eq(evalRuns.id, evalRunId));
+        const [evalRun] = await testDb.select().from(evalRuns).where(eq(evalRuns.id, evalRunId));
         const runs = await testDb
           .select()
           .from(pipelineRuns)
@@ -241,11 +234,7 @@ describe("eval run API (PGlite integration)", () => {
         failStarts(1);
         const { evalRun, runs } = await trigger();
 
-        expect(runs.map((r) => r.status)).toEqual([
-          "failed",
-          "failed",
-          "failed",
-        ]);
+        expect(runs.map((r) => r.status)).toEqual(["failed", "failed", "failed"]);
         for (const run of runs) expect(run.completedAt).toBeInstanceOf(Date);
         expect(evalRun.status).toBe("failed");
         expect(evalRun.failedItems).toBe(3);
@@ -437,10 +426,7 @@ describe("eval run API (PGlite integration)", () => {
         completedAt: null,
       });
 
-      const [saved] = await testDb
-        .select()
-        .from(evalRuns)
-        .where(eq(evalRuns.id, evalRunId));
+      const [saved] = await testDb.select().from(evalRuns).where(eq(evalRuns.id, evalRunId));
       expect(saved.status).toBe("running");
     });
 
@@ -464,10 +450,7 @@ describe("eval run API (PGlite integration)", () => {
       expect(detail).toMatchObject({ status: "completed", completedItems: 3 });
       expect(detail.completedAt).not.toBeNull();
 
-      const [saved] = await testDb
-        .select()
-        .from(evalRuns)
-        .where(eq(evalRuns.id, evalRunId));
+      const [saved] = await testDb.select().from(evalRuns).where(eq(evalRuns.id, evalRunId));
       expect(saved.status).toBe("completed");
       expect(new Date(detail.completedAt)).toEqual(saved.completedAt!);
     });

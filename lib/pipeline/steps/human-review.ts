@@ -5,7 +5,5 @@ import type { HumanReviewConfig, StepHandler } from "../types";
  * level via defineHook/resumeHook, not through the standard executeNode path.
  */
 export const humanReviewHandler: StepHandler<HumanReviewConfig> = async () => {
-  throw new Error(
-    "human_review steps must be executed at the workflow level, not via executeNode",
-  );
+  throw new Error("human_review steps must be executed at the workflow level, not via executeNode");
 };

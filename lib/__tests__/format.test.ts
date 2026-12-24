@@ -1,10 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import {
-  formatDuration,
-  formatTimestamp,
-  formatDateTime,
-  computeDuration,
-} from "../format";
+import { formatDuration, formatTimestamp, formatDateTime, computeDuration } from "../format";
 
 describe("formatDuration", () => {
   test("returns milliseconds for values under 1 second", () => {
@@ -75,11 +70,7 @@ describe("computeDuration", () => {
   });
 
   test("computes duration between startedAt and completedAt", () => {
-    const result = computeDuration(
-      "2026-03-15T14:00:00.000Z",
-      "2026-03-15T14:00:02.500Z",
-      false,
-    );
+    const result = computeDuration("2026-03-15T14:00:00.000Z", "2026-03-15T14:00:02.500Z", false);
     expect(result).toMatch(/2.*500.*s/);
   });
 
@@ -96,11 +87,7 @@ describe("computeDuration", () => {
   });
 
   test("uses completedAt over live when both available", () => {
-    const result = computeDuration(
-      "2026-03-15T14:00:00.000Z",
-      "2026-03-15T14:00:01.000Z",
-      true,
-    );
+    const result = computeDuration("2026-03-15T14:00:00.000Z", "2026-03-15T14:00:01.000Z", true);
     expect(result).toMatch(/1.*s/);
   });
 });

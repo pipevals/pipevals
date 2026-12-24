@@ -34,22 +34,14 @@ const models: GatewayModel[] = [
 describe("ModelCombobox", () => {
   test("renders trigger button with current value", () => {
     const onValueChange = mock(() => {});
-    render(
-      <ModelCombobox
-        models={models}
-        value="openai/gpt-4o"
-        onValueChange={onValueChange}
-      />,
-    );
+    render(<ModelCombobox models={models} value="openai/gpt-4o" onValueChange={onValueChange} />);
 
     expect(screen.getByRole("combobox")).toHaveTextContent("openai/gpt-4o");
   });
 
   test("shows placeholder when no value selected", () => {
     const onValueChange = mock(() => {});
-    render(
-      <ModelCombobox models={models} value="" onValueChange={onValueChange} />,
-    );
+    render(<ModelCombobox models={models} value="" onValueChange={onValueChange} />);
 
     expect(screen.getByRole("combobox")).toHaveTextContent("Select model…");
   });
@@ -57,9 +49,7 @@ describe("ModelCombobox", () => {
   test("opens popover and shows grouped models", async () => {
     const user = userEvent.setup();
     const onValueChange = mock(() => {});
-    render(
-      <ModelCombobox models={models} value="" onValueChange={onValueChange} />,
-    );
+    render(<ModelCombobox models={models} value="" onValueChange={onValueChange} />);
 
     await user.click(screen.getByRole("combobox"));
 
@@ -73,9 +63,7 @@ describe("ModelCombobox", () => {
   test("selecting a model calls onValueChange", async () => {
     const user = userEvent.setup();
     const onValueChange = mock(() => {});
-    render(
-      <ModelCombobox models={models} value="" onValueChange={onValueChange} />,
-    );
+    render(<ModelCombobox models={models} value="" onValueChange={onValueChange} />);
 
     await user.click(screen.getByRole("combobox"));
     await waitFor(() => {
@@ -88,9 +76,7 @@ describe("ModelCombobox", () => {
 
   test("degrades to text input when models array is empty", () => {
     const onValueChange = mock(() => {});
-    render(
-      <ModelCombobox models={[]} value="" onValueChange={onValueChange} />,
-    );
+    render(<ModelCombobox models={[]} value="" onValueChange={onValueChange} />);
 
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
     expect(screen.getByPlaceholderText("openai/gpt-4o")).toBeInTheDocument();
@@ -100,14 +86,9 @@ describe("ModelCombobox", () => {
   test("text input fallback calls onValueChange", async () => {
     const user = userEvent.setup();
     const onValueChange = mock(() => {});
-    render(
-      <ModelCombobox models={[]} value="" onValueChange={onValueChange} />,
-    );
+    render(<ModelCombobox models={[]} value="" onValueChange={onValueChange} />);
 
-    await user.type(
-      screen.getByPlaceholderText("openai/gpt-4o"),
-      "custom/model",
-    );
+    await user.type(screen.getByPlaceholderText("openai/gpt-4o"), "custom/model");
 
     expect(onValueChange).toHaveBeenCalled();
   });

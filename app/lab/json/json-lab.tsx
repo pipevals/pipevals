@@ -4,11 +4,7 @@ import { useCallback, useRef, useState, type ReactNode } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { CheckmarkCircle01Icon, Copy01Icon } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { StatusBadge } from "@/components/pipeline/nodes/status-badge";
 import { TaskDisplayData } from "@/components/pipeline/task-display-data";
 import { ShapeSummary } from "@/components/json-viewer/shape-summary";
@@ -40,22 +36,19 @@ export function JsonLab() {
       <header className="flex max-w-2xl flex-col gap-1">
         <h1 className="text-lg font-semibold text-foreground">JSON viewer</h1>
         <p className="text-sm text-muted-foreground">
-          The JSON viewer as it ships, on every fixture step. Hover a key to see
-          its dot-path; copying it gives the text a step config expects.
+          The JSON viewer as it ships, on every fixture step. Hover a key to see its dot-path;
+          copying it gives the text a step config expects.
         </p>
       </header>
 
       <section aria-labelledby="panel-heading" className="flex flex-col gap-4">
         <div className="flex flex-col gap-1">
-          <h2
-            id="panel-heading"
-            className="text-sm font-semibold text-foreground"
-          >
+          <h2 id="panel-heading" className="text-sm font-semibold text-foreground">
             Run viewer result panel
           </h2>
           <p className="text-xs text-muted-foreground">
-            The 320px aside for each step, and the trigger payload it shows when
-            no step is selected.
+            The 320px aside for each step, and the trigger payload it shows when no step is
+            selected.
           </p>
         </div>
         <div className="overflow-x-auto pb-2">
@@ -70,16 +63,12 @@ export function JsonLab() {
 
       <section aria-labelledby="review-heading" className="flex flex-col gap-4">
         <div className="flex flex-col gap-1">
-          <h2
-            id="review-heading"
-            className="text-sm font-semibold text-foreground"
-          >
+          <h2 id="review-heading" className="text-sm font-semibold text-foreground">
             Review task display data
           </h2>
           <p className="text-xs text-muted-foreground">
-            The wider main panel a reviewer reads, from a display config of the
-            trigger&apos;s prompt and metadata and the generate step&apos;s
-            output.
+            The wider main panel a reviewer reads, from a display config of the trigger&apos;s
+            prompt and metadata and the generate step&apos;s output.
           </p>
         </div>
         <div className="max-w-4xl overflow-hidden rounded-lg border border-border bg-background">
@@ -89,10 +78,7 @@ export function JsonLab() {
 
       <section aria-labelledby="stress-heading" className="flex flex-col gap-4">
         <div className="flex flex-col gap-1">
-          <h2
-            id="stress-heading"
-            className="text-sm font-semibold text-foreground"
-          >
+          <h2 id="stress-heading" className="text-sm font-semibold text-foreground">
             A large value
           </h2>
           <p className="text-xs text-muted-foreground">
@@ -106,10 +92,7 @@ export function JsonLab() {
           className="h-[34rem]"
           label="A large value"
         >
-          <Section
-            label="Output"
-            copyValue={JSON.stringify(datasetItems, null, 2)}
-          >
+          <Section label="Output" copyValue={JSON.stringify(datasetItems, null, 2)}>
             <ShapeSummary
               value={datasetItems}
               label="Output"
@@ -147,9 +130,7 @@ function PanelShell({
     >
       <div className="border-b border-border px-4 py-3">
         <div className="flex items-center justify-between">
-          <p className="truncate text-sm font-medium text-foreground">
-            {title}
-          </p>
+          <p className="truncate text-sm font-medium text-foreground">{title}</p>
           <StatusBadge status={status} />
         </div>
         <p className="mt-0.5 text-[11px] text-muted-foreground">{type}</p>
@@ -170,9 +151,7 @@ function StepFrame({ step }: { step: StepFixture }) {
       className="h-[46rem]"
     >
       <Section label="Duration">
-        <p className="font-mono text-xs text-foreground">
-          {formatDuration(step.durationMs)}
-        </p>
+        <p className="font-mono text-xs text-foreground">{formatDuration(step.durationMs)}</p>
       </Section>
       <Section label="Input" copyValue={JSON.stringify(step.input, null, 2)}>
         <ShapeSummary value={step.input} label="Input" rootPath="" />
@@ -183,11 +162,7 @@ function StepFrame({ step }: { step: StepFixture }) {
         </Section>
       )}
       <Section label="Output" copyValue={JSON.stringify(step.output, null, 2)}>
-        <ShapeSummary
-          value={step.output}
-          label="Output"
-          rootPath={stepOutputPath(step.id)}
-        />
+        <ShapeSummary value={step.output} label="Output" rootPath={stepOutputPath(step.id)} />
       </Section>
     </PanelShell>
   );
@@ -205,11 +180,7 @@ function TriggerFrame() {
         </p>
       </div>
       <div className="flex flex-col gap-3 overflow-y-auto p-4">
-        <ShapeSummary
-          value={triggerPayload}
-          label="Trigger payload"
-          rootPath="trigger"
-        />
+        <ShapeSummary value={triggerPayload} label="Trigger payload" rootPath="trigger" />
       </div>
     </aside>
   );
@@ -250,10 +221,7 @@ function Section({
                 onClick={handleCopy}
                 aria-label={`Copy ${label}`}
               >
-                <HugeiconsIcon
-                  icon={copied ? CheckmarkCircle01Icon : Copy01Icon}
-                  size={12}
-                />
+                <HugeiconsIcon icon={copied ? CheckmarkCircle01Icon : Copy01Icon} size={12} />
               </Button>
             </TooltipTrigger>
             <TooltipContent>Copy {label}</TooltipContent>

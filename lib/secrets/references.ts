@@ -9,19 +9,12 @@ const REFERENCE = /\{\{\s*secrets\.([A-Z][A-Z0-9_]*)\s*\}\}/g;
 
 export type ResolvedSecrets = ReadonlyMap<string, string>;
 
-function mapStrings(
-  value: unknown,
-  fn: (s: string) => string,
-  keys = false,
-): unknown {
+function mapStrings(value: unknown, fn: (s: string) => string, keys = false): unknown {
   if (typeof value === "string") return fn(value);
   if (Array.isArray(value)) return value.map((v) => mapStrings(v, fn, keys));
   if (value !== null && typeof value === "object") {
     return Object.fromEntries(
-      Object.entries(value).map(([k, v]) => [
-        keys ? fn(k) : k,
-        mapStrings(v, fn, keys),
-      ]),
+      Object.entries(value).map(([k, v]) => [keys ? fn(k) : k, mapStrings(v, fn, keys)]),
     );
   }
   return value;
@@ -63,10 +56,7 @@ export function shieldSecretReferences<T>(value: T): {
     ) as T,
     reveal: (filled, resolved) =>
       mapStrings(filled, (s) =>
-        s.replace(
-          placeholder,
-          (_, name: string) => resolved.get(name) ?? `{{secrets.${name}}}`,
-        ),
+        s.replace(placeholder, (_, name: string) => resolved.get(name) ?? `{{secrets.${name}}}`),
       ) as typeof filled,
   };
 }
@@ -112,16 +102,12 @@ export function redactSecrets<T>(value: T, resolved: ResolvedSecrets): T {
 }
 
 /** Redacts an error's message and stack in place, keeping its class. */
-export function redactError(
-  error: unknown,
-  resolved: ResolvedSecrets,
-): unknown {
+export function redactError(error: unknown, resolved: ResolvedSecrets): unknown {
   if (resolved.size === 0) return error;
   if (error instanceof Error) {
     error.message = redactString(error.message, resolved);
     if (error.stack) error.stack = redactString(error.stack, resolved);
-    if (error.cause !== undefined)
-      error.cause = redactError(error.cause, resolved);
+    if (error.cause !== undefined) error.cause = redactError(error.cause, resolved);
     return error;
   }
   return redactSecrets(error, resolved);

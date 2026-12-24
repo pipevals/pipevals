@@ -1,12 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import {
-  Handle,
-  Position,
-  useUpdateNodeInternals,
-  type NodeProps,
-} from "@xyflow/react";
+import { Handle, Position, useUpdateNodeInternals, type NodeProps } from "@xyflow/react";
 import { cn } from "@/lib/utils";
 import { usePipelineBuilderStore } from "@/lib/stores/pipeline-builder";
 

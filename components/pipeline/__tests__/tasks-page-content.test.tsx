@@ -65,9 +65,7 @@ describe("task queue pagination", () => {
 
     await waitFor(() => expect(queueItems()).toHaveLength(250));
     expect(screen.getByText("250 pending")).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Load more" }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Load more" })).not.toBeInTheDocument();
 
     const offsets = fetchMock.mock.calls
       .map(([input]) => requestUrl(input))
@@ -82,8 +80,6 @@ describe("task queue pagination", () => {
     renderWithProviders(<TasksPageContent pipelineId="p1" />);
 
     await waitFor(() => expect(queueItems()).toHaveLength(3));
-    expect(
-      screen.queryByRole("button", { name: "Load more" }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Load more" })).not.toBeInTheDocument();
   });
 });

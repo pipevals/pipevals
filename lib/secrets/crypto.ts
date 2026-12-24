@@ -1,9 +1,4 @@
-import {
-  createCipheriv,
-  createDecipheriv,
-  createHash,
-  randomBytes,
-} from "node:crypto";
+import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 
 export class SecretsNotConfiguredError extends Error {
   constructor(reason: string) {
@@ -20,9 +15,7 @@ interface Key {
 function parseKey(variable: string, value: string): Key {
   const bytes = Buffer.from(value, "base64");
   if (bytes.length !== 32) {
-    throw new SecretsNotConfiguredError(
-      `${variable} must be 32 random bytes, base64-encoded`,
-    );
+    throw new SecretsNotConfiguredError(`${variable} must be 32 random bytes, base64-encoded`);
   }
   // The version names the key without revealing it, so a row records which
   // key encrypted it and rotation can tell old rows from new ones.
@@ -31,9 +24,7 @@ function parseKey(variable: string, value: string): Key {
 }
 
 /** The current key and, during a rotation, the previous one. */
-export function loadKeys(
-  env: Record<string, string | undefined> = process.env,
-): {
+export function loadKeys(env: Record<string, string | undefined> = process.env): {
   current: Key;
   previous: Key | null;
 } {
@@ -44,9 +35,7 @@ export function loadKeys(
   const previous = env.SECRETS_ENCRYPTION_KEY_PREVIOUS;
   return {
     current: parseKey("SECRETS_ENCRYPTION_KEY", current),
-    previous: previous
-      ? parseKey("SECRETS_ENCRYPTION_KEY_PREVIOUS", previous)
-      : null,
+    previous: previous ? parseKey("SECRETS_ENCRYPTION_KEY_PREVIOUS", previous) : null,
   };
 }
 
@@ -89,20 +78,12 @@ export function decryptSecret(
   secret: EncryptedSecret,
   keys = loadKeys(),
 ): string {
-  const key = [keys.current, keys.previous].find(
-    (k) => k?.version === secret.keyVersion,
-  );
+  const key = [keys.current, keys.previous].find((k) => k?.version === secret.keyVersion);
   if (!key) {
-    throw new Error(
-      `Secret ${name} was encrypted with a key that is no longer configured`,
-    );
+    throw new Error(`Secret ${name} was encrypted with a key that is no longer configured`);
   }
   const data = Buffer.from(secret.ciphertext, "base64");
-  const decipher = createDecipheriv(
-    "aes-256-gcm",
-    key.bytes,
-    Buffer.from(secret.iv, "base64"),
-  );
+  const decipher = createDecipheriv("aes-256-gcm", key.bytes, Buffer.from(secret.iv, "base64"));
   decipher.setAAD(additionalData(organizationId, name));
   decipher.setAuthTag(data.subarray(data.length - 16));
   try {

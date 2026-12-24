@@ -25,10 +25,7 @@ beforeEach(() => {
 afterEach(() => {
   // Unmount first so resetting the store doesn't re-render the canvas
   cleanup();
-  usePipelineBuilderStore.setState(
-    usePipelineBuilderStore.getInitialState(),
-    true,
-  );
+  usePipelineBuilderStore.setState(usePipelineBuilderStore.getInitialState(), true);
 });
 
 function renderCanvas() {

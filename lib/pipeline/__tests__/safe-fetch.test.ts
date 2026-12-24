@@ -61,21 +61,21 @@ describe("checkDestination", () => {
   const remote = { allowLocalhost: false, resolve: resolveTo(publicAddress) };
 
   test("allows HTTPS to a public address", async () => {
-    expect(
-      await checkDestination(new URL("https://api.example.com/x"), remote),
-    ).toEqual([publicAddress]);
+    expect(await checkDestination(new URL("https://api.example.com/x"), remote)).toEqual([
+      publicAddress,
+    ]);
   });
 
   test("refuses plain HTTP outside local development", async () => {
-    await expect(
-      checkDestination(new URL("http://api.example.com"), remote),
-    ).rejects.toThrow("only HTTPS is allowed outside local development");
+    await expect(checkDestination(new URL("http://api.example.com"), remote)).rejects.toThrow(
+      "only HTTPS is allowed outside local development",
+    );
   });
 
   test("refuses other schemes and credentials", async () => {
-    await expect(
-      checkDestination(new URL("ftp://example.com"), remote),
-    ).rejects.toThrow("Refused ftp: URL");
+    await expect(checkDestination(new URL("ftp://example.com"), remote)).rejects.toThrow(
+      "Refused ftp: URL",
+    );
     await expect(
       checkDestination(new URL("https://user:pw@api.example.com"), remote),
     ).rejects.toThrow("credentials");
@@ -102,20 +102,14 @@ describe("checkDestination", () => {
       },
     };
     await expect(
-      checkDestination(
-        new URL("http://169.254.169.254/latest/meta-data"),
-        options,
-      ),
+      checkDestination(new URL("http://169.254.169.254/latest/meta-data"), options),
     ).rejects.toBeInstanceOf(DestinationError);
     await expect(
-      checkDestination(
-        new URL("https://169.254.169.254/latest/meta-data"),
-        options,
-      ),
+      checkDestination(new URL("https://169.254.169.254/latest/meta-data"), options),
     ).rejects.toThrow("169.254.169.254, a private or reserved address");
-    await expect(
-      checkDestination(new URL("https://[::ffff:127.0.0.1]/"), options),
-    ).rejects.toThrow("private or reserved");
+    await expect(checkDestination(new URL("https://[::ffff:127.0.0.1]/"), options)).rejects.toThrow(
+      "private or reserved",
+    );
     expect(resolved).toBe(false);
   });
 
@@ -196,10 +190,7 @@ describe("safeFetch against a local server", () => {
   beforeAll(() => {
     other = Bun.serve({
       port: 0,
-      fetch: (req) =>
-        new Response(
-          JSON.stringify({ auth: req.headers.get("authorization") }),
-        ),
+      fetch: (req) => new Response(JSON.stringify({ auth: req.headers.get("authorization") })),
     });
     server = Bun.serve({
       port: 0,
@@ -257,15 +248,15 @@ describe("safeFetch against a local server", () => {
   });
 
   test("checks a redirect target before following it", async () => {
-    await expect(
-      safeFetch(at("/to-private"), { method: "GET" }, options),
-    ).rejects.toThrow("it resolves to 10.0.0.5, a private or reserved address");
+    await expect(safeFetch(at("/to-private"), { method: "GET" }, options)).rejects.toThrow(
+      "it resolves to 10.0.0.5, a private or reserved address",
+    );
   });
 
   test("stops after the redirect limit", async () => {
-    await expect(
-      safeFetch(at("/loop"), { method: "GET" }, options),
-    ).rejects.toThrow("Stopped after 2 redirects");
+    await expect(safeFetch(at("/loop"), { method: "GET" }, options)).rejects.toThrow(
+      "Stopped after 2 redirects",
+    );
   });
 
   test("turns a POST into a GET without a body after a 303", async () => {
@@ -296,9 +287,9 @@ describe("safeFetch against a local server", () => {
   });
 
   test("gives up on a body over the limit", async () => {
-    await expect(
-      safeFetch(at("/big"), { method: "GET" }, options),
-    ).rejects.toBeInstanceOf(ResponseTooLargeError);
+    await expect(safeFetch(at("/big"), { method: "GET" }, options)).rejects.toBeInstanceOf(
+      ResponseTooLargeError,
+    );
   });
 
   test("gives up after the timeout", async () => {
@@ -309,11 +300,7 @@ describe("safeFetch against a local server", () => {
 
   test("refuses localhost when local development is off", async () => {
     await expect(
-      safeFetch(
-        at("/ok"),
-        { method: "GET" },
-        { ...options, allowLocalhost: false },
-      ),
+      safeFetch(at("/ok"), { method: "GET" }, { ...options, allowLocalhost: false }),
     ).rejects.toThrow("only HTTPS is allowed outside local development");
   });
 });

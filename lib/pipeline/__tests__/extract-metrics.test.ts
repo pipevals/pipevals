@@ -13,8 +13,7 @@ function makeRun(opts: {
     graphSnapshot: { nodes: opts.nodes },
     stepResults: opts.stepResults.map((sr) => ({
       nodeId: sr.nodeId,
-      status: sr.status as
-        "completed" | "failed" | "running" | "pending" | "skipped",
+      status: sr.status as "completed" | "failed" | "running" | "pending" | "skipped",
       output: sr.output ?? null,
     })),
   };
@@ -86,9 +85,7 @@ describe("extractMetrics", () => {
   test("returns empty array when no metric_capture nodes exist", () => {
     const run = makeRun({
       nodes: [{ id: "n1", type: "transform" }],
-      stepResults: [
-        { nodeId: "n1", status: "completed", output: { text: "hello" } },
-      ],
+      stepResults: [{ nodeId: "n1", status: "completed", output: { text: "hello" } }],
     });
 
     expect(extractMetrics(run)).toEqual([]);
@@ -121,9 +118,7 @@ describe("extractMetrics", () => {
   test("returns empty array when metrics map is empty", () => {
     const run = makeRun({
       nodes: [{ id: "m1", type: "metric_capture" }],
-      stepResults: [
-        { nodeId: "m1", status: "completed", output: { metrics: {} } },
-      ],
+      stepResults: [{ nodeId: "m1", status: "completed", output: { metrics: {} } }],
     });
 
     expect(extractMetrics(run)).toEqual([]);

@@ -3,11 +3,7 @@
 import { useState } from "react";
 import useSWR from "swr";
 import { HugeiconsIcon } from "@hugeicons/react";
-import {
-  Key01Icon,
-  MoreHorizontalIcon,
-  Delete02Icon,
-} from "@hugeicons/core-free-icons";
+import { Key01Icon, MoreHorizontalIcon, Delete02Icon } from "@hugeicons/core-free-icons";
 import { authClient } from "@/lib/auth-client";
 import { formatDateTime } from "@/lib/format";
 import { useOrgRoleStore, selectReadOnly } from "@/lib/stores/org-role";
@@ -62,11 +58,7 @@ interface ApiKeyRow {
 function extractApiKeys(data: unknown): ApiKeyRow[] {
   if (!data || typeof data !== "object") return [];
   const obj = data as Record<string, unknown>;
-  const list = Array.isArray(obj.apiKeys)
-    ? obj.apiKeys
-    : Array.isArray(data)
-      ? data
-      : [];
+  const list = Array.isArray(obj.apiKeys) ? obj.apiKeys : Array.isArray(data) ? data : [];
   return list as ApiKeyRow[];
 }
 
@@ -91,11 +83,7 @@ async function listApiKeys(): Promise<ApiKeyRow[]> {
 
 export function ApiKeyTable() {
   const readOnly = useOrgRoleStore(selectReadOnly);
-  const {
-    data: keys = [],
-    isLoading: loading,
-    mutate,
-  } = useSWR("api-keys", listApiKeys);
+  const { data: keys = [], isLoading: loading, mutate } = useSWR("api-keys", listApiKeys);
   const fetchKeys = () => void mutate();
   const [createOpen, setCreateOpen] = useState(false);
   const [revokeTarget, setRevokeTarget] = useState<ApiKeyRow | null>(null);
@@ -145,25 +133,16 @@ export function ApiKeyTable() {
             </EmptyMedia>
             <EmptyTitle>No API keys</EmptyTitle>
             <EmptyDescription>
-              Create an API key to access your pipelines from CI, SDKs, or
-              scripts.
+              Create an API key to access your pipelines from CI, SDKs, or scripts.
             </EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
-            <Button
-              size="sm"
-              onClick={() => setCreateOpen(true)}
-              disabled={readOnly}
-            >
+            <Button size="sm" onClick={() => setCreateOpen(true)} disabled={readOnly}>
               Create API Key
             </Button>
           </EmptyContent>
         </Empty>
-        <CreateApiKeyDialog
-          open={createOpen}
-          onOpenChange={setCreateOpen}
-          onCreated={fetchKeys}
-        />
+        <CreateApiKeyDialog open={createOpen} onOpenChange={setCreateOpen} onCreated={fetchKeys} />
       </>
     );
   }
@@ -171,11 +150,7 @@ export function ApiKeyTable() {
   return (
     <>
       <div className="mb-4 flex items-center justify-end">
-        <Button
-          size="sm"
-          onClick={() => setCreateOpen(true)}
-          disabled={readOnly}
-        >
+        <Button size="sm" onClick={() => setCreateOpen(true)} disabled={readOnly}>
           Create API Key
         </Button>
       </div>
@@ -198,9 +173,7 @@ export function ApiKeyTable() {
               const expired = isExpired(k.expiresAt);
               return (
                 <TableRow key={k.id}>
-                  <TableCell className="font-medium">
-                    {k.name || "Unnamed"}
-                  </TableCell>
+                  <TableCell className="font-medium">{k.name || "Unnamed"}</TableCell>
                   <TableCell>
                     <code className="text-xs text-muted-foreground">
                       {k.start ? `${k.start}...` : "—"}
@@ -251,11 +224,7 @@ export function ApiKeyTable() {
         </Table>
       </div>
 
-      <CreateApiKeyDialog
-        open={createOpen}
-        onOpenChange={setCreateOpen}
-        onCreated={fetchKeys}
-      />
+      <CreateApiKeyDialog open={createOpen} onOpenChange={setCreateOpen} onCreated={fetchKeys} />
 
       <AlertDialog
         open={!!revokeTarget}
@@ -277,9 +246,7 @@ export function ApiKeyTable() {
               . Any integrations using this key will stop working immediately.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          {revokeError && (
-            <p className="text-xs text-destructive">{revokeError}</p>
-          )}
+          {revokeError && <p className="text-xs text-destructive">{revokeError}</p>}
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction

@@ -13,13 +13,7 @@ interface BaseNodeProps extends NodeProps {
   outputs?: { id: string; label: string }[];
 }
 
-export function BaseNode({
-  data,
-  icon,
-  color,
-  selected,
-  outputs,
-}: BaseNodeProps) {
+export function BaseNode({ data, icon, color, selected, outputs }: BaseNodeProps) {
   const singleOutput = !outputs || outputs.length === 0;
   const stepStatus = data.stepStatus as StepResultStatus | undefined;
 
@@ -66,13 +60,8 @@ export function BaseNode({
       ) : (
         <div className="flex justify-around border-t border-border px-1 py-1">
           {outputs.map((output) => (
-            <div
-              key={output.id}
-              className="relative flex flex-col items-center"
-            >
-              <span className="text-[10px] text-muted-foreground">
-                {output.label}
-              </span>
+            <div key={output.id} className="relative flex flex-col items-center">
+              <span className="text-[10px] text-muted-foreground">{output.label}</span>
               <Handle
                 type="source"
                 position={Position.Bottom}

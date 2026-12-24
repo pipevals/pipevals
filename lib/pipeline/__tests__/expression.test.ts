@@ -1,11 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { DotPathError } from "@pipevals/workflow-walker";
-import {
-  evaluate,
-  ExpressionTypeError,
-  formatExpressionError,
-  parse,
-} from "../expression";
+import { evaluate, ExpressionTypeError, formatExpressionError, parse } from "../expression";
 
 const context = {
   steps: {
@@ -49,16 +44,8 @@ describe("parse and evaluate", () => {
   });
 
   test("combines comparisons with && and ||", () => {
-    expect(
-      run(
-        'steps.judge.object.score >= 4 && steps.judge.object.verdict == "pass"',
-      ),
-    ).toBe(true);
-    expect(
-      run(
-        'steps.judge.object.score > 4 || steps.judge.object.verdict == "fail"',
-      ),
-    ).toBe(false);
+    expect(run('steps.judge.object.score >= 4 && steps.judge.object.verdict == "pass"')).toBe(true);
+    expect(run('steps.judge.object.score > 4 || steps.judge.object.verdict == "fail"')).toBe(false);
   });
 
   test("&& binds tighter than ||, and parentheses override it", () => {
@@ -113,19 +100,10 @@ describe("parse and evaluate", () => {
 
 describe("type errors", () => {
   test.each([
-    [
-      "steps.a.label > 0.5",
-      "Cannot compare string with number in steps.a.label > 0.5",
-    ],
-    [
-      "steps.a.nothing < 1",
-      "Cannot compare null with number in steps.a.nothing < 1",
-    ],
+    ["steps.a.label > 0.5", "Cannot compare string with number in steps.a.label > 0.5"],
+    ["steps.a.nothing < 1", "Cannot compare null with number in steps.a.nothing < 1"],
     ["steps.judge.object.tags >= 1", "Cannot compare array with number"],
-    [
-      "steps.a.count && true",
-      "Expected true or false, got number from steps.a.count",
-    ],
+    ["steps.a.count && true", "Expected true or false, got number from steps.a.count"],
     ["!steps.a.label", "Expected true or false, got string from steps.a.label"],
     ["steps.a.count", "Expected true or false, got number from steps.a.count"],
   ])("%s", (text, message) => {
@@ -137,9 +115,7 @@ describe("type errors", () => {
 describe("missing paths", () => {
   test("throw a DotPathError naming the path", () => {
     expect(() => run("steps.judge.object.missing > 1")).toThrow(DotPathError);
-    expect(() => run("steps.judge.object.missing > 1")).toThrow(
-      '"steps.judge.object.missing"',
-    );
+    expect(() => run("steps.judge.object.missing > 1")).toThrow('"steps.judge.object.missing"');
   });
 
   test("don't read inherited properties", () => {
@@ -148,9 +124,7 @@ describe("missing paths", () => {
   });
 
   test("an index past the end is missing", () => {
-    expect(() => run('steps.judge.object.tags[5] == "a"')).toThrow(
-      DotPathError,
-    );
+    expect(() => run('steps.judge.object.tags[5] == "a"')).toThrow(DotPathError);
   });
 });
 
@@ -161,25 +135,16 @@ describe("parse errors", () => {
     ["steps.a.count = 1", "Use == to compare at character 15"],
     ["steps.a.count > 1 & true", 'Use && for "and" at character 19'],
     ["steps.a.count > 1 | true", 'Use || for "or" at character 19'],
-    [
-      'steps.a.label == "high',
-      "This text is missing its closing quote at character 18",
-    ],
+    ['steps.a.label == "high', "This text is missing its closing quote at character 18"],
     ["(steps.a.count > 1", "This parenthesis is never closed at character 1"],
-    [
-      "steps.a.count > 1 > 0",
-      "Use && or || to combine comparisons at character 19",
-    ],
+    ["steps.a.count > 1 > 0", "Use && or || to combine comparisons at character 19"],
     [
       "score > 1",
       'Unknown name "score". Paths start with steps. or trigger., and text needs quotes at character 1',
     ],
     ["steps > 1", 'Expected a step or field after "steps" at character 6'],
     ["steps. > 1", 'Expected a name after "." at character 8'],
-    [
-      "steps.a[x] > 1",
-      "Expected a number or quoted text inside [ ] at character 9",
-    ],
+    ["steps.a[x] > 1", "Expected a number or quoted text inside [ ] at character 9"],
     ["steps.a[0 > 1", 'Expected "]" at character 11'],
     ["steps.a.count > 1)", 'Unexpected ")" at character 18'],
     ["steps.a.count # 1", 'Unexpected "#" at character 15'],

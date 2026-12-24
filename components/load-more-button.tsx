@@ -22,12 +22,7 @@ export function LoadMoreButton({
 
   return (
     <div className={cn("flex justify-center", className)}>
-      <Button
-        size="sm"
-        variant="outline"
-        onClick={onLoadMore}
-        disabled={loading}
-      >
+      <Button size="sm" variant="outline" onClick={onLoadMore} disabled={loading}>
         {loading ? "Loading…" : "Load more"}
       </Button>
     </div>

@@ -1,18 +1,12 @@
 import { describe, test, expect, beforeEach } from "bun:test";
 
-import {
-  useTaskReviewStore,
-  filterTasks,
-  type TaskListItem,
-} from "@/lib/stores/task-review";
+import { useTaskReviewStore, filterTasks, type TaskListItem } from "@/lib/stores/task-review";
 
 function resetStore() {
   useTaskReviewStore.setState(useTaskReviewStore.getInitialState(), true);
 }
 
-function makeTask(
-  overrides: Partial<TaskListItem> & { id: string },
-): TaskListItem {
+function makeTask(overrides: Partial<TaskListItem> & { id: string }): TaskListItem {
   return {
     runId: "run-1",
     nodeId: "node-1",
@@ -200,8 +194,6 @@ describe("filterTasks", () => {
   });
 
   test("returns empty array when no tasks match", () => {
-    expect(
-      filterTasks(tasks, "completed").filter((t) => t.id === "none"),
-    ).toEqual([]);
+    expect(filterTasks(tasks, "completed").filter((t) => t.id === "none")).toEqual([]);
   });
 });

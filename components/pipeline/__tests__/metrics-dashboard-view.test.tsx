@@ -56,9 +56,7 @@ describe("MetricsDashboardView", () => {
     expect(screen.getByText("Runs").nextSibling).toHaveTextContent("3");
     expect(screen.getByText("66.7%")).toBeInTheDocument();
     const grid = screen.getByRole("grid", { name: "1 metrics across 3 runs" });
-    expect(
-      within(grid).getByRole("rowheader", { name: "Score" }),
-    ).toBeInTheDocument();
+    expect(within(grid).getByRole("rowheader", { name: "Score" })).toBeInTheDocument();
   });
 
   test("compares eval runs by their ISO dates", () => {

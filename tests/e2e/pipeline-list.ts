@@ -18,10 +18,7 @@ import {
 await navigateAuthenticated("/pipelines");
 
 const snap = snapshot();
-assert(
-  snap.includes("New Pipeline"),
-  "Pipeline list page loaded (New Pipeline button visible)",
-);
+assert(snap.includes("New Pipeline"), "Pipeline list page loaded (New Pipeline button visible)");
 
 ensurePipeline(JUDGE_PIPELINE_NAME);
 ensurePipeline(AB_PIPELINE_NAME);
@@ -31,9 +28,6 @@ assert(
   finalSnap.includes(JUDGE_PIPELINE_NAME),
   `"${JUDGE_PIPELINE_NAME}" appears in the pipeline list`,
 );
-assert(
-  finalSnap.includes(AB_PIPELINE_NAME),
-  `"${AB_PIPELINE_NAME}" appears in the pipeline list`,
-);
+assert(finalSnap.includes(AB_PIPELINE_NAME), `"${AB_PIPELINE_NAME}" appears in the pipeline list`);
 
 pass("Pipeline List");

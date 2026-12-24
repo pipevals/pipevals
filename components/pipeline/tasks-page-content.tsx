@@ -11,11 +11,7 @@ export function TasksPageContent({ pipelineId }: { pipelineId: string }) {
 
   return (
     <div className="flex flex-1 overflow-hidden">
-      <TaskQueueSidebar
-        hasMore={hasMore}
-        loadingMore={loadingMore}
-        onLoadMore={loadMore}
-      />
+      <TaskQueueSidebar hasMore={hasMore} loadingMore={loadingMore} onLoadMore={loadMore} />
       <main className="flex flex-1 flex-col overflow-y-auto bg-muted/30">
         {selectedTaskId ? (
           <TaskReviewPanel key={selectedTaskId} onSubmitted={() => refresh()} />

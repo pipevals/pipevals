@@ -12,9 +12,7 @@ beforeEach(() => {
 async function renderOpen() {
   const user = userEvent.setup();
   render(<TriggerWithPayloadDialog onTrigger={onTrigger} />);
-  await user.click(
-    screen.getByRole("button", { name: /trigger with payload/i }),
-  );
+  await user.click(screen.getByRole("button", { name: /trigger with payload/i }));
   return user;
 }
 

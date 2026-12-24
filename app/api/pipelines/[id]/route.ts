@@ -1,11 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import {
-  pipelines,
-  pipelineNodes,
-  pipelineEdges,
-} from "@/lib/db/pipeline-schema";
+import { pipelines, pipelineNodes, pipelineEdges } from "@/lib/db/pipeline-schema";
 import { requirePipeline } from "@/lib/api/auth";
 import { validateGraph } from "@/lib/pipeline/graph-validation";
 import { validateNodeSlugs } from "@/lib/pipeline/validate-slugs";
@@ -89,10 +85,7 @@ export async function PUT(request: Request, { params }: RouteParams) {
 
   const parsed = updatePipelineSchema.safeParse(await request.json());
   if (!parsed.success) {
-    return NextResponse.json(
-      { error: parsed.error.issues[0].message },
-      { status: 400 },
-    );
+    return NextResponse.json({ error: parsed.error.issues[0].message }, { status: 400 });
   }
 
   const { name, description, triggerSchema, nodes, edges } = parsed.data;
@@ -119,14 +112,9 @@ export async function PUT(request: Request, { params }: RouteParams) {
     );
   }
 
-  const slugErrors = validateNodeSlugs(
-    nodes.map((n) => ({ id: n.id, slug: n.data.slug ?? null })),
-  );
+  const slugErrors = validateNodeSlugs(nodes.map((n) => ({ id: n.id, slug: n.data.slug ?? null })));
   if (slugErrors.length > 0) {
-    return NextResponse.json(
-      { error: "Invalid node slugs", details: slugErrors },
-      { status: 400 },
-    );
+    return NextResponse.json({ error: "Invalid node slugs", details: slugErrors }, { status: 400 });
   }
 
   const incomingNodeIds = nodes.map((n) => n.id);
@@ -137,23 +125,13 @@ export async function PUT(request: Request, { params }: RouteParams) {
       ? db
           .select({ id: pipelineNodes.id })
           .from(pipelineNodes)
-          .where(
-            and(
-              inArray(pipelineNodes.id, incomingNodeIds),
-              ne(pipelineNodes.pipelineId, id),
-            ),
-          )
+          .where(and(inArray(pipelineNodes.id, incomingNodeIds), ne(pipelineNodes.pipelineId, id)))
       : Promise.resolve([]),
     incomingEdgeIds.length > 0
       ? db
           .select({ id: pipelineEdges.id })
           .from(pipelineEdges)
-          .where(
-            and(
-              inArray(pipelineEdges.id, incomingEdgeIds),
-              ne(pipelineEdges.pipelineId, id),
-            ),
-          )
+          .where(and(inArray(pipelineEdges.id, incomingEdgeIds), ne(pipelineEdges.pipelineId, id)))
       : Promise.resolve([]),
   ]);
 
@@ -192,10 +170,7 @@ export async function PUT(request: Request, { params }: RouteParams) {
       await tx
         .delete(pipelineEdges)
         .where(
-          and(
-            eq(pipelineEdges.pipelineId, id),
-            notInArray(pipelineEdges.id, incomingEdgeIds),
-          ),
+          and(eq(pipelineEdges.pipelineId, id), notInArray(pipelineEdges.id, incomingEdgeIds)),
         );
     } else {
       await tx.delete(pipelineEdges).where(eq(pipelineEdges.pipelineId, id));
@@ -205,10 +180,7 @@ export async function PUT(request: Request, { params }: RouteParams) {
       await tx
         .delete(pipelineNodes)
         .where(
-          and(
-            eq(pipelineNodes.pipelineId, id),
-            notInArray(pipelineNodes.id, incomingNodeIds),
-          ),
+          and(eq(pipelineNodes.pipelineId, id), notInArray(pipelineNodes.id, incomingNodeIds)),
         );
     } else {
       await tx.delete(pipelineNodes).where(eq(pipelineNodes.pipelineId, id));

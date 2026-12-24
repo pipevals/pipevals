@@ -65,28 +65,15 @@ export async function updateSecret(
   const [row] = await db
     .update(orgSecrets)
     .set({ ...encrypted, updatedAt: new Date() })
-    .where(
-      and(
-        eq(orgSecrets.organizationId, organizationId),
-        eq(orgSecrets.name, name),
-      ),
-    )
+    .where(and(eq(orgSecrets.organizationId, organizationId), eq(orgSecrets.name, name)))
     .returning(summaryColumns);
   return row ?? null;
 }
 
-export async function deleteSecret(
-  organizationId: string,
-  name: string,
-): Promise<boolean> {
+export async function deleteSecret(organizationId: string, name: string): Promise<boolean> {
   const rows = await db
     .delete(orgSecrets)
-    .where(
-      and(
-        eq(orgSecrets.organizationId, organizationId),
-        eq(orgSecrets.name, name),
-      ),
-    )
+    .where(and(eq(orgSecrets.organizationId, organizationId), eq(orgSecrets.name, name)))
     .returning({ id: orgSecrets.id });
   return rows.length > 0;
 }
@@ -107,10 +94,7 @@ export async function resolveSecrets(
     .select()
     .from(orgSecrets)
     .where(
-      and(
-        eq(orgSecrets.organizationId, organizationId),
-        inArray(orgSecrets.name, [...names]),
-      ),
+      and(eq(orgSecrets.organizationId, organizationId), inArray(orgSecrets.name, [...names])),
     );
   const byName = new Map(rows.map((r) => [r.name, r]));
   for (const name of names) {

@@ -1,10 +1,7 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import {
-  jsonResponse,
-  renderWithProviders,
-} from "@/components/__tests__/render-with-providers";
+import { jsonResponse, renderWithProviders } from "@/components/__tests__/render-with-providers";
 import { ApiRequestFields } from "../api-request-fields";
 import type { ApiRequestConfig } from "@/lib/pipeline/types";
 
@@ -36,9 +33,7 @@ function setup(overrides: Partial<ApiRequestConfig> = {}) {
     config = { ...config, ...partial };
     view.rerender(<ApiRequestFields config={config} onUpdate={onUpdate} />);
   });
-  const view = renderWithProviders(
-    <ApiRequestFields config={config} onUpdate={onUpdate} />,
-  );
+  const view = renderWithProviders(<ApiRequestFields config={config} onUpdate={onUpdate} />);
   return { onUpdate, current: () => config };
 }
 
@@ -57,9 +52,7 @@ describe("ApiRequestFields", () => {
         name: "Insert a secret into header 1",
       }),
     );
-    await userEvent.click(
-      await screen.findByRole("menuitem", { name: "SEARCH_KEY" }),
-    );
+    await userEvent.click(await screen.findByRole("menuitem", { name: "SEARCH_KEY" }));
     expect(current().headers).toEqual({
       Authorization: "{{secrets.SEARCH_KEY}}",
     });
@@ -72,12 +65,8 @@ describe("ApiRequestFields", () => {
         name: "Insert a secret into header 1",
       }),
     );
-    await userEvent.click(
-      await screen.findByRole("menuitem", { name: "SEARCH_KEY" }),
-    );
-    expect(current().headers?.Authorization).toBe(
-      "Bearer {{secrets.SEARCH_KEY}}",
-    );
+    await userEvent.click(await screen.findByRole("menuitem", { name: "SEARCH_KEY" }));
+    expect(current().headers?.Authorization).toBe("Bearer {{secrets.SEARCH_KEY}}");
   });
 
   test("guests get no secret menu", async () => {

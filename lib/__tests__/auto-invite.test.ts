@@ -8,11 +8,7 @@ import type { TestHelpers } from "better-auth/plugins";
 import { and, eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import { member } from "@/lib/db/schema";
-import {
-  createAutoInviteHook,
-  isAutoInviteEnabled,
-  DEFAULT_ORG_SLUG,
-} from "@/lib/auto-invite";
+import { createAutoInviteHook, isAutoInviteEnabled, DEFAULT_ORG_SLUG } from "@/lib/auto-invite";
 import { runMigrations } from "@/lib/__tests__/run-migrations";
 
 type DrizzleDb = ReturnType<typeof drizzle<typeof schema>>;
@@ -21,9 +17,7 @@ function createTestAuth(db: DrizzleDb) {
   // The hook adds members as "guest", a role this test auth's default roles
   // don't list, so the call is typed by the API instead.
   const addMember: Parameters<typeof createAutoInviteHook>[1] = (params) =>
-    authRef.api.addMember(
-      params as Parameters<typeof authRef.api.addMember>[0],
-    );
+    authRef.api.addMember(params as Parameters<typeof authRef.api.addMember>[0]);
   const hook = createAutoInviteHook(db, addMember);
   const authRef = betterAuth({
     secret: "test-secret-at-least-32-characters-long",
@@ -113,13 +107,10 @@ describe("auto-invite hook: enabled", () => {
   });
 
   test("6.1 — creates member row with role=guest when new user registers", async () => {
-    const user = await helpers.saveUser(
-      helpers.createUser({ email: "newuser@test.com" }),
-    );
+    const user = await helpers.saveUser(helpers.createUser({ email: "newuser@test.com" }));
 
     const row = await db.query.member.findFirst({
-      where: (m, { and, eq }) =>
-        and(eq(m.userId, user.id), eq(m.organizationId, demoOrgId)),
+      where: (m, { and, eq }) => and(eq(m.userId, user.id), eq(m.organizationId, demoOrgId)),
     });
 
     expect(row).toBeDefined();
@@ -127,17 +118,13 @@ describe("auto-invite hook: enabled", () => {
   });
 
   test("does not create a duplicate member row when user is created again", async () => {
-    const user = await helpers.saveUser(
-      helpers.createUser({ email: "duplicate@test.com" }),
-    );
+    const user = await helpers.saveUser(helpers.createUser({ email: "duplicate@test.com" }));
 
     // The hook ran once during saveUser; verify exactly one row exists
     const rows = await db
       .select()
       .from(member)
-      .where(
-        and(eq(member.userId, user.id), eq(member.organizationId, demoOrgId)),
-      );
+      .where(and(eq(member.userId, user.id), eq(member.organizationId, demoOrgId)));
 
     expect(rows).toHaveLength(1);
   });
@@ -169,13 +156,10 @@ describe("auto-invite hook: disabled (6.3 — non-allowed host)", () => {
   });
 
   test("6.3 — no member row created when auto-invite is disabled", async () => {
-    const user = await helpers.saveUser(
-      helpers.createUser({ email: "noauto@test.com" }),
-    );
+    const user = await helpers.saveUser(helpers.createUser({ email: "noauto@test.com" }));
 
     const row = await db.query.member.findFirst({
-      where: (m, { and, eq }) =>
-        and(eq(m.userId, user.id), eq(m.organizationId, demoOrgId)),
+      where: (m, { and, eq }) => and(eq(m.userId, user.id), eq(m.organizationId, demoOrgId)),
     });
 
     expect(row).toBeUndefined();

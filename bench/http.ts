@@ -13,14 +13,8 @@ import { chain } from "./lib/graphs";
 import { fmtBytes, fmtMs, measure, now, table } from "./lib/measure";
 import type { GraphSnapshot } from "@pipevals/workflow-walker";
 
-const {
-  datasetItems,
-  datasets,
-  evalRuns,
-  pipelines,
-  pipelineRuns,
-  stepResults,
-} = await import("@/lib/db/pipeline-schema");
+const { datasetItems, datasets, evalRuns, pipelines, pipelineRuns, stepResults } =
+  await import("@/lib/db/pipeline-schema");
 const fixtures = await import("@/lib/lab/fixtures");
 const { eq } = await import("drizzle-orm");
 
@@ -41,14 +35,10 @@ async function api(path: string, init: RequestInit = {}) {
   for (const c of res.headers.getSetCookie?.() ?? []) {
     const pair = c.split(";")[0];
     const name = pair.slice(0, pair.indexOf("="));
-    cookie = [
-      ...cookie.split("; ").filter((p) => p && !p.startsWith(`${name}=`)),
-      pair,
-    ].join("; ");
+    cookie = [...cookie.split("; ").filter((p) => p && !p.startsWith(`${name}=`)), pair].join("; ");
   }
   const text = await res.text();
-  if (!res.ok)
-    throw new Error(`${init.method ?? "GET"} ${path} → ${res.status}: ${text}`);
+  if (!res.ok) throw new Error(`${init.method ?? "GET"} ${path} → ${res.status}: ${text}`);
   return { body: text ? JSON.parse(text) : null, bytes: text.length };
 }
 
@@ -127,8 +117,7 @@ async function runOnce(pipelineId: string) {
     body: JSON.stringify({ value: 1 }),
   });
   const run = await waitFor(
-    async () =>
-      (await api(`/api/pipelines/${pipelineId}/runs/${body.runId}`)).body,
+    async () => (await api(`/api/pipelines/${pipelineId}/runs/${body.runId}`)).body,
     (r) => TERMINAL.includes(r.status),
   );
   if (run.status !== "completed") throw new Error(`run ${run.status}`);
@@ -179,9 +168,7 @@ const key = await crypto.subtle.importKey(
 );
 const signature = btoa(
   String.fromCharCode(
-    ...new Uint8Array(
-      await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(token)),
-    ),
+    ...new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(token))),
   ),
 );
 cookie = `better-auth.session_token=${encodeURIComponent(`${token}.${signature}`)}`;
@@ -217,11 +204,7 @@ try {
     const posted = now() - start;
     const finished = await waitFor(
       async () =>
-        (
-          await api(
-            `/api/pipelines/${evalPipeline}/eval-runs/${body.evalRunId}?limit=1`,
-          )
-        ).body,
+        (await api(`/api/pipelines/${evalPipeline}/eval-runs/${body.evalRunId}?limit=1`)).body,
       (e) => e.status === "completed" || e.status === "failed",
     );
     const total = now() - start;
@@ -346,16 +329,10 @@ async function readPaths() {
 
   const base = `/api/pipelines/${pipeline.id}`;
   const endpoints = [
-    [
-      "Metrics page runs (scope=all, latest 200)",
-      `${base}/runs/metrics?scope=all`,
-    ],
+    ["Metrics page runs (scope=all, latest 200)", `${base}/runs/metrics?scope=all`],
     ["Runs list (latest 200)", `${base}/runs`],
     ["Eval run detail (latest 200 items)", `${base}/eval-runs/${evalRun.id}`],
-    [
-      "Eval run metrics (all 1,000 items)",
-      `${base}/eval-runs/${evalRun.id}/metrics`,
-    ],
+    ["Eval run metrics (all 1,000 items)", `${base}/eval-runs/${evalRun.id}/metrics`],
     ["Eval runs list", `${base}/eval-runs`],
   ] as const;
 

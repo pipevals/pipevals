@@ -10,12 +10,7 @@ const judge = stepFixtures.find((s) => s.id === "judge")!;
 const broken = stepFixtures.find((s) => s.id === "broken")!;
 
 function loadRun({ judgeSlug }: { judgeSlug: string | null }) {
-  const node = (
-    id: string,
-    type: string,
-    label: string,
-    slug: string | null,
-  ) => ({
+  const node = (id: string, type: string, label: string, slug: string | null) => ({
     id,
     type,
     label,
@@ -70,17 +65,13 @@ describe("ResultPanel", () => {
     useRunViewerStore.getState().selectNode("node-judge");
     renderWithProviders(<ResultPanel />);
 
-    expect(
-      screen.getByRole("region", { name: "Output: Structured output" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Output: Structured output" })).toBeInTheDocument();
     await user.click(
       screen.getByRole("button", {
         name: "Copy path steps.judge.object.score",
       }),
     );
-    expect(await navigator.clipboard.readText()).toBe(
-      "steps.judge.object.score",
-    );
+    expect(await navigator.clipboard.readText()).toBe("steps.judge.object.score");
   });
 
   test("falls back to the node id when the node has no slug", async () => {
@@ -112,8 +103,6 @@ describe("ResultPanel", () => {
     loadRun({ judgeSlug: "judge" });
     renderWithProviders(<ResultPanel />);
 
-    expect(
-      screen.getByRole("button", { name: "Copy path trigger.prompt" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Copy path trigger.prompt" })).toBeInTheDocument();
   });
 });

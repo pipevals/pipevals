@@ -472,12 +472,7 @@ export async function seedTemplates(db: SeedDb) {
     const existing = await db
       .select({ id: pipelineTemplates.id })
       .from(pipelineTemplates)
-      .where(
-        and(
-          eq(pipelineTemplates.slug, def.slug),
-          isNull(pipelineTemplates.organizationId),
-        ),
-      )
+      .where(and(eq(pipelineTemplates.slug, def.slug), isNull(pipelineTemplates.organizationId)))
       .limit(1);
 
     if (existing.length > 0) {
@@ -532,37 +527,25 @@ const generalPromptDataset: SeedDatasetDefinition = {
     { prompt: "List three common logical fallacies with examples" },
     { prompt: "How does photosynthesis work?" },
     {
-      prompt:
-        "Write a short product description for noise-canceling headphones",
+      prompt: "Write a short product description for noise-canceling headphones",
     },
     { prompt: "What causes inflation in an economy?" },
     { prompt: "Compare and contrast REST and GraphQL APIs" },
   ],
 };
 
-export const seedDatasetDefinitions: SeedDatasetDefinition[] = [
-  generalPromptDataset,
-];
+export const seedDatasetDefinitions: SeedDatasetDefinition[] = [generalPromptDataset];
 
 // ---------------------------------------------------------------------------
 // seedDatasets — inserts seed datasets into an org
 // ---------------------------------------------------------------------------
 
-export async function seedDatasets(
-  db: SeedDb,
-  organizationId: string,
-  createdBy: string,
-) {
+export async function seedDatasets(db: SeedDb, organizationId: string, createdBy: string) {
   for (const def of seedDatasetDefinitions) {
     const existing = await db
       .select({ id: datasets.id })
       .from(datasets)
-      .where(
-        and(
-          eq(datasets.name, def.name),
-          eq(datasets.organizationId, organizationId),
-        ),
-      )
+      .where(and(eq(datasets.name, def.name), eq(datasets.organizationId, organizationId)))
       .limit(1);
 
     if (existing.length > 0) {
@@ -592,9 +575,7 @@ export async function seedDatasets(
         );
       }
 
-      console.log(
-        `  ✔ Created dataset "${def.name}" (${dataset.id}, ${def.items.length} items)`,
-      );
+      console.log(`  ✔ Created dataset "${def.name}" (${dataset.id}, ${def.items.length} items)`);
     });
   }
 }
@@ -603,21 +584,12 @@ export async function seedDatasets(
 // seedPipelines — inserts actual pipelines into an org (used by tests)
 // ---------------------------------------------------------------------------
 
-export async function seedPipelines(
-  db: SeedDb,
-  organizationId: string,
-  createdBy: string,
-) {
+export async function seedPipelines(db: SeedDb, organizationId: string, createdBy: string) {
   for (const def of seedPipelineDefinitions) {
     const existing = await db
       .select({ id: pipelines.id })
       .from(pipelines)
-      .where(
-        and(
-          eq(pipelines.slug, def.slug),
-          eq(pipelines.organizationId, organizationId),
-        ),
-      )
+      .where(and(eq(pipelines.slug, def.slug), eq(pipelines.organizationId, organizationId)))
       .limit(1);
 
     if (existing.length > 0) {

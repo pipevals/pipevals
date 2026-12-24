@@ -9,10 +9,8 @@ import { cleanup, db, demoOwner } from "./lib/local-db";
 import { chain } from "./lib/graphs";
 import { fmtMs, now, pool, stats, table } from "./lib/measure";
 
-const { persistenceAdapter } =
-  await import("@/lib/pipeline/persistence-adapter");
-const { datasets, evalRuns, pipelines, pipelineRuns } =
-  await import("@/lib/db/pipeline-schema");
+const { persistenceAdapter } = await import("@/lib/pipeline/persistence-adapter");
+const { datasets, evalRuns, pipelines, pipelineRuns } = await import("@/lib/db/pipeline-schema");
 
 const owner = await demoOwner();
 await cleanup(owner.organizationId);

@@ -13,19 +13,14 @@ export type Expr = { start: number; end: number; source: string } & (
 );
 
 type PathExpr = Extract<Expr, { kind: "path" }>;
-type ExprFields = Expr extends infer E
-  ? E extends unknown
-    ? Omit<E, "source">
-    : never
-  : never;
+type ExprFields = Expr extends infer E ? (E extends unknown ? Omit<E, "source"> : never) : never;
 
 export interface ExpressionError {
   message: string;
   offset: number;
 }
 
-export type ParseResult =
-  { ok: true; expression: Expr } | { ok: false; error: ExpressionError };
+export type ParseResult = { ok: true; expression: Expr } | { ok: false; error: ExpressionError };
 
 class ExpressionSyntaxError extends Error {
   constructor(
@@ -43,8 +38,7 @@ export class ExpressionTypeError extends Error {
   }
 }
 
-type TokenKind =
-  "number" | "string" | "name" | "op" | "(" | ")" | "." | "[" | "]" | "end";
+type TokenKind = "number" | "string" | "name" | "op" | "(" | ")" | "." | "[" | "]" | "end";
 
 interface Token {
   kind: TokenKind;
@@ -96,10 +90,7 @@ function tokenize(text: string): Token[] {
         value += text[j++];
       }
       if (j >= text.length) {
-        throw new ExpressionSyntaxError(
-          "This text is missing its closing quote",
-          i,
-        );
+        throw new ExpressionSyntaxError("This text is missing its closing quote", i);
       }
       push("string", j + 1 - i, value);
       continue;
@@ -272,10 +263,7 @@ class Parser {
         const inner = this.or();
         const close = this.next();
         if (close.kind !== ")") {
-          throw new ExpressionSyntaxError(
-            "This parenthesis is never closed",
-            start,
-          );
+          throw new ExpressionSyntaxError("This parenthesis is never closed", start);
         }
         return this.node({ ...inner, start, end: close.end });
       }
@@ -317,10 +305,7 @@ class Parser {
         this.next();
         const name = this.next();
         if (name.kind !== "name") {
-          throw new ExpressionSyntaxError(
-            'Expected a name after "."',
-            name.start,
-          );
+          throw new ExpressionSyntaxError('Expected a name after "."', name.start);
         }
         segments.push(name.text);
         end = name.end;
@@ -328,10 +313,7 @@ class Parser {
         this.next();
         const key = this.next();
         if (key.kind !== "number" && key.kind !== "string") {
-          throw new ExpressionSyntaxError(
-            "Expected a number or quoted text inside [ ]",
-            key.start,
-          );
+          throw new ExpressionSyntaxError("Expected a number or quoted text inside [ ]", key.start);
         }
         const close = this.next();
         if (close.kind !== "]") {
@@ -344,10 +326,7 @@ class Parser {
       }
     }
     if (segments.length === 1) {
-      throw new ExpressionSyntaxError(
-        `Expected a step or field after "${root.text}"`,
-        root.end,
-      );
+      throw new ExpressionSyntaxError(`Expected a step or field after "${root.text}"`, root.end);
     }
     return this.node({
       kind: "path",
@@ -374,14 +353,9 @@ export function parse(text: string): ParseResult {
 }
 
 /** A parse error with its position, as "… at the end" or "… at character N". */
-export function formatExpressionError(
-  text: string,
-  error: ExpressionError,
-): string {
+export function formatExpressionError(text: string, error: ExpressionError): string {
   const where =
-    error.offset >= text.trimEnd().length
-      ? "at the end"
-      : `at character ${error.offset + 1}`;
+    error.offset >= text.trimEnd().length ? "at the end" : `at character ${error.offset + 1}`;
   return `${error.message} ${where}`;
 }
 
@@ -391,17 +365,10 @@ function typeName(value: unknown): string {
   return typeof value;
 }
 
-function resolvePath(
-  context: Record<string, unknown>,
-  expr: PathExpr,
-): unknown {
+function resolvePath(context: Record<string, unknown>, expr: PathExpr): unknown {
   let value: unknown = context;
   for (const segment of expr.segments) {
-    if (
-      value === null ||
-      value === undefined ||
-      !Object.hasOwn(Object(value), segment)
-    ) {
+    if (value === null || value === undefined || !Object.hasOwn(Object(value), segment)) {
       throw new DotPathError(expr.source);
     }
     value = (value as Record<Segment, unknown>)[segment];
@@ -410,10 +377,7 @@ function resolvePath(
   return value;
 }
 
-function evaluateBoolean(
-  expr: Expr,
-  context: Record<string, unknown>,
-): boolean {
+function evaluateBoolean(expr: Expr, context: Record<string, unknown>): boolean {
   const value = evaluateValue(expr, context);
   if (typeof value !== "boolean") {
     throw new ExpressionTypeError(
@@ -463,9 +427,6 @@ function evaluateValue(expr: Expr, context: Record<string, unknown>): unknown {
  * ExpressionTypeError for operands of the wrong type, and the walker's
  * DotPathError for a path that doesn't resolve.
  */
-export function evaluate(
-  expr: Expr,
-  context: Record<string, unknown>,
-): boolean {
+export function evaluate(expr: Expr, context: Record<string, unknown>): boolean {
   return evaluateBoolean(expr, context);
 }

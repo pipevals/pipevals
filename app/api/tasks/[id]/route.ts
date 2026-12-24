@@ -32,12 +32,7 @@ export async function GET(_request: Request, { params }: RouteParams) {
     .from(tasks)
     .innerJoin(pipelines, eq(tasks.pipelineId, pipelines.id))
     .leftJoin(user, eq(tasks.reviewedBy, user.id))
-    .where(
-      and(
-        eq(tasks.id, id),
-        eq(pipelines.organizationId, authResult.organizationId),
-      ),
-    )
+    .where(and(eq(tasks.id, id), eq(pipelines.organizationId, authResult.organizationId)))
     .limit(1);
 
   if (!row) {

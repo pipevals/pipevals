@@ -32,9 +32,7 @@ export function chain(n: number): GraphSnapshot {
   const edges: Edge[] = [];
   for (let i = 1; i <= n; i++) {
     const id = `n${i}`;
-    nodes.push(
-      node(id, { value: i === 1 ? "trigger.value" : `steps.n${i - 1}.value` }),
-    );
+    nodes.push(node(id, { value: i === 1 ? "trigger.value" : `steps.n${i - 1}.value` }));
     if (i > 1) edges.push(edge(`n${i - 1}`, id));
   }
   return { nodes, edges };
@@ -62,8 +60,7 @@ export function layered(width: number, depth: number): GraphSnapshot {
   for (let l = 1; l <= depth; l++) {
     for (let i = 1; i <= width; i++) {
       const id = `l${l}_${i}`;
-      const mapping: Record<string, string> =
-        l === 1 ? { value: "trigger.value" } : {};
+      const mapping: Record<string, string> = l === 1 ? { value: "trigger.value" } : {};
       if (l > 1) {
         for (let j = 1; j <= width; j++) {
           const parent = `l${l - 1}_${j}`;

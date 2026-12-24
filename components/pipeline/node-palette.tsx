@@ -4,11 +4,7 @@ import type { StepType } from "@/lib/pipeline/types";
 import { cn } from "@/lib/utils";
 import type { DragEvent } from "react";
 import { useOrgRoleStore, selectReadOnly } from "@/lib/stores/org-role";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 interface PaletteEntry {
   type: StepType;
@@ -154,9 +150,7 @@ export function NodePalette({
                       {entry.label}
                     </div>
                     <div className="truncate text-[10px] text-muted-foreground">
-                      {unavailable
-                        ? "Not enabled on this deployment"
-                        : entry.description}
+                      {unavailable ? "Not enabled on this deployment" : entry.description}
                     </div>
                   </div>
                 </div>

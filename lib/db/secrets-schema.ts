@@ -27,9 +27,7 @@ export const orgSecrets = pgTable(
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
     lastUsedAt: timestamp("last_used_at"),
   },
-  (table) => [
-    uniqueIndex("org_secret_org_name_idx").on(table.organizationId, table.name),
-  ],
+  (table) => [uniqueIndex("org_secret_org_name_idx").on(table.organizationId, table.name)],
 );
 
 export const orgSecretsRelations = relations(orgSecrets, ({ one }) => ({

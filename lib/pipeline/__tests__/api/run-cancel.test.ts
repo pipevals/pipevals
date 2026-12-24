@@ -1,23 +1,11 @@
 import { describe, expect, test, beforeAll } from "bun:test";
 import { eq } from "drizzle-orm";
-import {
-  setupMocks,
-  setActiveHeaders,
-  createAuthenticatedUser,
-  type TestContext,
-} from "./setup";
+import { setupMocks, setActiveHeaders, createAuthenticatedUser, type TestContext } from "./setup";
 
-const {
-  db: testDb,
-  mockGetRun,
-  mockWorkflowCancel,
-  mockResumeHook,
-} = await setupMocks();
+const { db: testDb, mockGetRun, mockWorkflowCancel, mockResumeHook } = await setupMocks();
 
-const { POST: cancelRun } =
-  await import("@/app/api/pipelines/[id]/runs/[runId]/cancel/route");
-const { POST: submitReview } =
-  await import("@/app/api/tasks/[id]/submit/route");
+const { POST: cancelRun } = await import("@/app/api/pipelines/[id]/runs/[runId]/cancel/route");
+const { POST: submitReview } = await import("@/app/api/tasks/[id]/submit/route");
 const { datasets, evalRuns, pipelines, pipelineRuns, stepResults, tasks } =
   await import("@/lib/db/pipeline-schema");
 
@@ -91,8 +79,7 @@ async function loadRun(runId: string) {
     with: { stepResults: true, tasks: true },
   });
   if (!run) throw new Error(`run ${runId} not found`);
-  const step = (nodeId: string) =>
-    run.stepResults.find((s) => s.nodeId === nodeId)!;
+  const step = (nodeId: string) => run.stepResults.find((s) => s.nodeId === nodeId)!;
   const task = (id: string) => run.tasks.find((t) => t.id === id)!;
   return { run, step, task };
 }
@@ -251,10 +238,7 @@ describe("POST /api/pipelines/:id/runs/:runId/cancel", () => {
 
     expect((await cancel(runId)).status).toBe(200);
 
-    const [saved] = await testDb
-      .select()
-      .from(evalRuns)
-      .where(eq(evalRuns.id, evalRun.id));
+    const [saved] = await testDb.select().from(evalRuns).where(eq(evalRuns.id, evalRun.id));
     expect(saved).toMatchObject({
       status: "failed",
       completedItems: 1,

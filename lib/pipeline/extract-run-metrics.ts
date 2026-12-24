@@ -22,9 +22,7 @@ interface RunWithStepResults {
   }[];
 }
 
-export function extractRunMetrics(
-  runs: RunWithStepResults[],
-): MetricRunEntry[] {
+export function extractRunMetrics(runs: RunWithStepResults[]): MetricRunEntry[] {
   return runs.map((run) => {
     const snapshot = run.graphSnapshot as { nodes?: unknown } | null;
     const snapshotNodes: SnapshotNode[] = Array.isArray(snapshot?.nodes)
@@ -43,9 +41,7 @@ export function extractRunMetrics(
       }
     }
 
-    const nodeLabelMap = new Map(
-      snapshotNodes.map((n) => [n.id, n.label ?? n.type]),
-    );
+    const nodeLabelMap = new Map(snapshotNodes.map((n) => [n.id, n.label ?? n.type]));
 
     const steps = run.stepResults
       .filter((sr) => sr.status === "completed")
@@ -56,8 +52,7 @@ export function extractRunMetrics(
 
     let durationMs: number | null = null;
     if (run.startedAt && run.completedAt) {
-      durationMs =
-        new Date(run.completedAt).getTime() - new Date(run.startedAt).getTime();
+      durationMs = new Date(run.completedAt).getTime() - new Date(run.startedAt).getTime();
     }
 
     return {

@@ -33,8 +33,7 @@ export const useTaskReviewStore = create<TaskReviewState>((set, get) => ({
   selectedTaskId: null,
   statusFilter: "all",
 
-  init: (pipelineId) =>
-    set({ pipelineId, tasks: [], selectedTaskId: null, statusFilter: "all" }),
+  init: (pipelineId) => set({ pipelineId, tasks: [], selectedTaskId: null, statusFilter: "all" }),
 
   setTasks: (tasks) => {
     const { selectedTaskId, statusFilter } = get();
@@ -60,10 +59,7 @@ export const useTaskReviewStore = create<TaskReviewState>((set, get) => ({
   },
 }));
 
-export function filterTasks(
-  tasks: TaskListItem[],
-  filter: TaskStatusFilter,
-): TaskListItem[] {
+export function filterTasks(tasks: TaskListItem[], filter: TaskStatusFilter): TaskListItem[] {
   if (filter === "all") return tasks;
   return tasks.filter((t) => t.status === filter);
 }

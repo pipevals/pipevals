@@ -1,10 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import {
-  DEFAULT_TIMEOUT_MS,
-  MAX_TIMEOUT_MS,
-} from "@/lib/pipeline/api-request-limits";
+import { DEFAULT_TIMEOUT_MS, MAX_TIMEOUT_MS } from "@/lib/pipeline/api-request-limits";
 import type { ApiRequestConfig } from "@/lib/pipeline/types";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, Input, Label, Select, Textarea } from "./config-fields";
@@ -49,11 +46,7 @@ function BodyField({
           setDraft(v);
           try {
             const parsed = JSON.parse(v);
-            if (
-              parsed &&
-              typeof parsed === "object" &&
-              !Array.isArray(parsed)
-            ) {
+            if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
               onChange(parsed);
             }
           } catch {
@@ -63,11 +56,7 @@ function BodyField({
       />
       <p
         id={`${id}-help`}
-        className={
-          error
-            ? "text-[11px] text-destructive"
-            : "text-[11px] text-muted-foreground"
-        }
+        className={error ? "text-[11px] text-destructive" : "text-[11px] text-muted-foreground"}
       >
         {error ??
           'JSON. A value like "steps.node.field" or "{{secrets.NAME}}" is filled in when the step runs.'}
@@ -94,9 +83,7 @@ export function ApiRequestFields({
         <Select
           id={`${id}-method`}
           value={config.method}
-          onChange={(v) =>
-            onUpdate({ method: v as ApiRequestConfig["method"] })
-          }
+          onChange={(v) => onUpdate({ method: v as ApiRequestConfig["method"] })}
           options={METHODS.map((m) => ({ value: m, label: m }))}
         />
       </div>
@@ -163,19 +150,14 @@ export function ApiRequestFields({
         <Checkbox
           id={`${id}-fail`}
           checked={failOnErrorStatus}
-          onCheckedChange={(checked) =>
-            onUpdate({ failOnErrorStatus: checked === true })
-          }
+          onCheckedChange={(checked) => onUpdate({ failOnErrorStatus: checked === true })}
           aria-describedby={`${id}-fail-help`}
         />
         <div className="flex flex-col gap-0.5">
           <label htmlFor={`${id}-fail`} className="text-xs font-medium">
             Fail on error status
           </label>
-          <p
-            id={`${id}-fail-help`}
-            className="text-[11px] text-muted-foreground"
-          >
+          <p id={`${id}-fail-help`} className="text-[11px] text-muted-foreground">
             {failOnErrorStatus
               ? "A 4xx response fails the step. 429 and 5xx are retried first."
               : "Any final status becomes the output, after 429 and 5xx are retried."}

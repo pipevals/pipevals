@@ -1,23 +1,16 @@
 import { describe, expect, test, beforeAll } from "bun:test";
-import {
-  setupMocks,
-  setActiveHeaders,
-  createAuthenticatedUser,
-  type TestContext,
-} from "./setup";
+import { setupMocks, setActiveHeaders, createAuthenticatedUser, type TestContext } from "./setup";
 
 await setupMocks();
 
-const { GET: listDatasets, POST: createDataset } =
-  await import("@/app/api/datasets/route");
+const { GET: listDatasets, POST: createDataset } = await import("@/app/api/datasets/route");
 const {
   GET: getDataset,
   PUT: updateDataset,
   DELETE: deleteDataset,
 } = await import("@/app/api/datasets/[id]/route");
 const { POST: addItems } = await import("@/app/api/datasets/[id]/items/route");
-const { DELETE: deleteItem } =
-  await import("@/app/api/datasets/[id]/items/[itemId]/route");
+const { DELETE: deleteItem } = await import("@/app/api/datasets/[id]/items/[itemId]/route");
 
 let ctx: TestContext;
 
@@ -96,9 +89,7 @@ describe("dataset CRUD (PGlite integration)", () => {
     });
 
     test("400 on empty schema", async () => {
-      const res = await createDataset(
-        postJson({ name: "Empty Schema", schema: {} }),
-      );
+      const res = await createDataset(postJson({ name: "Empty Schema", schema: {} }));
       expect(res.status).toBe(400);
     });
 
@@ -116,9 +107,7 @@ describe("dataset CRUD (PGlite integration)", () => {
 
   describe("GET /api/datasets", () => {
     test("200 returns list with item counts and totalCount", async () => {
-      const res = await listDatasets(
-        new Request("http://localhost/api/datasets"),
-      );
+      const res = await listDatasets(new Request("http://localhost/api/datasets"));
       expect(res.status).toBe(200);
       const { data, totalCount } = await res.json();
       expect(data.length).toBeGreaterThanOrEqual(2);
@@ -139,10 +128,7 @@ describe("dataset CRUD (PGlite integration)", () => {
       );
       const { id } = await createRes.json();
 
-      const res = await getDataset(
-        new Request("http://localhost"),
-        makeParams(id),
-      );
+      const res = await getDataset(new Request("http://localhost"), makeParams(id));
       expect(res.status).toBe(200);
       const data = await res.json();
       expect(data.name).toBe("Fetch Test");
@@ -152,25 +138,17 @@ describe("dataset CRUD (PGlite integration)", () => {
     });
 
     test("404 on nonexistent dataset", async () => {
-      const res = await getDataset(
-        new Request("http://localhost"),
-        makeParams("nonexistent"),
-      );
+      const res = await getDataset(new Request("http://localhost"), makeParams("nonexistent"));
       expect(res.status).toBe(404);
     });
   });
 
   describe("PUT /api/datasets/:id", () => {
     test("200 updates name", async () => {
-      const createRes = await createDataset(
-        postJson({ name: "Old Name", schema: { x: "" } }),
-      );
+      const createRes = await createDataset(postJson({ name: "Old Name", schema: { x: "" } }));
       const { id } = await createRes.json();
 
-      const res = await updateDataset(
-        putJson({ name: "New Name" }),
-        makeParams(id),
-      );
+      const res = await updateDataset(putJson({ name: "New Name" }), makeParams(id));
       expect(res.status).toBe(200);
       const data = await res.json();
       expect(data.name).toBe("New Name");
@@ -184,10 +162,7 @@ describe("dataset CRUD (PGlite integration)", () => {
 
       await updateDataset(putJson({ schema: { changed: "" } }), makeParams(id));
 
-      const getRes = await getDataset(
-        new Request("http://localhost"),
-        makeParams(id),
-      );
+      const getRes = await getDataset(new Request("http://localhost"), makeParams(id));
       const data = await getRes.json();
       expect(data.schema).toEqual({ original: "" });
     });
@@ -210,10 +185,7 @@ describe("dataset CRUD (PGlite integration)", () => {
       );
       expect(res.status).toBe(204);
 
-      const getRes = await getDataset(
-        new Request("http://localhost"),
-        makeParams(id),
-      );
+      const getRes = await getDataset(new Request("http://localhost"), makeParams(id));
       expect(getRes.status).toBe(404);
     });
   });
@@ -229,10 +201,7 @@ describe("dataset CRUD (PGlite integration)", () => {
       );
       const { id } = await createRes.json();
 
-      const res = await addItems(
-        postItemsJson([{ val: "b" }, { val: "c" }]),
-        makeParams(id),
-      );
+      const res = await addItems(postItemsJson([{ val: "b" }, { val: "c" }]), makeParams(id));
       expect(res.status).toBe(201);
       const items = await res.json();
       expect(items).toHaveLength(2);
@@ -241,15 +210,10 @@ describe("dataset CRUD (PGlite integration)", () => {
     });
 
     test("400 on invalid item keys", async () => {
-      const createRes = await createDataset(
-        postJson({ name: "Bad Append", schema: { val: "" } }),
-      );
+      const createRes = await createDataset(postJson({ name: "Bad Append", schema: { val: "" } }));
       const { id } = await createRes.json();
 
-      const res = await addItems(
-        postItemsJson([{ wrong: "data" }]),
-        makeParams(id),
-      );
+      const res = await addItems(postItemsJson([{ wrong: "data" }]), makeParams(id));
       expect(res.status).toBe(400);
     });
   });
@@ -265,10 +229,7 @@ describe("dataset CRUD (PGlite integration)", () => {
       );
       const { id } = await createRes.json();
 
-      const getRes = await getDataset(
-        new Request("http://localhost"),
-        makeParams(id),
-      );
+      const getRes = await getDataset(new Request("http://localhost"), makeParams(id));
       const { items } = await getRes.json();
       const middleItemId = items[1].id;
 
@@ -279,10 +240,7 @@ describe("dataset CRUD (PGlite integration)", () => {
       expect(res.status).toBe(204);
 
       // Remaining items keep original indexes (0 and 2)
-      const getRes2 = await getDataset(
-        new Request("http://localhost"),
-        makeParams(id),
-      );
+      const getRes2 = await getDataset(new Request("http://localhost"), makeParams(id));
       const data = await getRes2.json();
       expect(data.items).toHaveLength(2);
       expect(data.items[0].index).toBe(0);
@@ -290,9 +248,7 @@ describe("dataset CRUD (PGlite integration)", () => {
     });
 
     test("404 on nonexistent item", async () => {
-      const createRes = await createDataset(
-        postJson({ name: "No Such Item", schema: { x: "" } }),
-      );
+      const createRes = await createDataset(postJson({ name: "No Such Item", schema: { x: "" } }));
       const { id } = await createRes.json();
 
       const res = await deleteItem(

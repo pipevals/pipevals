@@ -1,24 +1,15 @@
 import { describe, expect, test, beforeAll } from "bun:test";
-import {
-  setupMocks,
-  setActiveHeaders,
-  createAuthenticatedUser,
-  type TestContext,
-} from "./setup";
+import { setupMocks, setActiveHeaders, createAuthenticatedUser, type TestContext } from "./setup";
 import { eq } from "drizzle-orm";
 
 const { db: testDb, mockResumeHook } = await setupMocks();
 
-const { POST: submitReview } =
-  await import("@/app/api/tasks/[id]/submit/route");
-const { pipelines, pipelineRuns, tasks } =
-  await import("@/lib/db/pipeline-schema");
+const { POST: submitReview } = await import("@/app/api/tasks/[id]/submit/route");
+const { pipelines, pipelineRuns, tasks } = await import("@/lib/db/pipeline-schema");
 
 let ctx: TestContext;
 
-async function seedTask(
-  opts: { status?: "pending" | "completed" | "cancelled" } = {},
-) {
+async function seedTask(opts: { status?: "pending" | "completed" | "cancelled" } = {}) {
   const pipelineId = crypto.randomUUID();
   await testDb.insert(pipelines).values({
     id: pipelineId,

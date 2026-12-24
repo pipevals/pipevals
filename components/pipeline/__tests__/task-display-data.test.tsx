@@ -6,39 +6,26 @@ import { TaskDisplayData } from "../task-display-data";
 
 describe("TaskDisplayData", () => {
   test("shows a string as prose", () => {
-    renderWithProviders(
-      <TaskDisplayData displayData={{ Prompt: triggerPayload.prompt }} />,
-    );
+    renderWithProviders(<TaskDisplayData displayData={{ Prompt: triggerPayload.prompt }} />);
     expect(screen.getByText(triggerPayload.prompt)).toBeInTheDocument();
   });
 
   test("shows an AI step output as prose with its usage", () => {
-    renderWithProviders(
-      <TaskDisplayData displayData={{ Answer: generateOutput }} />,
+    renderWithProviders(<TaskDisplayData displayData={{ Answer: generateOutput }} />);
+    expect(screen.getByRole("region", { name: "Answer: Text response" })).toHaveTextContent(
+      "The capital of Australia is Canberra.",
     );
-    expect(
-      screen.getByRole("region", { name: "Answer: Text response" }),
-    ).toHaveTextContent("The capital of Australia is Canberra.");
-    expect(screen.getByRole("list", { name: "Usage" })).toHaveTextContent(
-      "In412",
-    );
+    expect(screen.getByRole("list", { name: "Usage" })).toHaveTextContent("In412");
   });
 
   test("shows other JSON as a tree without path copying", () => {
-    renderWithProviders(
-      <TaskDisplayData displayData={{ Metadata: triggerPayload.metadata }} />,
-    );
-    expect(screen.getByRole("button", { name: "tags" })).toHaveAttribute(
-      "aria-expanded",
-      "true",
-    );
+    renderWithProviders(<TaskDisplayData displayData={{ Metadata: triggerPayload.metadata }} />);
+    expect(screen.getByRole("button", { name: "tags" })).toHaveAttribute("aria-expanded", "true");
     expect(screen.queryByRole("button", { name: /^Copy path/ })).toBeNull();
   });
 
   test("renders a prompt with a line separator inside a heading", () => {
-    renderWithProviders(
-      <TaskDisplayData displayData={{ Prompt: "# Title\u2028more text" }} />,
-    );
+    renderWithProviders(<TaskDisplayData displayData={{ Prompt: "# Title\u2028more text" }} />);
     expect(screen.getByText("Title")).toBeInTheDocument();
     expect(screen.getByText("more text")).toBeInTheDocument();
   });

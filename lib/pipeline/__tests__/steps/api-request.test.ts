@@ -1,10 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { FatalError, RetryableError } from "workflow";
-import {
-  parseRetryAfter,
-  runApiRequest,
-  type StepAttempt,
-} from "../../api-request-runner";
+import { parseRetryAfter, runApiRequest, type StepAttempt } from "../../api-request-runner";
 import type { ApiRequestConfig, StepInput } from "../../types";
 
 const emptyInput: StepInput = { steps: {}, trigger: {} };
@@ -46,8 +42,7 @@ beforeAll(() => {
         );
       }
       if (url.pathname === "/text") return new Response("plain text");
-      if (url.pathname === "/big")
-        return new Response("x".repeat(1024 * 1024 + 1));
+      if (url.pathname === "/big") return new Response("x".repeat(1024 * 1024 + 1));
       if (url.pathname === "/slow") {
         await Bun.sleep(1500);
         return new Response("late");
@@ -65,12 +60,7 @@ function config(overrides: Partial<ApiRequestConfig>): ApiRequestConfig {
 
 describe("runApiRequest", () => {
   test("a GET returns the status and parsed body, without a body or idempotency key", async () => {
-    const result = await runApiRequest(
-      config({}),
-      emptyInput,
-      firstAttempt,
-      local,
-    );
+    const result = await runApiRequest(config({}), emptyInput, firstAttempt, local);
     expect(result.status).toBe(200);
     expect(result.body).toMatchObject({
       method: "GET",
@@ -106,18 +96,9 @@ describe("runApiRequest", () => {
   test("a retried POST carries the same idempotency key", async () => {
     const post = config({ method: "POST", bodyTemplate: { a: 1 } });
     const first = await runApiRequest(post, emptyInput, firstAttempt, local);
-    const retry = await runApiRequest(
-      post,
-      emptyInput,
-      { ...firstAttempt, attempt: 2 },
-      local,
-    );
-    expect((first.body as { idempotencyKey: string }).idempotencyKey).toBe(
-      "step_123",
-    );
-    expect((retry.body as { idempotencyKey: string }).idempotencyKey).toBe(
-      "step_123",
-    );
+    const retry = await runApiRequest(post, emptyInput, { ...firstAttempt, attempt: 2 }, local);
+    expect((first.body as { idempotencyKey: string }).idempotencyKey).toBe("step_123");
+    expect((retry.body as { idempotencyKey: string }).idempotencyKey).toBe("step_123");
   });
 
   test("keeps an idempotency key the config sets", async () => {
@@ -127,9 +108,7 @@ describe("runApiRequest", () => {
       firstAttempt,
       local,
     );
-    expect((result.body as { idempotencyKey: string }).idempotencyKey).toBe(
-      "mine",
-    );
+    expect((result.body as { idempotencyKey: string }).idempotencyKey).toBe("mine");
   });
 
   test("returns a text body as a string", async () => {
@@ -150,9 +129,7 @@ describe("runApiRequest", () => {
       local,
     );
     await expect(promise).rejects.toBeInstanceOf(FatalError);
-    await expect(promise).rejects.toThrow(
-      'API request failed with status 404: {"error":"nope"}',
-    );
+    await expect(promise).rejects.toThrow('API request failed with status 404: {"error":"nope"}');
   });
 
   test("with failOnErrorStatus off, a 404 is output", async () => {
@@ -177,9 +154,9 @@ describe("runApiRequest", () => {
 
   test("with failOnErrorStatus off, a 5xx is retried, then output on the last attempt", async () => {
     const cfg = config({ url: at("/status/503"), failOnErrorStatus: false });
-    await expect(
-      runApiRequest(cfg, emptyInput, firstAttempt, local),
-    ).rejects.toBeInstanceOf(RetryableError);
+    await expect(runApiRequest(cfg, emptyInput, firstAttempt, local)).rejects.toBeInstanceOf(
+      RetryableError,
+    );
     expect(await runApiRequest(cfg, emptyInput, lastAttempt, local)).toEqual({
       status: 503,
       body: { error: "nope" },
@@ -207,19 +184,12 @@ describe("runApiRequest", () => {
       firstAttempt,
     );
     await expect(promise).rejects.toBeInstanceOf(FatalError);
-    await expect(promise).rejects.toThrow(
-      "169.254.169.254, a private or reserved address",
-    );
+    await expect(promise).rejects.toThrow("169.254.169.254, a private or reserved address");
   });
 
   test("a body over 1 MB fails without retrying", async () => {
     await expect(
-      runApiRequest(
-        config({ url: at("/big") }),
-        emptyInput,
-        firstAttempt,
-        local,
-      ),
+      runApiRequest(config({ url: at("/big") }), emptyInput, firstAttempt, local),
     ).rejects.toBeInstanceOf(FatalError);
   });
 
@@ -239,12 +209,7 @@ describe("runApiRequest", () => {
     const port = closed.port;
     closed.stop(true);
     await expect(
-      runApiRequest(
-        config({ url: `http://localhost:${port}/` }),
-        emptyInput,
-        firstAttempt,
-        local,
-      ),
+      runApiRequest(config({ url: `http://localhost:${port}/` }), emptyInput, firstAttempt, local),
     ).rejects.toBeInstanceOf(RetryableError);
   });
 

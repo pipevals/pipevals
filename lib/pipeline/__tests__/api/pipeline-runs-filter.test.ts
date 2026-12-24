@@ -1,22 +1,14 @@
 import { describe, expect, test, beforeAll } from "bun:test";
-import {
-  setupMocks,
-  setActiveHeaders,
-  createAuthenticatedUser,
-  type TestContext,
-} from "./setup";
+import { setupMocks, setActiveHeaders, createAuthenticatedUser, type TestContext } from "./setup";
 
 await setupMocks();
 
 const { POST: createPipeline } = await import("@/app/api/pipelines/route");
 const { PUT: updatePipeline } = await import("@/app/api/pipelines/[id]/route");
-const { GET: listRuns, POST: triggerRun } =
-  await import("@/app/api/pipelines/[id]/runs/route");
-const { GET: getMetrics } =
-  await import("@/app/api/pipelines/[id]/runs/metrics/route");
+const { GET: listRuns, POST: triggerRun } = await import("@/app/api/pipelines/[id]/runs/route");
+const { GET: getMetrics } = await import("@/app/api/pipelines/[id]/runs/metrics/route");
 const { POST: createDataset } = await import("@/app/api/datasets/route");
-const { POST: triggerEvalRun } =
-  await import("@/app/api/pipelines/[id]/eval-runs/route");
+const { POST: triggerEvalRun } = await import("@/app/api/pipelines/[id]/eval-runs/route");
 
 let ctx: TestContext;
 let pipelineId: string;
@@ -111,19 +103,14 @@ describe("pipeline runs evalRunId filter (PGlite integration)", () => {
 
     test("with evalRunId returns only runs for that eval run", async () => {
       const res = await listRuns(
-        new Request(
-          `http://localhost/api/pipelines/${pipelineId}/runs?evalRunId=${evalRunId}`,
-        ),
+        new Request(`http://localhost/api/pipelines/${pipelineId}/runs?evalRunId=${evalRunId}`),
         makePipelineParams(pipelineId),
       );
       expect(res.status).toBe(200);
       const { data } = await res.json();
       expect(data).toHaveLength(2);
       const prompts = data
-        .map(
-          (r: { triggerPayload?: { prompt?: string } }) =>
-            r.triggerPayload?.prompt,
-        )
+        .map((r: { triggerPayload?: { prompt?: string } }) => r.triggerPayload?.prompt)
         .sort();
       expect(prompts).toEqual(["eval-1", "eval-2"]);
     });
@@ -132,9 +119,7 @@ describe("pipeline runs evalRunId filter (PGlite integration)", () => {
   describe("GET /api/pipelines/:id/runs/metrics", () => {
     test("default scope returns only ad-hoc terminal runs", async () => {
       const res = await getMetrics(
-        new Request(
-          `http://localhost/api/pipelines/${pipelineId}/runs/metrics`,
-        ),
+        new Request(`http://localhost/api/pipelines/${pipelineId}/runs/metrics`),
         makePipelineParams(pipelineId),
       );
       expect(res.status).toBe(200);
@@ -147,9 +132,7 @@ describe("pipeline runs evalRunId filter (PGlite integration)", () => {
 
     test("scope=all returns ad-hoc and eval runs", async () => {
       const res = await getMetrics(
-        new Request(
-          `http://localhost/api/pipelines/${pipelineId}/runs/metrics?scope=all`,
-        ),
+        new Request(`http://localhost/api/pipelines/${pipelineId}/runs/metrics?scope=all`),
         makePipelineParams(pipelineId),
       );
       expect(res.status).toBe(200);

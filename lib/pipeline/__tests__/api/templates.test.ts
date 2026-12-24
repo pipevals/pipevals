@@ -1,17 +1,10 @@
 import { describe, expect, test, beforeAll } from "bun:test";
-import {
-  setupMocks,
-  setActiveHeaders,
-  createAuthenticatedUser,
-  type TestContext,
-} from "./setup";
+import { setupMocks, setActiveHeaders, createAuthenticatedUser, type TestContext } from "./setup";
 
 const { db: testDb } = await setupMocks();
 
-const { GET: listTemplates, POST: createTemplate } =
-  await import("@/app/api/templates/route");
-const { DELETE: deleteTemplate } =
-  await import("@/app/api/templates/[id]/route");
+const { GET: listTemplates, POST: createTemplate } = await import("@/app/api/templates/route");
+const { DELETE: deleteTemplate } = await import("@/app/api/templates/[id]/route");
 const { pipelineTemplates } = await import("@/lib/db/pipeline-schema");
 
 let ctx: TestContext;
@@ -85,9 +78,7 @@ describe("templates API (PGlite integration)", () => {
 
   describe("GET /api/templates", () => {
     test("returns built-in and org-scoped templates", async () => {
-      const builtInId = await seedBuiltInTemplate(
-        `builtin-${crypto.randomUUID().slice(0, 8)}`,
-      );
+      const builtInId = await seedBuiltInTemplate(`builtin-${crypto.randomUUID().slice(0, 8)}`);
 
       // Create an org-scoped template
       const orgId = crypto.randomUUID();
@@ -178,9 +169,7 @@ describe("templates API (PGlite integration)", () => {
     });
 
     test("403 on delete built-in template", async () => {
-      const builtInId = await seedBuiltInTemplate(
-        `no-del-${crypto.randomUUID().slice(0, 8)}`,
-      );
+      const builtInId = await seedBuiltInTemplate(`no-del-${crypto.randomUUID().slice(0, 8)}`);
 
       const res = await deleteTemplate(
         new Request(`http://localhost/api/templates/${builtInId}`, {

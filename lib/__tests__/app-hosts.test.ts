@@ -17,9 +17,7 @@ describe("SITE_TRUSTED_ORIGINS", () => {
   });
 
   test("localhost origins come only from BETTER_AUTH_URL", () => {
-    const localhostOrigins = SITE_TRUSTED_ORIGINS.filter((o) =>
-      o.includes("localhost"),
-    );
+    const localhostOrigins = SITE_TRUSTED_ORIGINS.filter((o) => o.includes("localhost"));
     // SITE_TRUSTED_ORIGINS is built at module-load time; in the test env
     // BETTER_AUTH_URL is typically set to http://localhost:3000, so at most
     // one localhost origin should be present — and it must match the env var

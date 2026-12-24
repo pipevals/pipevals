@@ -41,10 +41,7 @@ export default function EvalRunLoading() {
               </div>
             </div>
             {Array.from({ length: 4 }).map((_, i) => (
-              <div
-                key={i}
-                className="flex gap-6 border-b border-border px-4 py-3 last:border-b-0"
-              >
+              <div key={i} className="flex gap-6 border-b border-border px-4 py-3 last:border-b-0">
                 {Array.from({ length: 4 }).map((_, j) => (
                   <Skeleton key={j} className="h-3 w-20" />
                 ))}

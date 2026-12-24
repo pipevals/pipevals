@@ -42,9 +42,7 @@ export async function failUnstartedItems(evalRunId: string) {
  * one per run keeps the passes from queueing behind them.
  */
 async function startGroup(runIds: string[]) {
-  const results = await Promise.allSettled(
-    runIds.map((id) => start(runPipelineWorkflow, [id])),
-  );
+  const results = await Promise.allSettled(runIds.map((id) => start(runPipelineWorkflow, [id])));
   const started: SQL[] = [];
   const failed: string[] = [];
   results.forEach((result, i) => {

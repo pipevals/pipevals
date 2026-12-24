@@ -1,11 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { randomBytes } from "node:crypto";
-import {
-  decryptSecret,
-  encryptSecret,
-  loadKeys,
-  SecretsNotConfiguredError,
-} from "../crypto";
+import { decryptSecret, encryptSecret, loadKeys, SecretsNotConfiguredError } from "../crypto";
 
 const keyA = randomBytes(32).toString("base64");
 const keyB = randomBytes(32).toString("base64");
@@ -15,9 +10,7 @@ describe("secret encryption", () => {
   test("round-trips a value", () => {
     const encrypted = encryptSecret("org-1", "API_KEY", "s3cret ✓", keysA);
     expect(encrypted.ciphertext).not.toContain("s3cret");
-    expect(decryptSecret("org-1", "API_KEY", encrypted, keysA)).toBe(
-      "s3cret ✓",
-    );
+    expect(decryptSecret("org-1", "API_KEY", encrypted, keysA)).toBe("s3cret ✓");
   });
 
   test("uses a fresh IV each time", () => {
@@ -85,9 +78,9 @@ describe("loadKeys", () => {
   });
 
   test("requires 32 bytes", () => {
-    expect(() =>
-      loadKeys({ SECRETS_ENCRYPTION_KEY: randomBytes(16).toString("base64") }),
-    ).toThrow("SECRETS_ENCRYPTION_KEY must be 32 random bytes, base64-encoded");
+    expect(() => loadKeys({ SECRETS_ENCRYPTION_KEY: randomBytes(16).toString("base64") })).toThrow(
+      "SECRETS_ENCRYPTION_KEY must be 32 random bytes, base64-encoded",
+    );
     expect(() =>
       loadKeys({
         SECRETS_ENCRYPTION_KEY: keyA,

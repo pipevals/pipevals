@@ -57,29 +57,24 @@ function serve({
   evalRuns: unknown[];
   datasets?: unknown[];
 }) {
-  const fetchMock = mock(
-    async (input: RequestInfo | URL, init?: RequestInit) => {
-      const url = requestUrl(input);
-      if (
-        url.pathname === "/api/pipelines/p1/runs" &&
-        init?.method === "POST"
-      ) {
-        const [run] = makeRuns(1, Date.now());
-        runs.unshift({
-          ...run,
-          id: "run-new",
-          triggerPayload: { source: "ui" },
-        });
-        return jsonResponse({ runId: "run-new" }, 202);
-      }
-      if (url.pathname === "/api/pipelines/p1/runs") return page(runs, url);
-      if (url.pathname === "/api/pipelines/p1/eval-runs") {
-        return page(evalRuns, url);
-      }
-      if (url.pathname === "/api/datasets") return page(datasets, url);
-      return jsonResponse({ error: "Not found" }, 404);
-    },
-  );
+  const fetchMock = mock(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = requestUrl(input);
+    if (url.pathname === "/api/pipelines/p1/runs" && init?.method === "POST") {
+      const [run] = makeRuns(1, Date.now());
+      runs.unshift({
+        ...run,
+        id: "run-new",
+        triggerPayload: { source: "ui" },
+      });
+      return jsonResponse({ runId: "run-new" }, 202);
+    }
+    if (url.pathname === "/api/pipelines/p1/runs") return page(runs, url);
+    if (url.pathname === "/api/pipelines/p1/eval-runs") {
+      return page(evalRuns, url);
+    }
+    if (url.pathname === "/api/datasets") return page(datasets, url);
+    return jsonResponse({ error: "Not found" }, 404);
+  });
   globalThis.fetch = fetchMock as unknown as typeof fetch;
   return fetchMock;
 }
@@ -109,9 +104,7 @@ describe("RunList pagination", () => {
 
     await waitFor(() => expect(rowTypes()).toHaveLength(250));
     expect(screen.getByText("adhoc 249")).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Load more" }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Load more" })).not.toBeInTheDocument();
 
     const runOffsets = fetchMock.mock.calls
       .map(([input]) => requestUrl(input))
@@ -139,9 +132,7 @@ describe("RunList pagination", () => {
     await waitFor(() => expect(rowTypes()).toHaveLength(203));
     expect(rowTypes().slice(-3)).toEqual(["adhoc", "eval", "eval"]);
     expect(screen.getByText("adhoc 200")).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Load more" }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Load more" })).not.toBeInTheDocument();
   });
 
   test("shows no Load more when every run fits on one page", async () => {
@@ -154,9 +145,7 @@ describe("RunList pagination", () => {
 
     await waitFor(() => expect(rowTypes()).toHaveLength(4));
     expect(rowTypes()).toEqual(["adhoc", "adhoc", "adhoc", "eval"]);
-    expect(
-      screen.queryByRole("button", { name: "Load more" }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Load more" })).not.toBeInTheDocument();
   });
 });
 

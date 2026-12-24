@@ -21,8 +21,7 @@ export default function LabIndex() {
       <div>
         <h1 className="text-lg font-semibold text-foreground">UI lab</h1>
         <p className="text-sm text-muted-foreground">
-          Each page shows the current design first, then the variants, all on
-          the same fixture data.
+          Each page shows the current design first, then the variants, all on the same fixture data.
         </p>
       </div>
       <ul className="flex flex-col gap-3">

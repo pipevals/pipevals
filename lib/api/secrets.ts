@@ -13,15 +13,10 @@ const MANAGER_ROLES = new Set(["owner", "admin"]);
 export async function requireSecretsAccess(manage: boolean) {
   const result = await requireAuth({ withRole: true });
   if ("error" in result) return result;
-  const allowed = manage
-    ? MANAGER_ROLES.has(result.role)
-    : result.role !== "guest";
+  const allowed = manage ? MANAGER_ROLES.has(result.role) : result.role !== "guest";
   if (!allowed) {
     return {
-      error: NextResponse.json(
-        { error: "Insufficient permissions" },
-        { status: 403 },
-      ),
+      error: NextResponse.json({ error: "Insufficient permissions" }, { status: 403 }),
     };
   }
   return result;

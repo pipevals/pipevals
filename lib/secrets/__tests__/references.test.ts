@@ -25,9 +25,7 @@ describe("secret references", () => {
   });
 
   test("ignores names that aren't valid secret names", () => {
-    expect(
-      findSecretReferences("{{secrets.lower}} {{secrets.}} {{steps.a.b}}"),
-    ).toEqual([]);
+    expect(findSecretReferences("{{secrets.lower}} {{secrets.}} {{steps.a.b}}")).toEqual([]);
   });
 
   test("substitutes resolved values and leaves other text alone", () => {
@@ -116,8 +114,6 @@ describe("redaction", () => {
     expect(result).toBeInstanceOf(CustomError);
     expect(error.message).toBe("failed with [secret SEARCH_KEY]");
     expect(error.stack).not.toContain("sk-live-123456");
-    expect((error.cause as Error).message).toBe(
-      "upstream said [secret SEARCH_KEY]",
-    );
+    expect((error.cause as Error).message).toBe("upstream said [secret SEARCH_KEY]");
   });
 });

@@ -2,20 +2,15 @@ import { describe, expect, test, beforeEach, mock } from "bun:test";
 
 // Mock @xyflow/react pure utilities before importing the store
 mock.module("@xyflow/react", () => ({
-  applyNodeChanges: (
-    changes: Array<{ type: string; id: string }>,
-    nodes: Array<{ id: string }>,
-  ) =>
+  applyNodeChanges: (changes: Array<{ type: string; id: string }>, nodes: Array<{ id: string }>) =>
     changes.reduce(
-      (acc, c) =>
-        c.type === "remove" ? acc.filter((n) => n.id !== c.id) : acc,
+      (acc, c) => (c.type === "remove" ? acc.filter((n) => n.id !== c.id) : acc),
       nodes,
     ),
   applyEdgeChanges: (_changes: unknown, edges: unknown) => edges,
 }));
 
-const { usePipelineBuilderStore, TRIGGER_NODE_ID } =
-  await import("@/lib/stores/pipeline-builder");
+const { usePipelineBuilderStore, TRIGGER_NODE_ID } = await import("@/lib/stores/pipeline-builder");
 
 function resetStore() {
   usePipelineBuilderStore.setState({
@@ -32,9 +27,7 @@ describe("pipeline builder store — trigger schema", () => {
   beforeEach(resetStore);
 
   test("setTriggerSchema replaces the schema and marks dirty", () => {
-    usePipelineBuilderStore
-      .getState()
-      .setTriggerSchema({ prompt: "", temperature: 0 });
+    usePipelineBuilderStore.getState().setTriggerSchema({ prompt: "", temperature: 0 });
     const { triggerSchema, dirty } = usePipelineBuilderStore.getState();
     expect(triggerSchema).toEqual({ prompt: "", temperature: 0 });
     expect(dirty).toBe(true);
@@ -162,9 +155,7 @@ describe("pipeline builder store — trigger node deletion guard", () => {
       ],
     });
 
-    usePipelineBuilderStore
-      .getState()
-      .onNodesChange([{ type: "remove", id: TRIGGER_NODE_ID }]);
+    usePipelineBuilderStore.getState().onNodesChange([{ type: "remove", id: TRIGGER_NODE_ID }]);
 
     const { nodes } = usePipelineBuilderStore.getState();
     expect(nodes.find((n) => n.id === TRIGGER_NODE_ID)).toBeDefined();

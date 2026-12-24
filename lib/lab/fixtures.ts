@@ -137,13 +137,7 @@ export const datasetItems = Array.from({ length: 25 }, (_, i) => ({
     "Which planet has the most moons?",
     "What does HTTP status 418 mean?",
   ][i % 5],
-  expected: [
-    "Canberra",
-    "Ursula K. Le Guin",
-    "212°F",
-    "Saturn",
-    "I'm a teapot",
-  ][i % 5],
+  expected: ["Canberra", "Ursula K. Le Guin", "212°F", "Saturn", "I'm a teapot"][i % 5],
   difficulty: ["easy", "medium", "hard"][i % 3],
 }));
 
@@ -234,49 +228,42 @@ const START = Date.parse("2026-11-01T09:00:00Z");
 const evalRunIds = ["eval-a", "eval-b", "eval-c", "eval-d", "eval-e", "eval-f"];
 
 /** 48 runs over four weeks, quality improving after a prompt change on Nov 14. */
-export const metricRuns: MetricRunEntry[] = Array.from(
-  { length: 48 },
-  (_, i) => {
-    const createdAt = new Date(START + i * (DAY * 0.56) + rand() * 3_600_000);
-    const improved = createdAt.getTime() > Date.parse("2026-11-14T00:00:00Z");
-    const roll = rand();
-    const status =
-      roll < 0.06 ? "failed" : roll < 0.08 ? "cancelled" : "completed";
-    const base = improved ? 0.78 : 0.64;
-    const accuracy = Math.min(1, Math.max(0, base + (rand() - 0.5) * 0.25));
-    const relevance = Math.min(
-      1,
-      Math.max(0, base - 0.05 + (rand() - 0.5) * 0.3),
-    );
-    const judgeScore = Math.round((1 + accuracy * 4) * 10) / 10;
-    const generateMs = 900 + Math.round(rand() * 1600);
-    const judgeMs = 600 + Math.round(rand() * 900);
-    return {
-      id: `run-${String(i + 1).padStart(3, "0")}`,
-      status,
-      createdAt: createdAt.toISOString(),
-      durationMs: status === "completed" ? generateMs + judgeMs + 12 : null,
-      metrics:
-        status === "completed"
-          ? {
-              accuracy: Math.round(accuracy * 1000) / 1000,
-              relevance: Math.round(relevance * 1000) / 1000,
-              judgeScore,
-              latencyMs: generateMs,
-            }
-          : {},
-      steps: [
-        { label: "Generate", durationMs: generateMs },
-        { label: "Judge", durationMs: status === "completed" ? judgeMs : null },
-        {
-          label: "Capture metrics",
-          durationMs: status === "completed" ? 3 : null,
-        },
-      ],
-      evalRunId: i >= 12 && i % 6 === 0 ? evalRunIds[(i / 6 - 2) % 6] : null,
-    };
-  },
-);
+export const metricRuns: MetricRunEntry[] = Array.from({ length: 48 }, (_, i) => {
+  const createdAt = new Date(START + i * (DAY * 0.56) + rand() * 3_600_000);
+  const improved = createdAt.getTime() > Date.parse("2026-11-14T00:00:00Z");
+  const roll = rand();
+  const status = roll < 0.06 ? "failed" : roll < 0.08 ? "cancelled" : "completed";
+  const base = improved ? 0.78 : 0.64;
+  const accuracy = Math.min(1, Math.max(0, base + (rand() - 0.5) * 0.25));
+  const relevance = Math.min(1, Math.max(0, base - 0.05 + (rand() - 0.5) * 0.3));
+  const judgeScore = Math.round((1 + accuracy * 4) * 10) / 10;
+  const generateMs = 900 + Math.round(rand() * 1600);
+  const judgeMs = 600 + Math.round(rand() * 900);
+  return {
+    id: `run-${String(i + 1).padStart(3, "0")}`,
+    status,
+    createdAt: createdAt.toISOString(),
+    durationMs: status === "completed" ? generateMs + judgeMs + 12 : null,
+    metrics:
+      status === "completed"
+        ? {
+            accuracy: Math.round(accuracy * 1000) / 1000,
+            relevance: Math.round(relevance * 1000) / 1000,
+            judgeScore,
+            latencyMs: generateMs,
+          }
+        : {},
+    steps: [
+      { label: "Generate", durationMs: generateMs },
+      { label: "Judge", durationMs: status === "completed" ? judgeMs : null },
+      {
+        label: "Capture metrics",
+        durationMs: status === "completed" ? 3 : null,
+      },
+    ],
+    evalRunId: i >= 12 && i % 6 === 0 ? evalRunIds[(i / 6 - 2) % 6] : null,
+  };
+});
 
 export const metricNames = ["accuracy", "relevance", "judgeScore", "latencyMs"];
 

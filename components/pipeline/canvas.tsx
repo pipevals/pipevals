@@ -13,10 +13,7 @@ import {
 import "@xyflow/react/dist/style.css";
 import { useCallback, useEffect, type DragEvent } from "react";
 
-import {
-  usePipelineBuilderStore,
-  type PipelineNode,
-} from "@/lib/stores/pipeline-builder";
+import { usePipelineBuilderStore, type PipelineNode } from "@/lib/stores/pipeline-builder";
 import { wouldCreateCycle } from "@/lib/pipeline/graph-validation";
 import { nodeTypes } from "./nodes";
 import { DRAG_TYPE_KEY } from "./node-palette";
@@ -45,12 +42,7 @@ export function PipelineCanvas() {
       // Ignore when typing in an input/textarea/contentEditable
       const el = e.target as HTMLElement;
       const tag = el?.tagName;
-      if (
-        tag === "INPUT" ||
-        tag === "TEXTAREA" ||
-        tag === "SELECT" ||
-        el?.isContentEditable
-      )
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || el?.isContentEditable)
         return;
 
       // Browsers may report "Z" when Shift or Caps Lock is on
@@ -135,12 +127,7 @@ export function PipelineCanvas() {
 
         className="bg-background"
       >
-        <Background
-          variant={BackgroundVariant.Dots}
-          gap={16}
-          size={1}
-          className="!bg-muted/30"
-        />
+        <Background variant={BackgroundVariant.Dots} gap={16} size={1} className="!bg-muted/30" />
         <Controls className="!bg-background !border-border !shadow-sm [&>button]:!bg-background [&>button]:!border-border [&>button]:!fill-foreground hover:[&>button]:!bg-muted" />
         <MiniMap
           className="!bg-background !border-border !shadow-sm"

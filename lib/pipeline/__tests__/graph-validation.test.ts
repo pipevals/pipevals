@@ -10,10 +10,7 @@ function node(id: string, type = "transform"): GraphNode {
   return { id, type };
 }
 
-function conditionNode(
-  id: string,
-  config: Record<string, unknown> = {},
-): GraphNode {
+function conditionNode(id: string, config: Record<string, unknown> = {}): GraphNode {
   return {
     id,
     type: "condition",
@@ -26,11 +23,7 @@ function conditionNode(
   };
 }
 
-function edge(
-  source: string,
-  target: string,
-  sourceHandle: string | null = null,
-): GraphEdge {
+function edge(source: string, target: string, sourceHandle: string | null = null): GraphEdge {
   return {
     id: `${source}-${target}`,
     sourceNodeId: source,
@@ -98,9 +91,7 @@ describe("validateGraph", () => {
     const edges = nodes.slice(0, -1).map((n, i) => edge(n.id, nodes[i + 1].id));
     const result = validateGraph(nodes, edges);
     expect(result.valid).toBe(false);
-    expect(result.errors.some((e) => e.code === "MAX_NODES_EXCEEDED")).toBe(
-      true,
-    );
+    expect(result.errors.some((e) => e.code === "MAX_NODES_EXCEEDED")).toBe(true);
   });
 
   //  n0 → n1 → n2 → ... → n49   (50 nodes)
@@ -126,9 +117,7 @@ describe("validateGraph", () => {
     const edges = [edge("cond", "a", "true")];
     const result = validateGraph(nodes, edges);
     expect(result.valid).toBe(false);
-    expect(
-      result.errors.some((e) => e.code === "CONDITION_INSUFFICIENT_HANDLES"),
-    ).toBe(true);
+    expect(result.errors.some((e) => e.code === "CONDITION_INSUFFICIENT_HANDLES")).toBe(true);
   });
 
   //  a → ◇ cond       (dead-end condition, no outgoing edges)
@@ -137,17 +126,11 @@ describe("validateGraph", () => {
     const edges = [edge("a", "cond")];
     const result = validateGraph(nodes, edges);
     expect(result.valid).toBe(false);
-    expect(
-      result.errors.some((e) => e.code === "CONDITION_INSUFFICIENT_HANDLES"),
-    ).toBe(true);
+    expect(result.errors.some((e) => e.code === "CONDITION_INSUFFICIENT_HANDLES")).toBe(true);
   });
 
   test("condition with an unparsable expression is invalid", () => {
-    const nodes = [
-      conditionNode("cond", { expression: "steps.a.score >" }),
-      node("a"),
-      node("b"),
-    ];
+    const nodes = [conditionNode("cond", { expression: "steps.a.score >" }), node("a"), node("b")];
     const edges = [edge("cond", "a", "true"), edge("cond", "b", "false")];
     const result = validateGraph(nodes, edges);
     expect(result.valid).toBe(false);
@@ -162,24 +145,14 @@ describe("validateGraph", () => {
   });
 
   test("condition with no expression is invalid", () => {
-    const nodes = [
-      conditionNode("cond", { expression: undefined }),
-      node("a"),
-      node("b"),
-    ];
+    const nodes = [conditionNode("cond", { expression: undefined }), node("a"), node("b")];
     const edges = [edge("cond", "a", "true"), edge("cond", "b", "false")];
     const result = validateGraph(nodes, edges);
-    expect(result.errors.map((e) => e.code)).toEqual([
-      "CONDITION_INVALID_EXPRESSION",
-    ]);
+    expect(result.errors.map((e) => e.code)).toEqual(["CONDITION_INVALID_EXPRESSION"]);
   });
 
   test("edge from a stale branch label is invalid", () => {
-    const nodes = [
-      conditionNode("cond", { handles: ["pass", "fail"] }),
-      node("a"),
-      node("b"),
-    ];
+    const nodes = [conditionNode("cond", { handles: ["pass", "fail"] }), node("a"), node("b")];
     const edges = [edge("cond", "a", "true"), edge("cond", "b", "fail")];
     const result = validateGraph(nodes, edges);
     expect(result.valid).toBe(false);
@@ -200,27 +173,16 @@ describe("validateGraph", () => {
       node("y"),
       node("z"),
     ];
-    const edges = [
-      edge("cond", "x", "a"),
-      edge("cond", "y", "b"),
-      edge("cond", "z", "c"),
-    ];
+    const edges = [edge("cond", "x", "a"), edge("cond", "y", "b"), edge("cond", "z", "c")];
     const result = validateGraph(nodes, edges);
-    expect(result.errors.map((e) => e.code)).toEqual([
-      "CONDITION_UNKNOWN_HANDLE",
-    ]);
+    expect(result.errors.map((e) => e.code)).toEqual(["CONDITION_UNKNOWN_HANDLE"]);
   });
 
   test("condition with two equal labels is invalid", () => {
-    const nodes = [
-      conditionNode("cond", { handles: ["same", "same"] }),
-      node("a"),
-    ];
+    const nodes = [conditionNode("cond", { handles: ["same", "same"] }), node("a")];
     const edges = [edge("cond", "a", "same")];
     const result = validateGraph(nodes, edges);
-    expect(result.errors.map((e) => e.code)).toContain(
-      "CONDITION_DUPLICATE_LABELS",
-    );
+    expect(result.errors.map((e) => e.code)).toContain("CONDITION_DUPLICATE_LABELS");
   });
 
   //  (empty)
@@ -314,11 +276,7 @@ describe("wouldCreateCycle", () => {
   //      ↑         │
   //      └─── ← ──┘   (+ d → b)
   test("cycle in subpath of chain", () => {
-    const edges = [
-      simpleEdge("a", "b"),
-      simpleEdge("b", "c"),
-      simpleEdge("c", "d"),
-    ];
+    const edges = [simpleEdge("a", "b"), simpleEdge("b", "c"), simpleEdge("c", "d")];
     expect(wouldCreateCycle(edges, "d", "b")).toBe(true);
   });
 });

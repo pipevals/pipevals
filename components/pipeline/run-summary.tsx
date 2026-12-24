@@ -23,45 +23,34 @@ import {
 import { useOrgRoleStore, selectReadOnly } from "@/lib/stores/org-role";
 import { getWorkflowRunUrl } from "@/lib/workflow-url";
 import { WorkflowIcon } from "@/components/icons/workflow-icon";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
-const STATUS_DISPLAY: Record<RunStatus, { label: string; className: string }> =
-  {
-    pending: {
-      label: "Pending",
-      className: "border-muted-foreground/30 bg-muted text-muted-foreground",
-    },
-    running: {
-      label: "Running",
-      className:
-        "border-blue-500/30 bg-blue-500/10 text-blue-600 dark:text-blue-400",
-    },
-    completed: {
-      label: "Completed",
-      className:
-        "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
-    },
-    failed: {
-      label: "Failed",
-      className:
-        "border-red-500/30 bg-red-500/10 text-red-600 dark:text-red-400",
-    },
-    cancelled: {
-      label: "Cancelled",
-      className:
-        "border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400",
-    },
-    awaiting_review: {
-      label: "Awaiting review",
-      className:
-        "border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400",
-    },
-  };
+const STATUS_DISPLAY: Record<RunStatus, { label: string; className: string }> = {
+  pending: {
+    label: "Pending",
+    className: "border-muted-foreground/30 bg-muted text-muted-foreground",
+  },
+  running: {
+    label: "Running",
+    className: "border-blue-500/30 bg-blue-500/10 text-blue-600 dark:text-blue-400",
+  },
+  completed: {
+    label: "Completed",
+    className: "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
+  },
+  failed: {
+    label: "Failed",
+    className: "border-red-500/30 bg-red-500/10 text-red-600 dark:text-red-400",
+  },
+  cancelled: {
+    label: "Cancelled",
+    className: "border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400",
+  },
+  awaiting_review: {
+    label: "Awaiting review",
+    className: "border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400",
+  },
+};
 
 function Stat({
   label,
@@ -77,10 +66,7 @@ function Stat({
   return (
     <div className="flex flex-col items-center gap-0.5">
       <span
-        className={cn(
-          "text-sm font-semibold tabular-nums truncate max-w-[120px]",
-          className,
-        )}
+        className={cn("text-sm font-semibold tabular-nums truncate max-w-[120px]", className)}
         title={title}
       >
         {value}
@@ -90,25 +76,16 @@ function Stat({
   );
 }
 
-function CancelButton({
-  pipelineId,
-  runId,
-}: {
-  pipelineId: string;
-  runId: string;
-}) {
+function CancelButton({ pipelineId, runId }: { pipelineId: string; runId: string }) {
   const readOnly = useOrgRoleStore(selectReadOnly);
   const [cancelling, setCancelling] = useState(false);
 
   async function handleCancel() {
     setCancelling(true);
     try {
-      const res = await fetch(
-        `/api/pipelines/${pipelineId}/runs/${runId}/cancel`,
-        {
-          method: "POST",
-        },
-      );
+      const res = await fetch(`/api/pipelines/${pipelineId}/runs/${runId}/cancel`, {
+        method: "POST",
+      });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
         console.error("Failed to cancel run:", body.error ?? res.statusText);
@@ -199,9 +176,7 @@ export function RunSummary() {
           </BreadcrumbItem>
           <BreadcrumbSeparator />
           <BreadcrumbItem>
-            <BreadcrumbPage className="font-mono">
-              {shortId(run.id)}
-            </BreadcrumbPage>
+            <BreadcrumbPage className="font-mono">{shortId(run.id)}</BreadcrumbPage>
           </BreadcrumbItem>
         </BreadcrumbList>
       </Breadcrumb>
@@ -217,9 +192,7 @@ export function RunSummary() {
           {statusDisplay.label}
         </div>
 
-        {isCancellable && (
-          <CancelButton pipelineId={run.pipelineId} runId={run.id} />
-        )}
+        {isCancellable && <CancelButton pipelineId={run.pipelineId} runId={run.id} />}
 
         {isAwaitingReview && (
           <Link
@@ -244,15 +217,9 @@ export function RunSummary() {
             className="text-emerald-600 dark:text-emerald-400"
           />
           {counts.failed > 0 && (
-            <Stat
-              label="Failed"
-              value={counts.failed}
-              className="text-red-600 dark:text-red-400"
-            />
+            <Stat label="Failed" value={counts.failed} className="text-red-600 dark:text-red-400" />
           )}
-          {counts.skipped > 0 && (
-            <Stat label="Skipped" value={counts.skipped} />
-          )}
+          {counts.skipped > 0 && <Stat label="Skipped" value={counts.skipped} />}
           {counts.running > 0 && (
             <Stat
               label="Running"

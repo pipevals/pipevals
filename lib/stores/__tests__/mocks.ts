@@ -7,10 +7,7 @@ import type { Edge, EdgeChange, Node, NodeChange } from "@xyflow/react";
  */
 export function mockXyflow() {
   mock.module("@xyflow/react", () => ({
-    applyNodeChanges: <N extends Node>(
-      changes: NodeChange<N>[],
-      nodes: N[],
-    ) => {
+    applyNodeChanges: <N extends Node>(changes: NodeChange<N>[], nodes: N[]) => {
       let result = [...nodes];
       for (const change of changes) {
         if (change.type === "remove") {
@@ -18,9 +15,7 @@ export function mockXyflow() {
         }
         if (change.type === "position" && change.position) {
           const position = change.position;
-          result = result.map((n) =>
-            n.id === change.id ? { ...n, position } : n,
-          );
+          result = result.map((n) => (n.id === change.id ? { ...n, position } : n));
         }
         if (change.type === "select") {
           result = result.map((n) =>
@@ -30,10 +25,7 @@ export function mockXyflow() {
       }
       return result;
     },
-    applyEdgeChanges: <E extends Edge>(
-      changes: EdgeChange<E>[],
-      edges: E[],
-    ) => {
+    applyEdgeChanges: <E extends Edge>(changes: EdgeChange<E>[], edges: E[]) => {
       let result = [...edges];
       for (const change of changes) {
         if (change.type === "remove") {
@@ -46,9 +38,7 @@ export function mockXyflow() {
 }
 
 /** Replaces `fetch` for one test with a mock it can inspect. */
-export function mockFetch(
-  impl: (...args: Parameters<typeof fetch>) => Promise<Response>,
-) {
+export function mockFetch(impl: (...args: Parameters<typeof fetch>) => Promise<Response>) {
   const fn = mock(impl);
   globalThis.fetch = fn as unknown as typeof fetch;
   return fn;

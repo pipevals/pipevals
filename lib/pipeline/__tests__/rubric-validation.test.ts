@@ -121,16 +121,14 @@ describe("validateRubricResponse", () => {
   });
 
   test("rating at boundary values is valid", () => {
-    const errors = validateRubricResponse(
-      [{ name: "score", type: "rating", min: 1, max: 5 }],
-      { score: 1 },
-    );
+    const errors = validateRubricResponse([{ name: "score", type: "rating", min: 1, max: 5 }], {
+      score: 1,
+    });
     expect(errors).toHaveLength(0);
 
-    const errors2 = validateRubricResponse(
-      [{ name: "score", type: "rating", min: 1, max: 5 }],
-      { score: 5 },
-    );
+    const errors2 = validateRubricResponse([{ name: "score", type: "rating", min: 1, max: 5 }], {
+      score: 5,
+    });
     expect(errors2).toHaveLength(0);
   });
 

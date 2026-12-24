@@ -2,23 +2,13 @@
 
 import { Fragment, useId, useState, type ReactNode } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
-import {
-  ArrowRight01Icon,
-  Link01Icon,
-  Tick02Icon,
-} from "@hugeicons/core-free-icons";
+import { ArrowRight01Icon, Link01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
 import { Toggle } from "@/components/ui/toggle";
 import { formatDuration } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { formatPath, type PathSegment } from "./dot-path";
 import { JsonTree } from "./json-tree";
-import {
-  CopyAnnouncer,
-  isPlainObject,
-  PathKey,
-  useCopy,
-  type CopyState,
-} from "./json-value";
+import { CopyAnnouncer, isPlainObject, PathKey, useCopy, type CopyState } from "./json-value";
 
 export interface TokenUsage {
   inputTokens?: number;
@@ -64,8 +54,7 @@ function keysWithin(value: Record<string, unknown>, allowed: string[]) {
   return Object.keys(value).every((key) => allowed.includes(key));
 }
 
-const optionalNumber = (value: unknown) =>
-  value === undefined || typeof value === "number";
+const optionalNumber = (value: unknown) => value === undefined || typeof value === "number";
 
 // A shape matches only when the object has no keys beyond it, so the summary
 // never hides data. Errors are the exception: extra keys show as details.
@@ -141,10 +130,7 @@ export function detectShape(value: unknown): Shape {
   return { kind: "unknown" };
 }
 
-const shapeTitles: Record<
-  Exclude<Shape["kind"], "unknown" | "text">,
-  string
-> = {
+const shapeTitles: Record<Exclude<Shape["kind"], "unknown" | "text">, string> = {
   "ai-text": "Text response",
   "ai-object": "Structured output",
   "api-request": "HTTP response",
@@ -185,20 +171,11 @@ export function ShapeSummary({
 
   if (value == null) {
     return (
-      <p className={cn("text-xs text-muted-foreground", className)}>
-        No {label.toLowerCase()}
-      </p>
+      <p className={cn("text-xs text-muted-foreground", className)}>No {label.toLowerCase()}</p>
     );
   }
   if (shape.kind === "unknown") {
-    return (
-      <JsonTree
-        value={value}
-        label={label}
-        rootPath={rootPath}
-        className={className}
-      />
-    );
+    return <JsonTree value={value} label={label} rootPath={rootPath} className={className} />;
   }
   if (shape.kind === "text") {
     return (
@@ -215,9 +192,7 @@ export function ShapeSummary({
       className={cn("flex flex-col gap-2", className)}
     >
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[11px] text-muted-foreground">
-          {shapeTitles[shape.kind]}
-        </p>
+        <p className="text-[11px] text-muted-foreground">{shapeTitles[shape.kind]}</p>
         <Toggle
           size="sm"
           variant="outline"
@@ -252,11 +227,7 @@ function ShapeView({ shape, ctx }: { shape: Shape; ctx: Ctx }) {
             <Prose text={shape.text} clamp={ctx.clampText} />
             <CopyPathIcon ctx={ctx} segments={["text"]} />
           </div>
-          <UsageChips
-            usage={shape.usage}
-            latencyMs={shape.latencyMs}
-            ctx={ctx}
-          />
+          <UsageChips usage={shape.usage} latencyMs={shape.latencyMs} ctx={ctx} />
         </div>
       );
     case "ai-object":
@@ -265,29 +236,17 @@ function ShapeView({ shape, ctx }: { shape: Shape; ctx: Ctx }) {
           {isPlainObject(shape.object) ? (
             <FieldList record={shape.object} segments={["object"]} ctx={ctx} />
           ) : (
-            <JsonTree
-              value={shape.object}
-              label="Object"
-              rootPath={pathOf(ctx, ["object"])}
-            />
+            <JsonTree value={shape.object} label="Object" rootPath={pathOf(ctx, ["object"])} />
           )}
-          <UsageChips
-            usage={shape.usage}
-            latencyMs={shape.latencyMs}
-            ctx={ctx}
-          />
+          <UsageChips usage={shape.usage} latencyMs={shape.latencyMs} ctx={ctx} />
         </div>
       );
     case "api-request":
       return <ApiResponse status={shape.status} body={shape.body} ctx={ctx} />;
     case "metrics":
-      return (
-        <MetricTable values={shape.metrics} segments={["metrics"]} ctx={ctx} />
-      );
+      return <MetricTable values={shape.metrics} segments={["metrics"]} ctx={ctx} />;
     case "human-review":
-      return (
-        <HumanReview reviews={shape.reviews} scores={shape.scores} ctx={ctx} />
-      );
+      return <HumanReview reviews={shape.reviews} scores={shape.scores} ctx={ctx} />;
     case "condition":
       return (
         <dl className="flex items-center justify-between gap-2 rounded-md border border-border bg-background px-3 py-2 text-xs">
@@ -319,9 +278,7 @@ function FieldKey({
 }) {
   const path = pathOf(ctx, segments);
   if (path === undefined)
-    return (
-      <span className={cn("text-muted-foreground", className)}>{label}</span>
-    );
+    return <span className={cn("text-muted-foreground", className)}>{label}</span>;
   return (
     <PathKey
       label={label}
@@ -333,13 +290,7 @@ function FieldKey({
   );
 }
 
-function CopyPathIcon({
-  ctx,
-  segments,
-}: {
-  ctx: Ctx;
-  segments: PathSegment[];
-}) {
+function CopyPathIcon({ ctx, segments }: { ctx: Ctx; segments: PathSegment[] }) {
   const path = pathOf(ctx, segments);
   if (path === undefined) return null;
   const done = ctx.copied?.key === `path:${path}`;
@@ -394,11 +345,8 @@ function Verdict({ value, className }: { value: unknown; className?: string }) {
 }
 
 function isShortScalar(value: unknown) {
-  if (typeof value === "string")
-    return value.length <= 32 && !value.includes("\n");
-  return (
-    typeof value === "number" || typeof value === "boolean" || value === null
-  );
+  if (typeof value === "string") return value.length <= 32 && !value.includes("\n");
+  return typeof value === "number" || typeof value === "boolean" || value === null;
 }
 
 function isFlatRecord(value: unknown): value is Record<string, unknown> {
@@ -424,10 +372,7 @@ function FieldList({
         const at = [...segments, key];
         if (isShortScalar(value)) {
           return (
-            <div
-              key={key}
-              className="flex items-baseline justify-between gap-3 px-3 py-1.5"
-            >
+            <div key={key} className="flex items-baseline justify-between gap-3 px-3 py-1.5">
               <dt>
                 <FieldKey ctx={ctx} segments={at} label={key} />
               </dt>
@@ -439,10 +384,7 @@ function FieldList({
         }
         if (Array.isArray(value) && value.length === 0) {
           return (
-            <div
-              key={key}
-              className="flex items-baseline justify-between gap-3 px-3 py-1.5"
-            >
+            <div key={key} className="flex items-baseline justify-between gap-3 px-3 py-1.5">
               <dt>
                 <FieldKey ctx={ctx} segments={at} label={key} />
               </dt>
@@ -461,12 +403,7 @@ function FieldList({
               ) : isFlatRecord(value) ? (
                 <MetricTable values={value} segments={at} ctx={ctx} nested />
               ) : (
-                <JsonTree
-                  value={value}
-                  label={key}
-                  rootPath={pathOf(ctx, at)}
-                  defaultDepth={1}
-                />
+                <JsonTree value={value} label={key} rootPath={pathOf(ctx, at)} defaultDepth={1} />
               )}
             </dd>
           </div>
@@ -499,20 +436,17 @@ function MetricTable({
           <dt className="min-w-0 flex-1 truncate">
             <FieldKey ctx={ctx} segments={[...segments, key]} label={key} />
           </dt>
-          {typeof value === "number" &&
-            value >= 0 &&
-            value <= 1 &&
-            !Number.isInteger(value) && (
+          {typeof value === "number" && value >= 0 && value <= 1 && !Number.isInteger(value) && (
+            <span
+              aria-hidden="true"
+              className="h-1 w-12 shrink-0 overflow-hidden rounded-full bg-muted"
+            >
               <span
-                aria-hidden="true"
-                className="h-1 w-12 shrink-0 overflow-hidden rounded-full bg-muted"
-              >
-                <span
-                  className="block h-full rounded-full bg-chart-3"
-                  style={{ width: `${value * 100}%` }}
-                />
-              </span>
-            )}
+                className="block h-full rounded-full bg-chart-3"
+                style={{ width: `${value * 100}%` }}
+              />
+            </span>
+          )}
           <dd className="shrink-0 text-right">
             {isShortScalar(value) ? (
               <Verdict value={value} />
@@ -615,12 +549,7 @@ function Chip({
     >
       {body}
       {done && (
-        <HugeiconsIcon
-          icon={Tick02Icon}
-          size={10}
-          aria-hidden="true"
-          className="text-pass"
-        />
+        <HugeiconsIcon icon={Tick02Icon} size={10} aria-hidden="true" className="text-pass" />
       )}
       <span className="sr-only">{`, copy path ${path}`}</span>
     </button>
@@ -648,15 +577,7 @@ const statusTexts: Record<number, string> = {
   504: "Gateway Timeout",
 };
 
-function ApiResponse({
-  status,
-  body,
-  ctx,
-}: {
-  status: number;
-  body: unknown;
-  ctx: Ctx;
-}) {
+function ApiResponse({ status, body, ctx }: { status: number; body: unknown; ctx: Ctx }) {
   const tone =
     status >= 400
       ? "border-destructive/30 bg-destructive/10 text-destructive"
@@ -667,33 +588,18 @@ function ApiResponse({
     <div className="flex flex-col gap-2 text-xs">
       <div className="flex items-center justify-between gap-2">
         <FieldKey ctx={ctx} segments={["status"]} label="status" />
-        <span
-          className={cn(
-            "rounded-full border px-2 py-0.5 text-[11px] font-medium",
-            tone,
-          )}
-        >
-          <span className="font-mono tabular-nums">{status}</span>{" "}
-          {statusTexts[status] ?? ""}
+        <span className={cn("rounded-full border px-2 py-0.5 text-[11px] font-medium", tone)}>
+          <span className="font-mono tabular-nums">{status}</span> {statusTexts[status] ?? ""}
         </span>
       </div>
       <div className="flex flex-col gap-1">
-        <FieldKey
-          ctx={ctx}
-          segments={["body"]}
-          label="body"
-          className="self-start"
-        />
+        <FieldKey ctx={ctx} segments={["body"]} label="body" className="self-start" />
         {typeof body === "string" ? (
           <pre className="max-h-48 overflow-auto rounded-md border border-border bg-muted/30 p-2 font-mono text-[11px] whitespace-pre-wrap">
             {body}
           </pre>
         ) : (
-          <JsonTree
-            value={body}
-            label="Body"
-            rootPath={pathOf(ctx, ["body"])}
-          />
+          <JsonTree value={body} label="Body" rootPath={pathOf(ctx, ["body"])} />
         )}
       </div>
     </div>
@@ -721,9 +627,7 @@ function HumanReview({
         {reviews.map((review, index) => {
           const entries = Object.entries(review.scores ?? {});
           const ratings = entries.filter(([, v]) => typeof v !== "string");
-          const notes = entries.filter(
-            ([, v]) => typeof v === "string" && v.trim() !== "",
-          );
+          const notes = entries.filter(([, v]) => typeof v === "string" && v.trim() !== "");
           return (
             <li
               key={review.reviewerId ?? index}
@@ -791,34 +695,23 @@ function stackFrames(name: string, message: string, stack: string): string[] {
     .split("\n")
     .map((l) => l.trim())
     .filter(Boolean);
-  if (lines[0] === `${name}: ${message}` || lines[0]?.startsWith(`${name}:`))
-    lines.shift();
+  if (lines[0] === `${name}: ${message}` || lines[0]?.startsWith(`${name}:`)) lines.shift();
   return lines;
 }
 
 function ErrorView({ error }: { error: Extract<Shape, { kind: "error" }> }) {
   const [open, setOpen] = useState(false);
   const stackId = useId();
-  const frames = error.stack
-    ? stackFrames(error.name, error.message, error.stack)
-    : [];
+  const frames = error.stack ? stackFrames(error.name, error.message, error.stack) : [];
   const hasDetails = Object.keys(error.details).length > 0;
 
   return (
     <div className="flex flex-col gap-2 rounded-md border border-destructive/30 bg-destructive/5 p-3 text-xs">
-      <p className="font-mono text-[11px] font-medium text-destructive">
-        {error.name}
-      </p>
+      <p className="font-mono text-[11px] font-medium text-destructive">{error.name}</p>
       <p className="text-[13px] leading-snug font-medium text-foreground">
         {messageWithPaths(error.message)}
       </p>
-      {hasDetails && (
-        <JsonTree
-          value={error.details}
-          label="Error details"
-          defaultDepth={1}
-        />
-      )}
+      {hasDetails && <JsonTree value={error.details} label="Error details" defaultDepth={1} />}
       {frames.length > 0 && (
         <div>
           <button
@@ -837,14 +730,10 @@ function ErrorView({ error }: { error: Extract<Shape, { kind: "error" }> }) {
                 open && "rotate-90",
               )}
             />
-            Stack trace ({frames.length}{" "}
-            {frames.length === 1 ? "frame" : "frames"})
+            Stack trace ({frames.length} {frames.length === 1 ? "frame" : "frames"})
           </button>
           {open && (
-            <ol
-              id={stackId}
-              className="mt-1.5 flex flex-col gap-1 font-mono text-[11px] leading-4"
-            >
+            <ol id={stackId} className="mt-1.5 flex flex-col gap-1 font-mono text-[11px] leading-4">
               {frames.map((frame, i) => (
                 <StackFrame key={i} frame={frame} />
               ))}
@@ -896,8 +785,7 @@ export function parseBlocks(text: string): Block[] {
     if (line.trimStart().startsWith("```")) {
       const body: string[] = [];
       i++;
-      while (i < lines.length && !lines[i].trimStart().startsWith("```"))
-        body.push(lines[i++]);
+      while (i < lines.length && !lines[i].trimStart().startsWith("```")) body.push(lines[i++]);
       i++;
       blocks.push({ type: "code", text: body.join("\n") });
       continue;
@@ -912,8 +800,7 @@ export function parseBlocks(text: string): Block[] {
     if (bullet.test(line)) {
       const ordered = /^\s*\d/.test(line);
       const items: string[] = [];
-      while (i < lines.length && bullet.test(lines[i]))
-        items.push(lines[i++].replace(bullet, ""));
+      while (i < lines.length && bullet.test(lines[i])) items.push(lines[i++].replace(bullet, ""));
       blocks.push({ type: "list", ordered, items });
       continue;
     }
@@ -934,9 +821,7 @@ export function parseBlocks(text: string): Block[] {
 }
 
 function Inline({ text }: { text: string }) {
-  const parts = text.split(
-    /(\*\*[^*]+\*\*|`[^`]+`|\*[^*\s][^*]*\*|_[^_\s][^_]*_)/g,
-  );
+  const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`|\*[^*\s][^*]*\*|_[^_\s][^_]*_)/g);
   return parts.map((part, i) => {
     if (part.startsWith("**") && part.endsWith("**") && part.length > 4)
       return (
@@ -946,10 +831,7 @@ function Inline({ text }: { text: string }) {
       );
     if (part.startsWith("`") && part.endsWith("`") && part.length > 2)
       return (
-        <code
-          key={i}
-          className="rounded-sm bg-muted px-1 font-mono text-[0.9em]"
-        >
+        <code key={i} className="rounded-sm bg-muted px-1 font-mono text-[0.9em]">
           {part.slice(1, -1)}
         </code>
       );
@@ -1034,9 +916,7 @@ function Prose({ text, clamp }: { text: string; clamp: boolean }) {
           onClick={() => setFull((f) => !f)}
           className="mt-1 rounded-sm text-[11px] font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
         >
-          {full
-            ? "Show less"
-            : `Show all ${text.length.toLocaleString("en-US")} characters`}
+          {full ? "Show less" : `Show all ${text.length.toLocaleString("en-US")} characters`}
         </button>
       )}
     </div>

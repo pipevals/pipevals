@@ -16,9 +16,7 @@ function resetStore() {
   useRunViewerStore.setState(useRunViewerStore.getInitialState(), true);
 }
 
-function makeStepResult(
-  overrides: Partial<StepResult> & { nodeId: string },
-): StepResult {
+function makeStepResult(overrides: Partial<StepResult> & { nodeId: string }): StepResult {
   return {
     id: `sr-${overrides.nodeId}`,
     runId: "run-1",
@@ -101,11 +99,7 @@ describe("buildStepStatusMap", () => {
 // -------------------------------------------------------------------
 
 describe("computeEdgeState", () => {
-  const edge = (
-    source: string,
-    target: string,
-    sourceHandle: string | null = null,
-  ) => ({
+  const edge = (source: string, target: string, sourceHandle: string | null = null) => ({
     id: `${source}-${target}`,
     sourceNodeId: source,
     sourceHandle,
@@ -192,12 +186,11 @@ describe("computeEdgeState", () => {
         output: { branch: "true" },
       }),
     };
-    const result = computeEdgeState(
-      edge("cond", "b", "false"),
-      statusMap,
-      resultMap,
-      { cond: "condition", a: "transform", b: "transform" },
-    );
+    const result = computeEdgeState(edge("cond", "b", "false"), statusMap, resultMap, {
+      cond: "condition",
+      a: "transform",
+      b: "transform",
+    });
     expect(result).toBe("inactive");
   });
 
@@ -209,12 +202,10 @@ describe("computeEdgeState", () => {
         output: { branch: "true" },
       }),
     };
-    const result = computeEdgeState(
-      edge("cond", "a", "true"),
-      statusMap,
-      resultMap,
-      { cond: "condition", a: "transform" },
-    );
+    const result = computeEdgeState(edge("cond", "a", "true"), statusMap, resultMap, {
+      cond: "condition",
+      a: "transform",
+    });
     expect(result).toBe("traversed");
   });
 
@@ -381,9 +372,7 @@ describe("snapshotToFlow", () => {
       makeStepResult({ nodeId: "a", status: "running" }),
     ];
     const { nodes, edges } = snapshotToFlow(snapshot, results);
-    const status = Object.fromEntries(
-      nodes.map((n) => [n.id, n.data.stepStatus]),
-    );
+    const status = Object.fromEntries(nodes.map((n) => [n.id, n.data.stepStatus]));
 
     expect(status).toEqual({
       x: "completed",
@@ -408,11 +397,7 @@ describe("snapshotToFlow", () => {
     const results = [makeStepResult({ nodeId: "cond", status: "running" })];
     const { nodes } = snapshotToFlow(snapshot, results);
 
-    expect(nodes.map((n) => n.data.stepStatus)).toEqual([
-      "running",
-      "pending",
-      "pending",
-    ]);
+    expect(nodes.map((n) => n.data.stepStatus)).toEqual(["running", "pending", "pending"]);
   });
 });
 
@@ -512,9 +497,7 @@ describe("useRunViewerStore", () => {
     });
 
     test("sets error on non-ok response", async () => {
-      mockFetch(() =>
-        Promise.resolve(new Response("Not Found", { status: 404 })),
-      );
+      mockFetch(() => Promise.resolve(new Response("Not Found", { status: 404 })));
 
       await useRunViewerStore.getState().load("p-1", "bad-run");
 
@@ -594,12 +577,9 @@ describe("useRunViewerStore", () => {
 });
 
 describe("isCancellableRunStatus", () => {
-  test.each(["pending", "running", "awaiting_review"])(
-    "%s runs can be cancelled",
-    (status) => {
-      expect(isCancellableRunStatus(status)).toBe(true);
-    },
-  );
+  test.each(["pending", "running", "awaiting_review"])("%s runs can be cancelled", (status) => {
+    expect(isCancellableRunStatus(status)).toBe(true);
+  });
 
   test.each(["completed", "failed", "cancelled", undefined])(
     "%s runs cannot be cancelled",

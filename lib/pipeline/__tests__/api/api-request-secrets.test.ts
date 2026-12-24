@@ -71,12 +71,7 @@ function config(overrides: Partial<ApiRequestConfig>): ApiRequestConfig {
 
 describe("API request secrets", () => {
   test("sends the secret and redacts it from the output", async () => {
-    const result = await runApiRequest(
-      config({}),
-      { steps: {}, trigger: {} },
-      attempt,
-      local,
-    );
+    const result = await runApiRequest(config({}), { steps: {}, trigger: {} }, attempt, local);
     expect(received.at(-1)?.auth).toBe(`Bearer ${TOKEN}`);
     expect(result.body).toEqual({
       echoedAuth: "Bearer [secret SEARCH_KEY]",
@@ -152,12 +147,7 @@ describe("API request secrets", () => {
   });
 
   test("an error redacts a secret the API quotes inside a string", async () => {
-    await createSecret(
-      owner.organizationId,
-      "QUOTED",
-      'pw"q\\7788\nzz',
-      owner.userId,
-    );
+    await createSecret(owner.organizationId, "QUOTED", 'pw"q\\7788\nzz', owner.userId);
     const error = (await runApiRequest(
       config({
         url: `http://localhost:${server.port}/reject-quoting-body`,
@@ -205,9 +195,7 @@ describe("API request secrets", () => {
       local,
     );
     await expect(promise).rejects.toBeInstanceOf(FatalError);
-    await expect(promise).rejects.toThrow(
-      "Secret MISSING is not defined in this organization",
-    );
+    await expect(promise).rejects.toThrow("Secret MISSING is not defined in this organization");
   });
 
   test("a reference arriving in run data is sent as text", async () => {
@@ -245,12 +233,7 @@ describe("API request secrets", () => {
   });
 
   test("a secret's value isn't read as a template", async () => {
-    await createSecret(
-      owner.organizationId,
-      "TEMPLATE_LIKE",
-      "abc-${trigger.q}-xyz",
-      owner.userId,
-    );
+    await createSecret(owner.organizationId, "TEMPLATE_LIKE", "abc-${trigger.q}-xyz", owner.userId);
     await runApiRequest(
       config({ headers: {}, bodyTemplate: { t: "{{secrets.TEMPLATE_LIKE}}" } }),
       { steps: {}, trigger: { q: "leak" } },

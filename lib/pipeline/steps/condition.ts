@@ -1,16 +1,8 @@
 import { FatalError } from "workflow";
 import type { ConditionConfig, StepHandler } from "../types";
-import {
-  evaluate,
-  ExpressionTypeError,
-  formatExpressionError,
-  parse,
-} from "../expression";
+import { evaluate, ExpressionTypeError, formatExpressionError, parse } from "../expression";
 
-export const conditionHandler: StepHandler<ConditionConfig> = async (
-  config,
-  input,
-) => {
+export const conditionHandler: StepHandler<ConditionConfig> = async (config, input) => {
   "use step";
   const parsed = parse(config.expression);
   if (!parsed.ok) {

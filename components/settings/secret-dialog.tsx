@@ -13,8 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { MIN_REDACTED_LENGTH, SECRET_NAME } from "@/lib/secrets/references";
 
-export type SecretDialogMode =
-  { kind: "create" } | { kind: "replace"; name: string };
+export type SecretDialogMode = { kind: "create" } | { kind: "replace"; name: string };
 
 export function SecretDialog({
   mode,
@@ -44,9 +43,7 @@ export function SecretDialog({
     setSaving(true);
     setError(null);
     const res = await fetch(
-      replacing
-        ? `/api/secrets/${encodeURIComponent(secretName)}`
-        : "/api/secrets",
+      replacing ? `/api/secrets/${encodeURIComponent(secretName)}` : "/api/secrets",
       {
         method: replacing ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
@@ -68,9 +65,7 @@ export function SecretDialog({
       <DialogContent className="sm:max-w-md">
         <form onSubmit={submit} className="flex flex-col gap-4">
           <DialogHeader>
-            <DialogTitle>
-              {replacing ? `Replace ${secretName}` : "Add secret"}
-            </DialogTitle>
+            <DialogTitle>{replacing ? `Replace ${secretName}` : "Add secret"}</DialogTitle>
             <DialogDescription>
               {replacing
                 ? "The new value replaces the old one for every pipeline that uses this secret."
@@ -116,18 +111,13 @@ export function SecretDialog({
               spellCheck={false}
               autoFocus={replacing}
               aria-describedby={
-                value && value.length < MIN_REDACTED_LENGTH
-                  ? `${id}-value-hint`
-                  : undefined
+                value && value.length < MIN_REDACTED_LENGTH ? `${id}-value-hint` : undefined
               }
             />
             {value && value.length < MIN_REDACTED_LENGTH && (
-              <p
-                id={`${id}-value-hint`}
-                className="text-xs text-muted-foreground"
-              >
-                Values shorter than {MIN_REDACTED_LENGTH} characters aren&apos;t
-                hidden in run output.
+              <p id={`${id}-value-hint`} className="text-xs text-muted-foreground">
+                Values shorter than {MIN_REDACTED_LENGTH} characters aren&apos;t hidden in run
+                output.
               </p>
             )}
           </div>
@@ -142,10 +132,7 @@ export function SecretDialog({
             <Button type="button" variant="outline" onClick={onClose}>
               Cancel
             </Button>
-            <Button
-              type="submit"
-              disabled={saving || !secretName || !value || !!nameError}
-            >
+            <Button type="submit" disabled={saving || !secretName || !value || !!nameError}>
               {saving ? "Saving…" : replacing ? "Replace" : "Add"}
             </Button>
           </DialogFooter>

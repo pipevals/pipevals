@@ -33,10 +33,7 @@ export async function POST(request: Request) {
   // Validate initial items if provided
   const items: Record<string, unknown>[] = body.items ?? [];
   if (!Array.isArray(items)) {
-    return NextResponse.json(
-      { error: "items must be an array" },
-      { status: 400 },
-    );
+    return NextResponse.json({ error: "items must be an array" }, { status: 400 });
   }
 
   const validation = validateItemsAgainstSchema(items, schemaKeys);
@@ -65,10 +62,7 @@ export async function POST(request: Request) {
     );
   }
 
-  return NextResponse.json(
-    { ...dataset, itemCount: items.length },
-    { status: 201 },
-  );
+  return NextResponse.json({ ...dataset, itemCount: items.length }, { status: 201 });
 }
 
 export async function GET(request: Request) {
@@ -76,10 +70,7 @@ export async function GET(request: Request) {
   if ("error" in authResult) return authResult.error;
 
   const pagination = parsePagination(new URL(request.url));
-  const { data, totalCount } = await getDatasetsForOrg(
-    authResult.organizationId,
-    pagination,
-  );
+  const { data, totalCount } = await getDatasetsForOrg(authResult.organizationId, pagination);
 
   return paginatedResponse(data, totalCount);
 }

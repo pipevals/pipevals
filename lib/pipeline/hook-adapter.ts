@@ -1,11 +1,7 @@
 import { eq, and, ne } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { pipelineRuns, stepResults, tasks } from "@/lib/db/pipeline-schema";
-import type {
-  HookAdapter,
-  StepInput,
-  WalkerNode,
-} from "@pipevals/workflow-walker";
+import type { HookAdapter, StepInput, WalkerNode } from "@pipevals/workflow-walker";
 import type { HumanReviewConfig } from "./types";
 import { recordStepAwaitingReview } from "./walker/step-recorder";
 import { reviewHook, type ReviewHookPayload } from "./walker/review-hook";
@@ -26,13 +22,7 @@ export const hookAdapter: HookAdapter = {
     const inputSnapshot = { steps: input.steps, trigger: input.trigger };
 
     // Phase 1 ("use step"): Create review tasks + mark awaiting_review
-    const hookTokens = await createReviewTasks(
-      runId,
-      node.id,
-      config,
-      input,
-      inputSnapshot,
-    );
+    const hookTokens = await createReviewTasks(runId, node.id, config, input, inputSnapshot);
 
     // Phase 2 (workflow level): Create hooks and suspend
     const hooks = hookTokens.map((token) => reviewHook.create({ token }));
@@ -41,13 +31,7 @@ export const hookAdapter: HookAdapter = {
     // Phase 3 ("use step"): Aggregate and record completion
     const durationMs = Date.now() - start;
     const output = aggregateReviews(reviews, config);
-    await recordHumanReviewCompleted(
-      runId,
-      node.id,
-      inputSnapshot,
-      output,
-      durationMs,
-    );
+    await recordHumanReviewCompleted(runId, node.id, inputSnapshot, output, durationMs);
 
     return output;
   },
@@ -73,10 +57,7 @@ async function createReviewTasks(
   if (!run) throw new Error(`Run "${runId}" not found`);
 
   const n = config.requiredReviewers ?? 1;
-  const hookTokens = Array.from(
-    { length: n },
-    (_, i) => `review:${runId}:${nodeId}:${i}`,
-  );
+  const hookTokens = Array.from({ length: n }, (_, i) => `review:${runId}:${nodeId}:${i}`);
 
   await db
     .insert(tasks)
@@ -99,9 +80,7 @@ async function createReviewTasks(
   await db
     .update(pipelineRuns)
     .set({ status: "awaiting_review" })
-    .where(
-      and(eq(pipelineRuns.id, runId), ne(pipelineRuns.status, "cancelled")),
-    );
+    .where(and(eq(pipelineRuns.id, runId), ne(pipelineRuns.status, "cancelled")));
 
   return hookTokens;
 }
@@ -129,8 +108,6 @@ async function recordHumanReviewCompleted(
     db
       .update(pipelineRuns)
       .set({ status: "running" })
-      .where(
-        and(eq(pipelineRuns.id, runId), ne(pipelineRuns.status, "cancelled")),
-      ),
+      .where(and(eq(pipelineRuns.id, runId), ne(pipelineRuns.status, "cancelled"))),
   ]);
 }

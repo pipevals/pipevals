@@ -10,9 +10,7 @@ describe("fetcher", () => {
 
   test("returns parsed JSON on success", async () => {
     globalThis.fetch = mock(() =>
-      Promise.resolve(
-        new Response(JSON.stringify({ id: "123" }), { status: 200 }),
-      ),
+      Promise.resolve(new Response(JSON.stringify({ id: "123" }), { status: 200 })),
     ) as unknown as typeof fetch;
 
     const result = await fetcher<{ id: string }>("/api/test");
@@ -41,9 +39,7 @@ describe("fetcher", () => {
 
   test("throws with status code when response has no error field", async () => {
     globalThis.fetch = mock(() =>
-      Promise.resolve(
-        new Response(JSON.stringify({ message: "something" }), { status: 403 }),
-      ),
+      Promise.resolve(new Response(JSON.stringify({ message: "something" }), { status: 403 })),
     ) as unknown as typeof fetch;
 
     await expect(fetcher("/api/test")).rejects.toThrow("Request failed: 403");

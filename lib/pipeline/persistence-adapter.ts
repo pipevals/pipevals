@@ -2,10 +2,7 @@ import { eq, and, ne } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { pipelineRuns, stepResults } from "@/lib/db/pipeline-schema";
 import { refreshEvalRunStatus } from "./refresh-eval-run-status";
-import type {
-  PersistenceAdapter,
-  GraphSnapshot,
-} from "@pipevals/workflow-walker";
+import type { PersistenceAdapter, GraphSnapshot } from "@pipevals/workflow-walker";
 
 /** Step types that resolve organization secrets. */
 const SECRET_STEP_TYPES = new Set(["api_request", "sandbox"]);
@@ -15,10 +12,7 @@ const SECRET_STEP_TYPES = new Set(["api_request", "sandbox"]);
  * from the pipeline, overwriting whatever a stored config says, so a config
  * can't name another organization's secrets. The stored snapshot is unchanged.
  */
-export function withOrganization(
-  snapshot: GraphSnapshot,
-  organizationId: string,
-): GraphSnapshot {
+export function withOrganization(snapshot: GraphSnapshot, organizationId: string): GraphSnapshot {
   return {
     ...snapshot,
     nodes: snapshot.nodes.map((node) =>
@@ -53,10 +47,7 @@ export const persistenceAdapter: PersistenceAdapter = {
     };
   },
 
-  async updateRunStatus(
-    runId: string,
-    status: "running" | "completed" | "failed",
-  ) {
+  async updateRunStatus(runId: string, status: "running" | "completed" | "failed") {
     "use step";
     const now = new Date();
     const [run] = await db
@@ -66,9 +57,7 @@ export const persistenceAdapter: PersistenceAdapter = {
         ...(status === "running" ? { startedAt: now } : { completedAt: now }),
       })
       // A cancelled run stays cancelled, whatever finishes after the cancel.
-      .where(
-        and(eq(pipelineRuns.id, runId), ne(pipelineRuns.status, "cancelled")),
-      )
+      .where(and(eq(pipelineRuns.id, runId), ne(pipelineRuns.status, "cancelled")))
       .returning({ evalRunId: pipelineRuns.evalRunId });
 
     // Keep the eval run's status and counters current as its items finish.

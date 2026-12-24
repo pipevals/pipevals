@@ -22,8 +22,7 @@ export default function Home() {
       style={{
         fontFamily: "var(--font-jetbrains), ui-monospace, monospace",
         backgroundColor: "#0a0a0a",
-        backgroundImage:
-          "radial-gradient(circle, #1a1c1e 1px, transparent 1px)",
+        backgroundImage: "radial-gradient(circle, #1a1c1e 1px, transparent 1px)",
         backgroundSize: "30px 30px",
       }}
     >
@@ -48,10 +47,7 @@ export default function Home() {
             >
               GitHub
             </Link>
-            <Link
-              href="/pipelines"
-              className="hover:text-[#00F0FF] transition-colors"
-            >
+            <Link href="/pipelines" className="hover:text-[#00F0FF] transition-colors">
               Demo
             </Link>
           </div>
@@ -75,12 +71,10 @@ export default function Home() {
             className="text-xl lg:text-2xl font-bold text-white mb-4"
             style={{ fontFamily: "var(--font-jakarta), sans-serif" }}
           >
-            Pipevals is the pipeline builder for evaluation-driven AI
-            development.
+            Pipevals is the pipeline builder for evaluation-driven AI development.
           </p>
           <p className="text-base text-[#94a3b8] mb-8">
-            Evaluate any model, any prompt, any pipeline. Track quality over
-            time.
+            Evaluate any model, any prompt, any pipeline. Track quality over time.
           </p>
 
           <Link
@@ -103,8 +97,8 @@ export default function Home() {
             Evaluate in-line, without changing your stack.
           </h2>
           <p className="text-sm text-[#94a3b8] max-w-xl mb-10">
-            Add a single API call after your existing LLM code. Your pipeline
-            evaluates every response — no SDK, no wrapper, just an HTTP POST.
+            Add a single API call after your existing LLM code. Your pipeline evaluates every
+            response — no SDK, no wrapper, just an HTTP POST.
           </p>
 
           <div className="border border-[#2d3135] bg-[#161819] overflow-hidden rounded-lg">
@@ -148,9 +142,9 @@ export default function Home() {
                   </h3>
                 </div>
                 <p className="text-sm text-[#94a3b8] leading-relaxed">
-                  Drag steps onto a canvas and wire them together. Call models,
-                  reshape data, capture scores, or pause for human review — all
-                  without writing orchestration code.
+                  Drag steps onto a canvas and wire them together. Call models, reshape data,
+                  capture scores, or pause for human review — all without writing orchestration
+                  code.
                 </p>
               </div>
               <video
@@ -177,10 +171,9 @@ export default function Home() {
                   </h3>
                 </div>
                 <p className="text-sm text-[#94a3b8] leading-relaxed">
-                  Every run walks the full graph step by step. Model calls,
-                  transforms, scoring — with execution that survives failures.
-                  Inspect each step&apos;s input, output, and timing when it
-                  completes.
+                  Every run walks the full graph step by step. Model calls, transforms, scoring —
+                  with execution that survives failures. Inspect each step&apos;s input, output, and
+                  timing when it completes.
                 </p>
               </div>
               <video
@@ -207,10 +200,9 @@ export default function Home() {
                   </h3>
                 </div>
                 <p className="text-sm text-[#94a3b8] leading-relaxed">
-                  See where quality stands and where it&apos;s headed. Pass
-                  rate, average score, and run duration at a glance, plus metric
-                  trends across runs and eval runs — all populated automatically
-                  from your pipeline runs.
+                  See where quality stands and where it&apos;s headed. Pass rate, average score, and
+                  run duration at a glance, plus metric trends across runs and eval runs — all
+                  populated automatically from your pipeline runs.
                 </p>
               </div>
               <video
@@ -242,8 +234,8 @@ export default function Home() {
                 The Vibe Check
               </h3>
               <p className="text-sm text-slate-800 leading-relaxed">
-                Most teams evaluate AI by eyeballing results. It works until it
-                doesn&apos;t — and you won&apos;t know when it stops working.
+                Most teams evaluate AI by eyeballing results. It works until it doesn&apos;t — and
+                you won&apos;t know when it stops working.
               </p>
             </div>
 
@@ -261,9 +253,8 @@ export default function Home() {
                 The Compound Error
               </h3>
               <p className="text-sm text-slate-800 leading-relaxed">
-                95% accuracy per step sounds great. Over 10 steps, that&apos;s
-                60% accuracy overall. The pipeline is only as good as its
-                weakest link.
+                95% accuracy per step sounds great. Over 10 steps, that&apos;s 60% accuracy overall.
+                The pipeline is only as good as its weakest link.
               </p>
             </div>
 
@@ -281,8 +272,8 @@ export default function Home() {
                 The Eval Gap
               </h3>
               <p className="text-sm text-slate-800 leading-relaxed">
-                Everyone agrees you need evaluation pipelines. Somehow,
-                you&apos;re still expected to build them from scratch.
+                Everyone agrees you need evaluation pipelines. Somehow, you&apos;re still expected
+                to build them from scratch.
               </p>
             </div>
           </div>
@@ -328,20 +319,14 @@ export default function Home() {
               </h3>
               <div className="text-xs text-[#94a3b8] space-y-1 mb-4 font-mono">
                 <p>Trigger</p>
-                <p className="text-[#3f444a] pl-2">
-                  &darr; &nbsp;&nbsp;&nbsp;&darr;
-                </p>
+                <p className="text-[#3f444a] pl-2">&darr; &nbsp;&nbsp;&nbsp;&darr;</p>
                 <p className="pl-2">Model A &nbsp;&nbsp;Model B</p>
-                <p className="text-[#3f444a] pl-2">
-                  &darr; &nbsp;&nbsp;&nbsp;&darr;
-                </p>
+                <p className="text-[#3f444a] pl-2">&darr; &nbsp;&nbsp;&nbsp;&darr;</p>
                 <p className="pl-2">Collect Responses</p>
                 <p className="text-[#3f444a] pl-2">&darr;</p>
                 <p className="pl-2">Judge &rarr; Metrics</p>
               </div>
-              <p className="text-sm text-[#e2e8f0]">
-                Compare two models head to head.
-              </p>
+              <p className="text-sm text-[#e2e8f0]">Compare two models head to head.</p>
             </div>
           </div>
         </section>
@@ -358,10 +343,7 @@ export default function Home() {
             >
               MIT License
             </Link>
-            <Link
-              href="/credits"
-              className="hover:text-[#00F0FF] transition-colors"
-            >
+            <Link href="/credits" className="hover:text-[#00F0FF] transition-colors">
               Credits
             </Link>
           </div>

@@ -42,10 +42,7 @@ export function PipelineSubNav({
           <nav className="flex h-full items-stretch gap-4">
             {NAV_ITEMS.map(({ label, segment }) => {
               const href = `${basePath}${segment}`;
-              const isActive =
-                segment === ""
-                  ? pathname === basePath
-                  : pathname.startsWith(href);
+              const isActive = segment === "" ? pathname === basePath : pathname.startsWith(href);
 
               return (
                 <Link
@@ -59,13 +56,11 @@ export function PipelineSubNav({
                   )}
                 >
                   {label}
-                  {label === "Tasks" &&
-                    pendingTaskCount != null &&
-                    pendingTaskCount > 0 && (
-                      <span className="ml-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-foreground px-1 text-[10px] font-semibold text-background">
-                        {pendingTaskCount}
-                      </span>
-                    )}
+                  {label === "Tasks" && pendingTaskCount != null && pendingTaskCount > 0 && (
+                    <span className="ml-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-foreground px-1 text-[10px] font-semibold text-background">
+                      {pendingTaskCount}
+                    </span>
+                  )}
                 </Link>
               );
             })}

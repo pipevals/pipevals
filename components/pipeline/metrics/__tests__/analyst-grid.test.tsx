@@ -92,9 +92,7 @@ describe("histogram", () => {
 
 describe("buildDistributions", () => {
   test("splits a shifted metric and leaves a steady one whole", () => {
-    const [accuracy, , , latency] = buildDistributions(
-      buildHeatmap(metricRuns, metricNames)!,
-    );
+    const [accuracy, , , latency] = buildDistributions(buildHeatmap(metricRuns, metricNames)!);
     const after = accuracy.bins.reduce((n, b) => n + b.after, 0);
     const before = accuracy.bins.reduce((n, b) => n + b.before, 0);
     expect(before + after).toBe(44);
@@ -117,11 +115,7 @@ describe("shareLabel", () => {
 describe("stepDurations", () => {
   test("summarises each step in pipeline order", () => {
     const steps = stepDurations(metricRuns);
-    expect(steps.map((s) => s.label)).toEqual([
-      "Generate",
-      "Judge",
-      "Capture metrics",
-    ]);
+    expect(steps.map((s) => s.label)).toEqual(["Generate", "Judge", "Capture metrics"]);
     expect(steps[0].count).toBe(48);
     expect(steps[1].count).toBe(44);
     expect(steps[2].p50).toBe(3);
@@ -178,22 +172,14 @@ describe("AnalystGrid", () => {
   });
 
   test("renders a grid cell per run and metric", () => {
-    render(
-      <AnalystGrid
-        runs={metricRuns}
-        metricNames={metricNames}
-        evalRuns={evalRunPoints}
-      />,
-    );
+    render(<AnalystGrid runs={metricRuns} metricNames={metricNames} evalRuns={evalRunPoints} />);
     // A status row plus four metric rows.
     expect(screen.getAllByRole("gridcell")).toHaveLength(48 * 5);
     expect(screen.getByText("91.7%")).toBeInTheDocument();
   });
 
   test("explains eval runs when there are none", () => {
-    render(
-      <AnalystGrid runs={metricRuns} metricNames={metricNames} evalRuns={[]} />,
-    );
+    render(<AnalystGrid runs={metricRuns} metricNames={metricNames} evalRuns={[]} />);
     expect(screen.getByText(/^No eval runs yet/)).toBeInTheDocument();
   });
 
@@ -205,8 +191,6 @@ describe("AnalystGrid", () => {
         evalRuns={evalRunPoints.slice(0, 1)}
       />,
     );
-    expect(
-      screen.getByText(/Each dataset has one eval run so far/),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/Each dataset has one eval run so far/)).toBeInTheDocument();
   });
 });

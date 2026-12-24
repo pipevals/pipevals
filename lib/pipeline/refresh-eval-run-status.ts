@@ -14,9 +14,7 @@ type EvalRunRow = typeof evalRuns.$inferSelect;
  * finishing at once) apply one after another and the last one sees every
  * run that had finished before it started.
  */
-export async function refreshEvalRunStatus(
-  evalRunId: string,
-): Promise<EvalRunRow | null> {
+export async function refreshEvalRunStatus(evalRunId: string): Promise<EvalRunRow | null> {
   return db.transaction(async (tx) => {
     const [evalRun] = await tx
       .select()
@@ -32,10 +30,7 @@ export async function refreshEvalRunStatus(
     const derived = deriveEvalRunStatus(runs);
 
     // Once started, an eval run whose runs are all still queued is running.
-    const status =
-      derived.status === "pending" && evalRun.startedAt
-        ? "running"
-        : derived.status;
+    const status = derived.status === "pending" && evalRun.startedAt ? "running" : derived.status;
     const finished = status === "completed" || status === "failed";
     const completedAt = finished ? (evalRun.completedAt ?? new Date()) : null;
 

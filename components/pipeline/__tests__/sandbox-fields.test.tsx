@@ -1,10 +1,7 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import {
-  jsonResponse,
-  renderWithProviders,
-} from "@/components/__tests__/render-with-providers";
+import { jsonResponse, renderWithProviders } from "@/components/__tests__/render-with-providers";
 import { SandboxFields } from "../sandbox-fields";
 import { NodePalette } from "../node-palette";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -34,9 +31,7 @@ function setup(overrides: Partial<SandboxConfig> = {}) {
     config = { ...config, ...partial };
     view.rerender(<SandboxFields config={config} onUpdate={onUpdate} />);
   });
-  const view = renderWithProviders(
-    <SandboxFields config={config} onUpdate={onUpdate} />,
-  );
+  const view = renderWithProviders(<SandboxFields config={config} onUpdate={onUpdate} />);
   return { current: () => config };
 }
 
@@ -44,9 +39,7 @@ describe("SandboxFields", () => {
   test("says each run starts a billable sandbox", () => {
     setup();
     expect(
-      screen.getByText(
-        "Each run of this step starts a billable Vercel Sandbox.",
-      ),
+      screen.getByText("Each run of this step starts a billable Vercel Sandbox."),
     ).toBeInTheDocument();
   });
 
@@ -79,9 +72,7 @@ describe("SandboxFields", () => {
         name: "Insert a secret into variable 1",
       }),
     );
-    await userEvent.click(
-      await screen.findByRole("menuitem", { name: "SCORER_KEY" }),
-    );
+    await userEvent.click(await screen.findByRole("menuitem", { name: "SCORER_KEY" }));
     expect(current().env).toEqual({ API_KEY: "{{secrets.SCORER_KEY}}" });
   });
 
@@ -107,9 +98,7 @@ describe("NodePalette", () => {
         <NodePalette />
       </TooltipProvider>,
     );
-    expect(
-      screen.getByText("Not enabled on this deployment"),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Not enabled on this deployment")).toBeInTheDocument();
     expect(sandboxEntry()).toHaveAttribute("draggable", "false");
     expect(screen.queryByText("Coming soon")).not.toBeInTheDocument();
   });

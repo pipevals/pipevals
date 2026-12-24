@@ -161,10 +161,7 @@ export function TerminalCredits({ onEnd }: { onEnd?: () => void } = {}) {
       const direction = e.deltaY > 0 ? 1 : -1;
       const next = Math.max(
         0,
-        Math.min(
-          visibleLinesRef.current + direction * SCROLL_LINES,
-          ALL_LINES.length,
-        ),
+        Math.min(visibleLinesRef.current + direction * SCROLL_LINES, ALL_LINES.length),
       );
 
       visibleLinesRef.current = next;
@@ -202,10 +199,7 @@ export function TerminalCredits({ onEnd }: { onEnd?: () => void } = {}) {
       if (Math.abs(deltaY) > 20) {
         const next = Math.max(
           0,
-          Math.min(
-            visibleLinesRef.current + direction * SCROLL_LINES,
-            ALL_LINES.length,
-          ),
+          Math.min(visibleLinesRef.current + direction * SCROLL_LINES, ALL_LINES.length),
         );
         visibleLinesRef.current = next;
         setVisibleLines(next);
@@ -304,9 +298,7 @@ export function TerminalCredits({ onEnd }: { onEnd?: () => void } = {}) {
           {visibleLines}/{ALL_LINES.length} lines
           {isUserScrolled && " · scroll down to follow"}
         </span>
-        <span className="text-xs text-muted-foreground/30">
-          scroll to control speed
-        </span>
+        <span className="text-xs text-muted-foreground/30">scroll to control speed</span>
       </div>
     </div>
   );

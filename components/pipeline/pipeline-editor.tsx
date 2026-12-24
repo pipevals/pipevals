@@ -16,13 +16,10 @@ function EditorSkeleton() {
   );
 }
 
-const PipelineCanvas = dynamic(
-  () => import("./canvas").then((m) => m.PipelineCanvas),
-  {
-    ssr: false,
-    loading: () => <EditorSkeleton />,
-  },
-);
+const PipelineCanvas = dynamic(() => import("./canvas").then((m) => m.PipelineCanvas), {
+  ssr: false,
+  loading: () => <EditorSkeleton />,
+});
 
 export function PipelineEditor({
   pipelineId,

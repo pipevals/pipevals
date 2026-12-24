@@ -21,27 +21,16 @@ export async function POST(request: Request, { params }: RouteParams) {
   });
   if ("error" in result) return result.error;
 
-  const graphSnapshot = buildGraphSnapshot(
-    result.pipeline.nodes,
-    result.pipeline.edges,
-  );
+  const graphSnapshot = buildGraphSnapshot(result.pipeline.nodes, result.pipeline.edges);
   if (!graphSnapshot) {
-    return NextResponse.json(
-      { error: "Pipeline has no nodes to execute" },
-      { status: 400 },
-    );
+    return NextResponse.json({ error: "Pipeline has no nodes to execute" }, { status: 400 });
   }
 
   const body = await request.json().catch(() => ({}));
-  const validator = buildTriggerValidator(
-    normalizeTriggerSchema(result.pipeline.triggerSchema),
-  );
+  const validator = buildTriggerValidator(normalizeTriggerSchema(result.pipeline.triggerSchema));
   const parsed = validator.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json(
-      { error: parsed.error.issues[0].message },
-      { status: 400 },
-    );
+    return NextResponse.json({ error: parsed.error.issues[0].message }, { status: 400 });
   }
 
   const triggerPayload = parsed.data;
@@ -88,10 +77,7 @@ export async function GET(request: Request, { params }: RouteParams) {
   const { limit, offset } = parsePagination(url);
 
   const filter = evalRunId
-    ? and(
-        eq(pipelineRuns.pipelineId, id),
-        eq(pipelineRuns.evalRunId, evalRunId),
-      )
+    ? and(eq(pipelineRuns.pipelineId, id), eq(pipelineRuns.evalRunId, evalRunId))
     : and(eq(pipelineRuns.pipelineId, id), isNull(pipelineRuns.evalRunId));
 
   const [runs, [{ totalCount }]] = await Promise.all([

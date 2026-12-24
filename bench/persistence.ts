@@ -9,8 +9,7 @@ import { cleanup, db, demoOwner } from "./lib/local-db";
 import { chain, fanOut } from "./lib/graphs";
 import { fmtMs, measure, now, pool, table } from "./lib/measure";
 
-const { persistenceAdapter } =
-  await import("@/lib/pipeline/persistence-adapter");
+const { persistenceAdapter } = await import("@/lib/pipeline/persistence-adapter");
 const { transformHandler } = await import("@/lib/pipeline/steps/transform");
 const { pipelines, pipelineRuns } = await import("@/lib/db/pipeline-schema");
 type TransformConfig = import("@/lib/pipeline/types").TransformConfig;
@@ -22,8 +21,7 @@ const orchestrate = createWalker({
   persistence: persistenceAdapter,
   steps: {
     transform: {
-      handler: (config, input) =>
-        transformHandler(config as unknown as TransformConfig, input),
+      handler: (config, input) => transformHandler(config as unknown as TransformConfig, input),
     },
   },
 });
@@ -91,10 +89,7 @@ try {
       "runs per second": (ids.length / (elapsed / 1000)).toFixed(0),
     });
   }
-  table(
-    `100 runs of a 5-node chain (DB pool: ${process.env.DB_POOL_MAX ?? 10})`,
-    concurrent,
-  );
+  table(`100 runs of a 5-node chain (DB pool: ${process.env.DB_POOL_MAX ?? 10})`, concurrent);
 } finally {
   await cleanup(owner.organizationId);
   process.exit(0);

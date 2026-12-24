@@ -63,21 +63,14 @@ export function wouldCreateCycle(
   return !alg.isAcyclic(g);
 }
 
-export function validateGraph(
-  nodes: GraphNode[],
-  edges: GraphEdge[],
-): ValidationResult {
+export function validateGraph(nodes: GraphNode[], edges: GraphEdge[]): ValidationResult {
   const errors: ValidationError[] = [];
 
   // Trigger nodes are UI-only and excluded from execution — skip them entirely.
-  const triggerNodeIds = new Set(
-    nodes.filter((n) => n.type === "trigger").map((n) => n.id),
-  );
+  const triggerNodeIds = new Set(nodes.filter((n) => n.type === "trigger").map((n) => n.id));
   const executableNodes = nodes.filter((n) => n.type !== "trigger");
   const executableEdges = edges.filter(
-    (e) =>
-      !triggerNodeIds.has(e.sourceNodeId) &&
-      !triggerNodeIds.has(e.targetNodeId),
+    (e) => !triggerNodeIds.has(e.sourceNodeId) && !triggerNodeIds.has(e.targetNodeId),
   );
 
   if (executableNodes.length > MAX_NODES) {
@@ -118,9 +111,7 @@ export function validateGraph(
   for (const node of executableNodes) {
     if (node.type !== "condition") continue;
     const outEdges = executableEdges.filter((e) => e.sourceNodeId === node.id);
-    const handles = new Set(
-      outEdges.map((e) => e.sourceHandle).filter(Boolean),
-    );
+    const handles = new Set(outEdges.map((e) => e.sourceHandle).filter(Boolean));
     if (handles.size < 2) {
       errors.push({
         code: "CONDITION_INSUFFICIENT_HANDLES",

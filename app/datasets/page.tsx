@@ -13,10 +13,10 @@ export const metadata: Metadata = {
 export default async function DatasetsPage() {
   const { user, organizationId, role } = await requireSessionWithOrg();
 
-  const { data: datasets, totalCount } = await getDatasetsForOrg(
-    organizationId,
-    { limit: PAGE_SIZE, offset: 0 },
-  );
+  const { data: datasets, totalCount } = await getDatasetsForOrg(organizationId, {
+    limit: PAGE_SIZE,
+    offset: 0,
+  });
 
   return (
     <div className="flex min-h-screen flex-col">

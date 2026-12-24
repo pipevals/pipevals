@@ -21,11 +21,7 @@ interface CreateApiKeyDialogProps {
   onCreated: () => void;
 }
 
-export function CreateApiKeyDialog({
-  open,
-  onOpenChange,
-  onCreated,
-}: CreateApiKeyDialogProps) {
+export function CreateApiKeyDialog({ open, onOpenChange, onCreated }: CreateApiKeyDialogProps) {
   const [name, setName] = useState("");
   const [createdKey, setCreatedKey] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
@@ -97,16 +93,8 @@ export function CreateApiKeyDialog({
               <code className="flex-1 rounded-md border border-border bg-muted px-3 py-2 font-mono text-xs break-all">
                 {createdKey}
               </code>
-              <Button
-                variant="outline"
-                size="icon"
-                className="shrink-0"
-                onClick={handleCopy}
-              >
-                <HugeiconsIcon
-                  icon={copied ? Tick01Icon : Copy01Icon}
-                  size={16}
-                />
+              <Button variant="outline" size="icon" className="shrink-0" onClick={handleCopy}>
+                <HugeiconsIcon icon={copied ? Tick01Icon : Copy01Icon} size={16} />
               </Button>
             </div>
             <DialogFooter>
@@ -117,9 +105,7 @@ export function CreateApiKeyDialog({
           <>
             <DialogHeader>
               <DialogTitle>Create API key</DialogTitle>
-              <DialogDescription>
-                Give your key a name to identify it later.
-              </DialogDescription>
+              <DialogDescription>Give your key a name to identify it later.</DialogDescription>
             </DialogHeader>
             <div className="flex flex-col gap-2">
               <Input

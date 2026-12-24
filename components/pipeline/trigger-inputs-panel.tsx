@@ -6,13 +6,10 @@ import { usePipelineBuilderStore } from "@/lib/stores/pipeline-builder";
 import { inferSchema } from "@/lib/pipeline/utils/infer-schema";
 import type { JsonValue } from "@visual-json/core";
 
-const JsonEditor = dynamic(
-  () => import("@visual-json/react").then((m) => m.JsonEditor),
-  {
-    ssr: false,
-    loading: () => <div className="h-40 animate-pulse rounded-md bg-muted" />,
-  },
-);
+const JsonEditor = dynamic(() => import("@visual-json/react").then((m) => m.JsonEditor), {
+  ssr: false,
+  loading: () => <div className="h-40 animate-pulse rounded-md bg-muted" />,
+});
 
 type ViewMode = "visual" | "raw";
 
@@ -91,9 +88,7 @@ export function TriggerInputsPanel() {
       const text = await navigator.clipboard.readText();
       const parsed = JSON.parse(text);
       if (typeof parsed !== "object" || parsed === null) return;
-      setTriggerSchema(
-        asObject(inferSchema(parsed as Record<string, unknown>)),
-      );
+      setTriggerSchema(asObject(inferSchema(parsed as Record<string, unknown>)));
     } catch {
       // clipboard denied or invalid JSON — no-op
     }
@@ -154,10 +149,9 @@ export function TriggerInputsPanel() {
           <>
             {isEmpty && (
               <p className="px-4 pt-3 text-xs text-muted-foreground">
-                Define the JSON shape your pipeline expects when triggered.
-                Hover the root and click{" "}
-                <strong className="text-foreground">+ Add property</strong> to
-                start, or paste a sample payload.
+                Define the JSON shape your pipeline expects when triggered. Hover the root and click{" "}
+                <strong className="text-foreground">+ Add property</strong> to start, or paste a
+                sample payload.
               </p>
             )}
 

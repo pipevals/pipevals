@@ -8,11 +8,7 @@ export const metadata: Metadata = {
   title: "Settings",
 };
 
-export default async function SettingsLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default async function SettingsLayout({ children }: { children: React.ReactNode }) {
   const { user, role } = await requireSessionWithOrg();
 
   return (

@@ -34,9 +34,7 @@ describe("run trigger menu", () => {
     renderWithProviders(<TriggerRunButton pipelineId="pipe-1" />);
 
     expect(screen.getByRole("button", { name: "Trigger Run" })).toBeDisabled();
-    expect(
-      screen.getByRole("button", { name: "More trigger options" }),
-    ).toBeDisabled();
+    expect(screen.getByRole("button", { name: "More trigger options" })).toBeDisabled();
   });
 
   test("is enabled for members", () => {
@@ -44,9 +42,7 @@ describe("run trigger menu", () => {
     renderWithProviders(<TriggerRunButton pipelineId="pipe-1" />);
 
     expect(screen.getByRole("button", { name: "Trigger Run" })).toBeEnabled();
-    expect(
-      screen.getByRole("button", { name: "More trigger options" }),
-    ).toBeEnabled();
+    expect(screen.getByRole("button", { name: "More trigger options" })).toBeEnabled();
   });
 });
 

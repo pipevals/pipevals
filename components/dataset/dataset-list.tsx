@@ -20,19 +20,10 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
   Empty,
   EmptyDescription,
@@ -62,10 +53,7 @@ interface DatasetListProps {
   initialTotalCount: number;
 }
 
-export function DatasetList({
-  initialDatasets,
-  initialTotalCount,
-}: DatasetListProps) {
+export function DatasetList({ initialDatasets, initialTotalCount }: DatasetListProps) {
   const readOnly = useOrgRoleStore(selectReadOnly);
   const router = useRouter();
   const {
@@ -90,9 +78,7 @@ export function DatasetList({
   const filtered = useMemo(
     () =>
       search.trim()
-        ? datasets.filter((d) =>
-            d.name.toLowerCase().includes(search.toLowerCase()),
-          )
+        ? datasets.filter((d) => d.name.toLowerCase().includes(search.toLowerCase()))
         : datasets,
     [datasets, search],
   );
@@ -117,9 +103,7 @@ export function DatasetList({
       return;
     }
 
-    const validKeys = schemaKeys
-      .map((k) => k.trim())
-      .filter((k) => k.length > 0);
+    const validKeys = schemaKeys.map((k) => k.trim()).filter((k) => k.length > 0);
     if (validKeys.length === 0) {
       setCreateError("At least one schema key is required");
       return;
@@ -185,11 +169,7 @@ export function DatasetList({
               className="h-6 pl-7 text-xs"
             />
           </div>
-          <Button
-            onClick={() => setCreating(true)}
-            size="sm"
-            disabled={readOnly}
-          >
+          <Button onClick={() => setCreating(true)} size="sm" disabled={readOnly}>
             New Dataset
           </Button>
         </div>
@@ -197,9 +177,7 @@ export function DatasetList({
 
       <main className="px-8 py-6 flex flex-col gap-6">
         {/* Dataset list */}
-        <div
-          className={`flex flex-col ${filtered.length > 0 ? "border-t border-border" : ""}`}
-        >
+        <div className={`flex flex-col ${filtered.length > 0 ? "border-t border-border" : ""}`}>
           {filtered.length === 0 && search && (
             <Empty className="py-12">
               <EmptyHeader>
@@ -215,9 +193,7 @@ export function DatasetList({
           {filtered.length === 0 && !search && (
             <div className="flex flex-col items-center gap-4 py-16">
               <div className="text-center">
-                <p className="text-sm font-medium text-foreground">
-                  No datasets yet
-                </p>
+                <p className="text-sm font-medium text-foreground">No datasets yet</p>
                 <p className="text-xs text-muted-foreground mt-1">
                   Create a dataset to run evaluations at scale
                 </p>
@@ -238,19 +214,12 @@ export function DatasetList({
               key={d.id}
               className="group flex items-center justify-between border-b border-border py-4 hover:bg-muted/40 -mx-2 px-2 rounded-sm transition-colors"
             >
-              <Link
-                href={`/datasets/${d.id}`}
-                className="flex flex-col gap-1.5 min-w-0 flex-1"
-              >
-                <span className="text-sm font-medium text-foreground">
-                  {d.name}
-                </span>
+              <Link href={`/datasets/${d.id}`} className="flex flex-col gap-1.5 min-w-0 flex-1">
+                <span className="text-sm font-medium text-foreground">{d.name}</span>
                 <span className="flex items-center gap-3 text-xs text-muted-foreground">
                   <span>{d.itemCount} items</span>
                   <span>{Object.keys(d.schema).join(", ")}</span>
-                  {d.description && (
-                    <span className="truncate">{d.description}</span>
-                  )}
+                  {d.description && <span className="truncate">{d.description}</span>}
                 </span>
               </Link>
 
@@ -293,8 +262,8 @@ export function DatasetList({
                         <AlertDialogHeader>
                           <AlertDialogTitle>Delete dataset?</AlertDialogTitle>
                           <AlertDialogDescription>
-                            <strong>{d.name}</strong> and all its items will be
-                            permanently deleted. This cannot be undone.
+                            <strong>{d.name}</strong> and all its items will be permanently deleted.
+                            This cannot be undone.
                           </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
@@ -315,11 +284,7 @@ export function DatasetList({
           ))}
         </div>
 
-        <LoadMoreButton
-          hasMore={hasMore}
-          loading={isLoadingMore}
-          onLoadMore={loadMore}
-        />
+        <LoadMoreButton hasMore={hasMore} loading={isLoadingMore} onLoadMore={loadMore} />
       </main>
 
       {/* Create dialog */}
@@ -330,9 +295,7 @@ export function DatasetList({
           </DialogHeader>
           <div className="flex flex-col gap-4">
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-medium text-foreground">
-                Name
-              </label>
+              <label className="text-xs font-medium text-foreground">Name</label>
               <Input
                 autoFocus
                 value={name}
@@ -341,9 +304,7 @@ export function DatasetList({
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-medium text-foreground">
-                Description (optional)
-              </label>
+              <label className="text-xs font-medium text-foreground">Description (optional)</label>
               <Input
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
@@ -351,12 +312,8 @@ export function DatasetList({
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-medium text-foreground">
-                Schema keys
-              </label>
-              <p className="text-xs text-muted-foreground">
-                Define the fields each item will have
-              </p>
+              <label className="text-xs font-medium text-foreground">Schema keys</label>
+              <p className="text-xs text-muted-foreground">Define the fields each item will have</p>
               <div className="flex flex-col gap-2">
                 {schemaKeys.map((key, i) => (
                   <div key={i} className="flex gap-2">
@@ -382,9 +339,7 @@ export function DatasetList({
                         size="sm"
                         variant="ghost"
                         aria-label="Remove key"
-                        onClick={() =>
-                          setSchemaKeys(schemaKeys.filter((_, j) => j !== i))
-                        }
+                        onClick={() => setSchemaKeys(schemaKeys.filter((_, j) => j !== i))}
                       >
                         <HugeiconsIcon icon={Delete01Icon} size={14} />
                       </Button>
@@ -401,9 +356,7 @@ export function DatasetList({
                 </Button>
               </div>
             </div>
-            {createError && (
-              <p className="text-xs text-destructive">{createError}</p>
-            )}
+            {createError && <p className="text-xs text-destructive">{createError}</p>}
             <div className="flex gap-2 justify-end">
               <Button
                 size="sm"

@@ -39,8 +39,7 @@ interface RunSummary {
 }
 
 type TimelineEntry =
-  | { type: "adhoc"; data: RunSummary }
-  | { type: "eval"; data: EvalRunSummary; datasetName: string };
+  { type: "adhoc"; data: RunSummary } | { type: "eval"; data: EvalRunSummary; datasetName: string };
 
 interface LoadedList<T> {
   items: T[];
@@ -70,9 +69,7 @@ export function buildTimeline(
   datasetName: (datasetId: string) => string,
 ): { entries: TimelineEntry[]; loadRuns: boolean; loadEvalRuns: boolean } {
   const limit = (list: LoadedList<{ createdAt: string }>) =>
-    list.hasMore && list.items.length > 0
-      ? oldestCreatedAt(list.items)
-      : -Infinity;
+    list.hasMore && list.items.length > 0 ? oldestCreatedAt(list.items) : -Infinity;
   const runsLimit = limit(runs);
   const evalRunsLimit = limit(evalRuns);
   const cutoff = Math.max(runsLimit, evalRunsLimit);
@@ -88,14 +85,8 @@ export function buildTimeline(
       datasetName: datasetName(er.datasetId),
     });
   }
-  const shown = entries.filter(
-    (e) => new Date(e.data.createdAt).getTime() >= cutoff,
-  );
-  shown.sort(
-    (a, b) =>
-      new Date(b.data.createdAt).getTime() -
-      new Date(a.data.createdAt).getTime(),
-  );
+  const shown = entries.filter((e) => new Date(e.data.createdAt).getTime() >= cutoff);
+  shown.sort((a, b) => new Date(b.data.createdAt).getTime() - new Date(a.data.createdAt).getTime());
 
   return {
     entries: shown,
@@ -109,14 +100,12 @@ function hasActiveRun(pages: PaginatedResponse<{ status: string }>[] = []) {
 }
 
 export function RunList({ pipelineId }: { pipelineId: string }) {
-  const runsList = usePaginatedList<RunSummary>(
-    `/api/pipelines/${pipelineId}/runs`,
-    { refreshInterval: (pages) => (hasActiveRun(pages) ? 3000 : 0) },
-  );
-  const evalRunsList = usePaginatedList<EvalRunSummary>(
-    `/api/pipelines/${pipelineId}/eval-runs`,
-    { refreshInterval: (pages) => (hasActiveRun(pages) ? 5000 : 0) },
-  );
+  const runsList = usePaginatedList<RunSummary>(`/api/pipelines/${pipelineId}/runs`, {
+    refreshInterval: (pages) => (hasActiveRun(pages) ? 3000 : 0),
+  });
+  const evalRunsList = usePaginatedList<EvalRunSummary>(`/api/pipelines/${pipelineId}/eval-runs`, {
+    refreshInterval: (pages) => (hasActiveRun(pages) ? 5000 : 0),
+  });
 
   const { nameById: datasetMap } = useDatasetLookup();
 
@@ -124,8 +113,7 @@ export function RunList({ pipelineId }: { pipelineId: string }) {
   // A list that failed before loading anything replaces the table; a failed
   // refresh or "Load more" keeps what is loaded and shows the error below it.
   const loadError =
-    (!runsList.pages && runsList.error) ||
-    (!evalRunsList.pages && evalRunsList.error);
+    (!runsList.pages && runsList.error) || (!evalRunsList.pages && evalRunsList.error);
   const refreshError = runsList.error || evalRunsList.error;
 
   const runItems = runsList.items;
@@ -216,10 +204,7 @@ export function RunList({ pipelineId }: { pipelineId: string }) {
                   if (entry.type === "eval") {
                     const er = entry.data;
                     return (
-                      <TableRow
-                        key={`eval-${er.id}`}
-                        className="group relative cursor-pointer"
-                      >
+                      <TableRow key={`eval-${er.id}`} className="group relative cursor-pointer">
                         <TableCell>
                           <Link
                             href={`/pipelines/${pipelineId}/eval-runs/${er.id}`}
@@ -244,9 +229,7 @@ export function RunList({ pipelineId }: { pipelineId: string }) {
                             <span className="text-xs text-muted-foreground">
                               {er.completedItems}/{er.totalItems}
                               {er.failedItems > 0 && (
-                                <span className="text-fail ml-1">
-                                  ({er.failedItems} failed)
-                                </span>
+                                <span className="text-fail ml-1">({er.failedItems} failed)</span>
                               )}
                             </span>
                           </div>
@@ -262,10 +245,7 @@ export function RunList({ pipelineId }: { pipelineId: string }) {
                   } else {
                     const run = entry.data;
                     return (
-                      <TableRow
-                        key={`run-${run.id}`}
-                        className="group relative cursor-pointer"
-                      >
+                      <TableRow key={`run-${run.id}`} className="group relative cursor-pointer">
                         <TableCell>
                           <Link
                             href={`/pipelines/${pipelineId}/runs/${run.id}`}
@@ -277,8 +257,8 @@ export function RunList({ pipelineId }: { pipelineId: string }) {
                           </span>
                         </TableCell>
                         <TableCell className="text-xs text-muted-foreground truncate group-hover:text-foreground transition-colors">
-                          {(run.triggerPayload as Record<string, string> | null)
-                            ?.source ?? shortId(run.id)}
+                          {(run.triggerPayload as Record<string, string> | null)?.source ??
+                            shortId(run.id)}
                         </TableCell>
                         <TableCell>
                           <StatusDot status={run.status} />
@@ -287,8 +267,7 @@ export function RunList({ pipelineId }: { pipelineId: string }) {
                           {computeDuration(
                             run.startedAt,
                             run.completedAt,
-                            run.status === "running" ||
-                              run.status === "awaiting_review",
+                            run.status === "running" || run.status === "awaiting_review",
                           )}
                         </TableCell>
                         <TableCell className="text-right font-mono text-xs text-muted-foreground">
@@ -302,9 +281,7 @@ export function RunList({ pipelineId }: { pipelineId: string }) {
             </Table>
           )}
           {refreshError ? (
-            <p className="text-center text-xs text-destructive">
-              {errorMessage(refreshError)}
-            </p>
+            <p className="text-center text-xs text-destructive">{errorMessage(refreshError)}</p>
           ) : null}
           <LoadMoreButton
             hasMore={runsList.hasMore || evalRunsList.hasMore}

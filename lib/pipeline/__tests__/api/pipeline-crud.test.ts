@@ -1,16 +1,10 @@
 import { describe, expect, test, beforeAll } from "bun:test";
-import {
-  setupMocks,
-  setActiveHeaders,
-  createAuthenticatedUser,
-  type TestContext,
-} from "./setup";
+import { setupMocks, setActiveHeaders, createAuthenticatedUser, type TestContext } from "./setup";
 import { eq } from "drizzle-orm";
 
 const { db: testDb } = await setupMocks();
 
-const { GET: listPipelines, POST: createPipeline } =
-  await import("@/app/api/pipelines/route");
+const { GET: listPipelines, POST: createPipeline } = await import("@/app/api/pipelines/route");
 const {
   GET: getPipeline,
   PUT: updatePipeline,
@@ -133,10 +127,7 @@ describe("pipeline CRUD (PGlite integration)", () => {
     test("returns triggerSchema defaulting to {}", async () => {
       const pipelineId = await seedPipeline();
 
-      const res = await getPipeline(
-        new Request("http://localhost"),
-        makeParams(pipelineId),
-      );
+      const res = await getPipeline(new Request("http://localhost"), makeParams(pipelineId));
       expect(res.status).toBe(200);
       const data = await res.json();
       expect(data.triggerSchema).toEqual({});
@@ -144,14 +135,7 @@ describe("pipeline CRUD (PGlite integration)", () => {
 
     // Stored values that are not a plain JSON object, e.g. legacy array
     // schemas, come back as {}.
-    const stored: unknown[] = [
-      null,
-      [],
-      [{ name: "prompt" }],
-      "prompt",
-      42,
-      true,
-    ];
+    const stored: unknown[] = [null, [], [{ name: "prompt" }], "prompt", 42, true];
     for (const value of stored) {
       test(`normalises a stored ${JSON.stringify(value)} to {}`, async () => {
         const pipelineId = await seedPipeline();
@@ -160,10 +144,7 @@ describe("pipeline CRUD (PGlite integration)", () => {
           .set({ triggerSchema: value as Record<string, unknown> })
           .where(eq(pipelines.id, pipelineId));
 
-        const res = await getPipeline(
-          new Request("http://localhost"),
-          makeParams(pipelineId),
-        );
+        const res = await getPipeline(new Request("http://localhost"), makeParams(pipelineId));
         expect(res.status).toBe(200);
         const data = await res.json();
         expect(data.triggerSchema).toEqual({});
@@ -181,10 +162,7 @@ describe("pipeline CRUD (PGlite integration)", () => {
         makeParams(pipelineId),
       );
 
-      const res = await getPipeline(
-        new Request("http://localhost"),
-        makeParams(pipelineId),
-      );
+      const res = await getPipeline(new Request("http://localhost"), makeParams(pipelineId));
       const data = await res.json();
       expect(data.triggerSchema).toEqual(schema);
     });
@@ -214,10 +192,7 @@ describe("pipeline CRUD (PGlite integration)", () => {
         makeParams(pipelineId),
       );
 
-      const res = await getPipeline(
-        new Request("http://localhost"),
-        makeParams(pipelineId),
-      );
+      const res = await getPipeline(new Request("http://localhost"), makeParams(pipelineId));
       const data = await res.json();
       expect(data.triggerSchema).toEqual(schema);
     });
@@ -228,10 +203,7 @@ describe("pipeline CRUD (PGlite integration)", () => {
       const pipelineId = await seedPipeline();
       const { n1 } = await seedGraph(pipelineId);
 
-      const res = await getPipeline(
-        new Request("http://localhost"),
-        makeParams(pipelineId),
-      );
+      const res = await getPipeline(new Request("http://localhost"), makeParams(pipelineId));
       expect(res.status).toBe(200);
       const data = await res.json();
       expect(data.nodes).toHaveLength(2);
@@ -242,10 +214,7 @@ describe("pipeline CRUD (PGlite integration)", () => {
     });
 
     test("404 on missing pipeline", async () => {
-      const res = await getPipeline(
-        new Request("http://localhost"),
-        makeParams("nonexistent"),
-      );
+      const res = await getPipeline(new Request("http://localhost"), makeParams("nonexistent"));
       expect(res.status).toBe(404);
     });
   });
@@ -279,10 +248,7 @@ describe("pipeline CRUD (PGlite integration)", () => {
       expect(res.status).toBe(200);
 
       // Verify the graph persisted
-      const getRes = await getPipeline(
-        new Request("http://localhost"),
-        makeParams(pipelineId),
-      );
+      const getRes = await getPipeline(new Request("http://localhost"), makeParams(pipelineId));
       const data = await getRes.json();
       expect(data.name).toBe("Updated");
       expect(data.nodes).toHaveLength(2);
@@ -377,10 +343,7 @@ describe("pipeline CRUD (PGlite integration)", () => {
         data: { label: `Node ${i}` },
       }));
 
-      const res = await updatePipeline(
-        putJson({ nodes, edges: [] }),
-        makeParams(pipelineId),
-      );
+      const res = await updatePipeline(putJson({ nodes, edges: [] }), makeParams(pipelineId));
       expect(res.status).toBe(400);
       const data = await res.json();
       expect(data.details).toBeDefined();
@@ -490,10 +453,7 @@ describe("pipeline CRUD (PGlite integration)", () => {
       expect(res.status).toBe(200);
 
       // Verify slug is returned in GET
-      const getRes = await getPipeline(
-        new Request("http://localhost"),
-        makeParams(pipelineId),
-      );
+      const getRes = await getPipeline(new Request("http://localhost"), makeParams(pipelineId));
       const data = await getRes.json();
       const gen = data.nodes.find((n: { id: string }) => n.id === n1);
       expect(gen.data.slug).toBe("generator");
@@ -511,10 +471,7 @@ describe("pipeline CRUD (PGlite integration)", () => {
       expect(res.status).toBe(204);
 
       // Verify it's gone
-      const getRes = await getPipeline(
-        new Request("http://localhost"),
-        makeParams(pipelineId),
-      );
+      const getRes = await getPipeline(new Request("http://localhost"), makeParams(pipelineId));
       expect(getRes.status).toBe(404);
     });
 
@@ -590,10 +547,7 @@ describe("pipeline CRUD (PGlite integration)", () => {
       const data = await res.json();
 
       // Fetch the pipeline with graph to verify nodes/edges were cloned
-      const getRes = await getPipeline(
-        new Request("http://localhost"),
-        makeParams(data.id),
-      );
+      const getRes = await getPipeline(new Request("http://localhost"), makeParams(data.id));
       const pipeline = await getRes.json();
       expect(pipeline.nodes.length).toBe(2);
       expect(pipeline.edges.length).toBe(1);

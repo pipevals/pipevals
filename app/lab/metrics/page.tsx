@@ -22,43 +22,29 @@ export default function MetricsLab() {
       <header className="flex flex-col gap-1">
         <h1 className="text-lg font-semibold text-foreground">Metrics page</h1>
         <p className="max-w-2xl text-sm text-muted-foreground">
-          The metrics view as it ships, on the fixtures: 48 runs over November
-          with a prompt change on Nov 14, four failures, and six eval runs on
-          two datasets. Below it, the same view at the edges.
+          The metrics view as it ships, on the fixtures: 48 runs over November with a prompt change
+          on Nov 14, four failures, and six eval runs on two datasets. Below it, the same view at
+          the edges.
         </p>
       </header>
 
-      <AnalystGrid
-        runs={metricRuns}
-        metricNames={metricNames}
-        evalRuns={evalRunPoints}
-      />
+      <AnalystGrid runs={metricRuns} metricNames={metricNames} evalRuns={evalRunPoints} />
 
       <section className="flex flex-col gap-3">
-        <h2 className="text-sm font-medium text-muted-foreground">
-          At the edges
-        </h2>
+        <h2 className="text-sm font-medium text-muted-foreground">At the edges</h2>
         <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
           <Case title="No runs yet">
             <AnalystGrid runs={[]} metricNames={metricNames} evalRuns={[]} />
           </Case>
           <Case title="One eval run" note="A young pipeline: 14 runs.">
-            <AnalystGrid
-              runs={earlyRuns}
-              metricNames={metricNames}
-              evalRuns={oneEvalRun}
-            />
+            <AnalystGrid runs={earlyRuns} metricNames={metricNames} evalRuns={oneEvalRun} />
           </Case>
           <Case
             title="A regression"
             note="The latest Support Tickets run with lower accuracy and slower answers."
             wide
           >
-            <AnalystGrid
-              runs={metricRuns}
-              metricNames={metricNames}
-              evalRuns={regressedEvalRuns}
-            />
+            <AnalystGrid runs={metricRuns} metricNames={metricNames} evalRuns={regressedEvalRuns} />
           </Case>
         </div>
       </section>

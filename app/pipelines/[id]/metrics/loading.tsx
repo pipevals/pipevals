@@ -26,10 +26,7 @@ export default function MetricsLoading() {
       <main className="flex-1 px-8 py-10">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 3 }).map((_, i) => (
-            <div
-              key={i}
-              className="flex flex-col gap-2 rounded-lg border border-border p-4"
-            >
+            <div key={i} className="flex flex-col gap-2 rounded-lg border border-border p-4">
               <Skeleton className="h-3 w-20" />
               <Skeleton className="h-6 w-16" />
               <Skeleton className="mt-2 h-24 w-full rounded" />

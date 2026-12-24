@@ -18,10 +18,7 @@ const RUNTIMES = [
 /** Untouched code is empty or one of the templates, so switching runtime may replace it. */
 function isUntouched(code: string): boolean {
   const trimmed = code.trim();
-  return (
-    !trimmed ||
-    Object.values(SANDBOX_TEMPLATES).some((t) => t.trim() === trimmed)
-  );
+  return !trimmed || Object.values(SANDBOX_TEMPLATES).some((t) => t.trim() === trimmed);
 }
 
 export function SandboxFields({
@@ -87,10 +84,7 @@ export function SandboxFields({
             const seconds = Number(v);
             if (!Number.isFinite(seconds) || seconds <= 0) return;
             onUpdate({
-              timeout: Math.min(
-                Math.round(seconds * 1000),
-                MAX_SANDBOX_TIMEOUT_MS,
-              ),
+              timeout: Math.min(Math.round(seconds * 1000), MAX_SANDBOX_TIMEOUT_MS),
             });
           }}
         />
@@ -114,10 +108,7 @@ export function SandboxFields({
             });
           }}
         />
-        <p
-          id={`${id}-domains-help`}
-          className="text-[11px] text-muted-foreground"
-        >
+        <p id={`${id}-domains-help`} className="text-[11px] text-muted-foreground">
           One per line. Without any, the code has no network access.
         </p>
       </div>

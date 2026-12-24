@@ -4,12 +4,7 @@ import { eq, and } from "drizzle-orm";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { member } from "@/lib/db/schema";
-import {
-  pipelines,
-  pipelineNodes,
-  pipelineEdges,
-  datasets,
-} from "@/lib/db/pipeline-schema";
+import { pipelines, pipelineNodes, pipelineEdges, datasets } from "@/lib/db/pipeline-schema";
 import { headers } from "next/headers";
 import { isAutoInviteEnabled } from "@/lib/auto-invite";
 
@@ -45,9 +40,7 @@ type AuthOptions = { write?: boolean; withRole?: boolean; apiKey?: boolean };
 /**
  * Attempts API key authentication. Returns the verified userId or null.
  */
-async function verifyApiKey(
-  reqHeaders: Headers,
-): Promise<ApiKeyAuthResult | null> {
+async function verifyApiKey(reqHeaders: Headers): Promise<ApiKeyAuthResult | null> {
   const apiKeyHeader = reqHeaders.get("x-api-key");
   if (!apiKeyHeader) return null;
 
@@ -76,9 +69,7 @@ export async function requireAuth(): Promise<AuthError | AuthSuccessBase>;
 export async function requireAuth(
   options: AuthOptions & { apiKey: true },
 ): Promise<AuthError | AuthSuccessFull | ApiKeyAuthResult>;
-export async function requireAuth(
-  options: AuthOptions,
-): Promise<AuthError | AuthSuccessFull>;
+export async function requireAuth(options: AuthOptions): Promise<AuthError | AuthSuccessFull>;
 export async function requireAuth(
   options?: AuthOptions,
 ): Promise<AuthError | AuthSuccess | ApiKeyAuthResult> {
@@ -120,27 +111,18 @@ export async function requireAuth(
   if (!options) return base;
 
   const membership = await db.query.member.findFirst({
-    where: and(
-      eq(member.userId, session.user.id),
-      eq(member.organizationId, organizationId),
-    ),
+    where: and(eq(member.userId, session.user.id), eq(member.organizationId, organizationId)),
   });
 
   if (!membership) {
     return {
-      error: NextResponse.json(
-        { error: "Not a member of this organization" },
-        { status: 403 },
-      ),
+      error: NextResponse.json({ error: "Not a member of this organization" }, { status: 403 }),
     };
   }
 
   if (options.write && membership.role === "guest") {
     return {
-      error: NextResponse.json(
-        { error: "Insufficient permissions" },
-        { status: 403 },
-      ),
+      error: NextResponse.json({ error: "Insufficient permissions" }, { status: 403 }),
     };
   }
 
@@ -174,10 +156,7 @@ export async function requireSessionWithOrg() {
   if (!organizationId) redirect("/sign-in");
 
   const membership = await db.query.member.findFirst({
-    where: and(
-      eq(member.userId, session.user.id),
-      eq(member.organizationId, organizationId),
-    ),
+    where: and(eq(member.userId, session.user.id), eq(member.organizationId, organizationId)),
   });
   if (!membership) redirect("/sign-in");
 
@@ -223,17 +202,13 @@ export async function requirePipeline(
 >;
 export async function requirePipeline(
   pipelineId: string,
-  options:
-    | true
-    | { withGraph: true; write?: boolean; withRole?: boolean; apiKey?: false },
+  options: true | { withGraph: true; write?: boolean; withRole?: boolean; apiKey?: false },
 ): Promise<AuthError | (AuthSuccessFull & { pipeline: PipelineWithGraph })>;
 export async function requirePipeline(
   pipelineId: string,
   options: { withGraph?: false; write?: boolean; withRole: true; apiKey: true },
 ): Promise<
-  | AuthError
-  | (AuthSuccessFull & { pipeline: PipelineRow })
-  | ApiKeyPipelineResult<PipelineRow>
+  AuthError | (AuthSuccessFull & { pipeline: PipelineRow }) | ApiKeyPipelineResult<PipelineRow>
 >;
 export async function requirePipeline(
   pipelineId: string,
@@ -246,9 +221,7 @@ export async function requirePipeline(
 ): Promise<AuthError | (AuthSuccessFull & { pipeline: PipelineRow })>;
 export async function requirePipeline(
   pipelineId: string,
-  options?:
-    | false
-    | { withGraph?: false; write?: boolean; withRole?: false; apiKey?: false },
+  options?: false | { withGraph?: false; write?: boolean; withRole?: false; apiKey?: false },
 ): Promise<AuthError | (AuthSuccessBase & { pipeline: PipelineRow })>;
 export async function requirePipeline(
   pipelineId: string,
@@ -286,10 +259,7 @@ export async function requirePipeline(
 
     if (!pipeline) {
       return {
-        error: NextResponse.json(
-          { error: "Pipeline not found" },
-          { status: 404 },
-        ),
+        error: NextResponse.json({ error: "Pipeline not found" }, { status: 404 }),
       };
     }
 
@@ -302,19 +272,13 @@ export async function requirePipeline(
 
     if (!membership) {
       return {
-        error: NextResponse.json(
-          { error: "Pipeline not found" },
-          { status: 404 },
-        ),
+        error: NextResponse.json({ error: "Pipeline not found" }, { status: 404 }),
       };
     }
 
     if (opts.write && membership.role === "guest") {
       return {
-        error: NextResponse.json(
-          { error: "Insufficient permissions" },
-          { status: 403 },
-        ),
+        error: NextResponse.json({ error: "Insufficient permissions" }, { status: 403 }),
       };
     }
 
@@ -342,10 +306,7 @@ export async function requirePipeline(
 
   if (!pipeline) {
     return {
-      error: NextResponse.json(
-        { error: "Pipeline not found" },
-        { status: 404 },
-      ),
+      error: NextResponse.json({ error: "Pipeline not found" }, { status: 404 }),
     };
   }
 
@@ -363,9 +324,7 @@ export async function requireDataset(
   datasetId: string,
   options?: AuthOptions,
 ): Promise<AuthError | (AuthSuccess & { dataset: DatasetRow })> {
-  const authResult = options?.write
-    ? await requireAuth({ write: true })
-    : await requireAuth();
+  const authResult = options?.write ? await requireAuth({ write: true }) : await requireAuth();
   if ("error" in authResult) return authResult;
 
   const where = and(

@@ -25,17 +25,11 @@ function browserFlag(): string {
 const BROWSER_FLAG = browserFlag();
 
 // Pipeline names from seed definitions — if these change, tests stay in sync.
-const judge = seedPipelineDefinitions.find(
-  (d) => d.slug === "ai-as-a-judge-scoring",
-);
-const ab = seedPipelineDefinitions.find(
-  (d) => d.slug === "model-ab-comparison",
-);
+const judge = seedPipelineDefinitions.find((d) => d.slug === "ai-as-a-judge-scoring");
+const ab = seedPipelineDefinitions.find((d) => d.slug === "model-ab-comparison");
 
 if (!judge || !ab) {
-  throw new Error(
-    "Seed pipeline definitions not found — has seed-pipelines.ts changed?",
-  );
+  throw new Error("Seed pipeline definitions not found — has seed-pipelines.ts changed?");
 }
 
 export const JUDGE_PIPELINE_NAME = judge.name;
@@ -170,10 +164,7 @@ export function ensurePipeline(pipelineName: string): string {
   ab_exec("wait 1000");
 
   snap = snapshot();
-  assert(
-    snap.includes(pipelineName),
-    `"${pipelineName}" pipeline created from template`,
-  );
+  assert(snap.includes(pipelineName), `"${pipelineName}" pipeline created from template`);
   return snap;
 }
 

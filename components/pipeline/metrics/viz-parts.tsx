@@ -163,9 +163,7 @@ export function RunsTable({
       name,
       metricFormat(
         name,
-        runs
-          .map((r) => numericMetric(r, name))
-          .filter((v): v is number => v != null),
+        runs.map((r) => numericMetric(r, name)).filter((v): v is number => v != null),
       ),
     ]),
   );
@@ -192,21 +190,14 @@ export function RunsTable({
             return (
               <TableRow key={run.id}>
                 <TableCell className="font-mono">{run.id}</TableCell>
-                <TableCell className="tabular-nums">
-                  {t != null ? dateTimeLabel(t) : "—"}
-                </TableCell>
+                <TableCell className="tabular-nums">{t != null ? dateTimeLabel(t) : "—"}</TableCell>
                 <TableCell
-                  className={cn(
-                    "capitalize",
-                    run.status === "failed" && "text-destructive",
-                  )}
+                  className={cn("capitalize", run.status === "failed" && "text-destructive")}
                 >
                   {run.status}
                 </TableCell>
                 <TableCell className="text-right tabular-nums">
-                  {run.durationMs != null
-                    ? formatDuration(run.durationMs)
-                    : "—"}
+                  {run.durationMs != null ? formatDuration(run.durationMs) : "—"}
                 </TableCell>
                 {metricNames.map((name) => {
                   const v = numericMetric(run, name);
@@ -235,8 +226,7 @@ export function NoRunsYet({ className }: { className?: string }) {
         </EmptyMedia>
         <EmptyTitle>No metrics yet</EmptyTitle>
         <EmptyDescription>
-          Run this pipeline, or run it against a dataset, and its metrics show
-          up here.
+          Run this pipeline, or run it against a dataset, and its metrics show up here.
         </EmptyDescription>
       </EmptyHeader>
     </Empty>

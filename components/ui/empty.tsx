@@ -5,20 +5,12 @@ import { cn } from "@/lib/utils";
 
 function Empty({ className, ...props }: React.ComponentProps<"div">) {
   return (
-    <div
-      className={cn("flex flex-col items-center py-16 text-center", className)}
-      {...props}
-    />
+    <div className={cn("flex flex-col items-center py-16 text-center", className)} {...props} />
   );
 }
 
 function EmptyHeader({ className, ...props }: React.ComponentProps<"div">) {
-  return (
-    <div
-      className={cn("flex flex-col items-center gap-2", className)}
-      {...props}
-    />
-  );
+  return <div className={cn("flex flex-col items-center gap-2", className)} {...props} />;
 }
 
 const emptyMediaVariants = cva(
@@ -41,43 +33,19 @@ function EmptyMedia({
   variant = "default",
   ...props
 }: React.ComponentProps<"div"> & VariantProps<typeof emptyMediaVariants>) {
-  return (
-    <div
-      className={cn(emptyMediaVariants({ variant, className }))}
-      {...props}
-    />
-  );
+  return <div className={cn(emptyMediaVariants({ variant, className }))} {...props} />;
 }
 
 function EmptyTitle({ className, ...props }: React.ComponentProps<"div">) {
-  return (
-    <div
-      className={cn("text-sm font-medium text-foreground", className)}
-      {...props}
-    />
-  );
+  return <div className={cn("text-sm font-medium text-foreground", className)} {...props} />;
 }
 
 function EmptyDescription({ className, ...props }: React.ComponentProps<"p">) {
-  return (
-    <p className={cn("text-sm text-muted-foreground", className)} {...props} />
-  );
+  return <p className={cn("text-sm text-muted-foreground", className)} {...props} />;
 }
 
 function EmptyContent({ className, ...props }: React.ComponentProps<"div">) {
-  return (
-    <div
-      className={cn("mt-2 flex flex-col items-center gap-2", className)}
-      {...props}
-    />
-  );
+  return <div className={cn("mt-2 flex flex-col items-center gap-2", className)} {...props} />;
 }
 
-export {
-  Empty,
-  EmptyHeader,
-  EmptyTitle,
-  EmptyDescription,
-  EmptyContent,
-  EmptyMedia,
-};
+export { Empty, EmptyHeader, EmptyTitle, EmptyDescription, EmptyContent, EmptyMedia };

@@ -1,9 +1,4 @@
-import {
-  AbsoluteFill,
-  interpolate,
-  useCurrentFrame,
-  useVideoConfig,
-} from "remotion";
+import { AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
 import { closingLines } from "../../credits-data";
 
 export function TerminalClosingScene() {

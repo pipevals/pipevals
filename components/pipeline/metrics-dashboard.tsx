@@ -72,10 +72,7 @@ export function MetricsDashboard({ pipelineId }: { pipelineId: string }) {
     return (
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {Array.from({ length: 3 }).map((_, i) => (
-          <div
-            key={i}
-            className="flex flex-col gap-2 rounded-lg border border-border p-4"
-          >
+          <div key={i} className="flex flex-col gap-2 rounded-lg border border-border p-4">
             <div className="h-3 w-20 animate-pulse rounded bg-muted" />
             <div className="h-6 w-16 animate-pulse rounded bg-muted" />
             <div className="mt-2 h-24 w-full animate-pulse rounded bg-muted" />
@@ -95,12 +92,7 @@ export function MetricsDashboard({ pipelineId }: { pipelineId: string }) {
     );
   }
 
-  return (
-    <MetricsDashboardView
-      runs={data?.runs ?? []}
-      evalRunDataPoints={evalRunDataPoints}
-    />
-  );
+  return <MetricsDashboardView runs={data?.runs ?? []} evalRunDataPoints={evalRunDataPoints} />;
 }
 
 /** The metrics page without its data fetching. */
@@ -112,13 +104,7 @@ export function MetricsDashboardView({
   evalRunDataPoints: EvalRunDataPoint[];
 }) {
   const metricNames = useMemo(() => numericMetricNames(runs), [runs]);
-  return (
-    <AnalystGrid
-      runs={runs}
-      metricNames={metricNames}
-      evalRuns={evalRunDataPoints}
-    />
-  );
+  return <AnalystGrid runs={runs} metricNames={metricNames} evalRuns={evalRunDataPoints} />;
 }
 
 /** Names of the metrics at least one run captured as a finite number. */

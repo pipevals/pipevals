@@ -11,11 +11,7 @@ export type RunEdge = Edge;
 export type RunStatus = (typeof runStatusEnum)[number];
 export type StepResultStatus = (typeof stepResultStatusEnum)[number];
 
-const TERMINAL_RUN_STATUSES: ReadonlySet<RunStatus> = new Set([
-  "completed",
-  "failed",
-  "cancelled",
-]);
+const TERMINAL_RUN_STATUSES: ReadonlySet<RunStatus> = new Set(["completed", "failed", "cancelled"]);
 
 const CANCELLABLE_RUN_STATUSES: ReadonlySet<RunStatus> = new Set([
   "pending",
@@ -92,9 +88,7 @@ export interface RunViewerState {
   setRun: (run: RunData) => void;
 }
 
-export function buildStepStatusMap(
-  stepResults: StepResult[],
-): Record<string, StepResultStatus> {
+export function buildStepStatusMap(stepResults: StepResult[]): Record<string, StepResultStatus> {
   const map: Record<string, StepResultStatus> = {};
   for (const sr of stepResults) {
     map[sr.nodeId] = sr.status;
@@ -107,10 +101,7 @@ export function buildStepStatusMap(
  * a condition branch that wasn't taken. The walker doesn't record skipped
  * steps, so the viewer works them out with the walker's own branch rules.
  */
-export function findSkippedNodes(
-  snapshot: GraphSnapshot,
-  stepResults: StepResult[],
-): Set<string> {
+export function findSkippedNodes(snapshot: GraphSnapshot, stepResults: StepResult[]): Set<string> {
   const graph = loadGraph(snapshot);
   const resolver = new BranchResolver(new Set(["condition"]));
   const completed = new Set<string>();
@@ -119,10 +110,7 @@ export function findSkippedNodes(
     if (sr.status !== "completed") continue;
     completed.add(sr.nodeId);
     const branch = (sr.output as { branch?: unknown } | null)?.branch;
-    if (
-      graph.nodeMap.get(sr.nodeId)?.type === "condition" &&
-      typeof branch === "string"
-    ) {
+    if (graph.nodeMap.get(sr.nodeId)?.type === "condition" && typeof branch === "string") {
       resolver.recordBranchResult(sr.nodeId, branch);
     }
   }
@@ -139,10 +127,7 @@ export function findSkippedNodes(
 
 export type EdgeState = "traversed" | "active" | "inactive" | "pending";
 
-export const EDGE_STYLES: Record<
-  EdgeState,
-  { style: React.CSSProperties; animated: boolean }
-> = {
+export const EDGE_STYLES: Record<EdgeState, { style: React.CSSProperties; animated: boolean }> = {
   traversed: {
     style: { stroke: "var(--primary)", strokeWidth: 2, opacity: 1 },
     animated: false,
@@ -176,14 +161,9 @@ export function computeEdgeState(
   const targetStatus = statusMap[edge.targetNodeId];
   const sourceType = nodeTypeMap[edge.sourceNodeId];
 
-  if (
-    sourceType === "condition" &&
-    sourceStatus &&
-    sourceStatus !== "pending"
-  ) {
+  if (sourceType === "condition" && sourceStatus && sourceStatus !== "pending") {
     const sourceResult = resultMap[edge.sourceNodeId];
-    const activeBranch = (sourceResult?.output as { branch?: string } | null)
-      ?.branch;
+    const activeBranch = (sourceResult?.output as { branch?: string } | null)?.branch;
     if (activeBranch && edge.sourceHandle !== activeBranch) {
       return "inactive";
     }
@@ -191,17 +171,11 @@ export function computeEdgeState(
 
   if (sourceStatus === "skipped") return "inactive";
 
-  const sourceFinished =
-    sourceStatus === "completed" || sourceStatus === "failed";
-  const targetFinished =
-    targetStatus === "completed" || targetStatus === "failed";
+  const sourceFinished = sourceStatus === "completed" || sourceStatus === "failed";
+  const targetFinished = targetStatus === "completed" || targetStatus === "failed";
 
   if (sourceFinished && targetFinished) return "traversed";
-  if (
-    sourceFinished &&
-    (targetStatus === "running" || targetStatus === "pending")
-  )
-    return "active";
+  if (sourceFinished && (targetStatus === "running" || targetStatus === "pending")) return "active";
   if (targetStatus === "skipped") return "inactive";
   return "pending";
 }
@@ -280,10 +254,7 @@ export const useRunViewerStore = create<RunViewerState>((set) => ({
       const res = await fetch(`/api/pipelines/${pipelineId}/runs/${runId}`);
       if (!res.ok) throw new Error("Failed to load run");
       const data: RunData = await res.json();
-      const { nodes, edges } = snapshotToFlow(
-        data.graphSnapshot,
-        data.stepResults,
-      );
+      const { nodes, edges } = snapshotToFlow(data.graphSnapshot, data.stepResults);
       set({ run: data, nodes, edges, selectedNodeId: null });
     } catch (err) {
       set({

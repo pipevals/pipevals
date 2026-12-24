@@ -1,10 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import {
-  peekUpdatesPreference,
-  clearUpdatesPreference,
-} from "@/lib/updates-preference";
+import { peekUpdatesPreference, clearUpdatesPreference } from "@/lib/updates-preference";
 
 export function SyncUpdatesPreference() {
   useEffect(() => {

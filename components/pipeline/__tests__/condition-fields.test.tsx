@@ -5,10 +5,7 @@ import { ConfigPanel } from "../config-panel";
 import { usePipelineBuilderStore } from "@/lib/stores/pipeline-builder";
 
 function seed(expression = "steps.judge.object.score >= 4") {
-  usePipelineBuilderStore.setState(
-    usePipelineBuilderStore.getInitialState(),
-    true,
-  );
+  usePipelineBuilderStore.setState(usePipelineBuilderStore.getInitialState(), true);
   usePipelineBuilderStore.setState({
     selectedNodeId: "cond",
     nodes: [
@@ -42,9 +39,7 @@ describe("condition config panel", () => {
 
   test("shows the expression and exactly two branch labels", () => {
     render(<ConfigPanel />);
-    expect(screen.getByLabelText("Expression")).toHaveValue(
-      "steps.judge.object.score >= 4",
-    );
+    expect(screen.getByLabelText("Expression")).toHaveValue("steps.judge.object.score >= 4");
     expect(screen.getByLabelText("When true")).toHaveValue("true");
     expect(screen.getByLabelText("When false")).toHaveValue("false");
     expect(screen.queryByDisplayValue("legacy")).not.toBeInTheDocument();
@@ -58,12 +53,8 @@ describe("condition config panel", () => {
     await userEvent.type(field, "steps.judge.object.score >");
 
     expect(field).toHaveAttribute("aria-invalid", "true");
-    expect(field).toHaveAccessibleDescription(
-      'Expected a value after ">" at the end',
-    );
-    expect(state().nodes[0].data.config.expression).toBe(
-      "steps.judge.object.score >",
-    );
+    expect(field).toHaveAccessibleDescription('Expected a value after ">" at the end');
+    expect(state().nodes[0].data.config.expression).toBe("steps.judge.object.score >");
 
     await userEvent.type(field, " 3");
     expect(field).not.toHaveAttribute("aria-invalid");
@@ -86,9 +77,7 @@ describe("condition config panel", () => {
     expect(field).toHaveAccessibleDescription("Enter a label");
 
     await userEvent.type(field, "false");
-    expect(field).toHaveAccessibleDescription(
-      "The two labels must be different",
-    );
+    expect(field).toHaveAccessibleDescription("The two labels must be different");
     expect(handles()[0]).not.toBe("false");
     expect(state().edges[0].sourceHandle).not.toBe("false");
 

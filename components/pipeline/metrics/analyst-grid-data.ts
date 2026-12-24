@@ -47,10 +47,7 @@ export function rankBins(
     let end = start;
     while (end + 1 < n && present[end + 1].good === present[start].good) end++;
     const rank = (start + end) / 2;
-    const bin =
-      n === 1
-        ? bins - 1
-        : Math.min(bins - 1, Math.floor(((rank + 0.5) / n) * bins));
+    const bin = n === 1 ? bins - 1 : Math.min(bins - 1, Math.floor(((rank + 0.5) / n) * bins));
     for (let k = start; k <= end; k++) out[present[k].i] = bin;
     start = end + 1;
   }
@@ -98,18 +95,14 @@ export function buildHeatmap(
     status: r.status,
     evalRunId: r.evalRunId,
   }));
-  const names = metricNames.filter((name) =>
-    timed.some((r) => numericMetric(r, name) != null),
-  );
+  const names = metricNames.filter((name) => timed.some((r) => numericMetric(r, name) != null));
   const shifts = findMetricShifts(timed, names);
 
   const rows: HeatRow[] = names.map((name) => {
     const values = timed.map((r) => numericMetric(r, name));
     const direction = metricDirection(name);
     const shift = shifts.get(name) ?? null;
-    const column = shift
-      ? columns.findIndex((c) => c.runId === shift.runId)
-      : -1;
+    const column = shift ? columns.findIndex((c) => c.runId === shift.runId) : -1;
     return {
       name,
       label: metricLabel(name),
@@ -260,10 +253,7 @@ export interface EvalTableRow {
 }
 
 /** Every eval run, newest first, each against the previous on its dataset. */
-export function evalRunTable(
-  evalRuns: EvalRunDataPoint[],
-  metricNames: string[],
-): EvalTableRow[] {
+export function evalRunTable(evalRuns: EvalRunDataPoint[], metricNames: string[]): EvalTableRow[] {
   const ordered = evalRuns
     .map((p, i) => ({ p, i, t: parseTime(p.date) }))
     .sort((a, b) => (a.t ?? a.i) - (b.t ?? b.i) || a.i - b.i);
@@ -284,9 +274,7 @@ export function evalRunTable(
           name,
           value,
           delta: hasBoth ? value - before : null,
-          kind: hasBoth
-            ? classifyChange(metricDirection(name), before, value)
-            : null,
+          kind: hasBoth ? classifyChange(metricDirection(name), before, value) : null,
         };
       }),
     });
@@ -312,9 +300,7 @@ export interface RunSummary {
 export function summarizeRuns(runs: MetricRunEntry[]): RunSummary {
   const completed = runs.filter((r) => r.status === "completed");
   const failed = runs.filter((r) => r.status === "failed").length;
-  const durations = completed
-    .map((r) => r.durationMs)
-    .filter((d): d is number => d != null);
+  const durations = completed.map((r) => r.durationMs).filter((d): d is number => d != null);
   return {
     total: runs.length,
     completed: completed.length,

@@ -1,8 +1,5 @@
 import { SANDBOX_TEMPLATES } from "./sandbox-limits";
-import type {
-  stepTypeEnum,
-  pipelineNodeTypeEnum,
-} from "@/lib/db/pipeline-schema";
+import type { stepTypeEnum, pipelineNodeTypeEnum } from "@/lib/db/pipeline-schema";
 
 export type StepType = (typeof stepTypeEnum)[number];
 export type PipelineNodeType = (typeof pipelineNodeTypeEnum)[number];

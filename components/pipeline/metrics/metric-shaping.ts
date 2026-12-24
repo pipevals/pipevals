@@ -25,9 +25,7 @@ export function metricDirection(name: string): Direction {
 
 /** "judgeScore" → "Judge score", "latencyMs" → "Latency", "p95_ms" → "P95". */
 export function metricLabel(name: string): string {
-  const base = isDurationMetric(name)
-    ? name.replace(/(?:Ms|_ms)$/, "") || name
-    : name;
+  const base = isDurationMetric(name) ? name.replace(/(?:Ms|_ms)$/, "") || name : name;
   const words = base
     .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
     .split(/[\s_-]+/)
@@ -43,10 +41,7 @@ export function metricLabel(name: string): string {
 }
 
 /** A run's value for a metric, when it captured a finite number. */
-export function numericMetric(
-  run: Pick<MetricRunEntry, "metrics">,
-  name: string,
-): number | null {
+export function numericMetric(run: Pick<MetricRunEntry, "metrics">, name: string): number | null {
   const v = run.metrics[name];
   return typeof v === "number" && Number.isFinite(v) ? v : null;
 }
@@ -260,9 +255,7 @@ export function findMetricShifts(
   names: string[],
   options: ShiftOptions = {},
 ): Map<string, MetricShift | null> {
-  const aligned = runs.filter((run) =>
-    names.every((name) => numericMetric(run, name) != null),
-  );
+  const aligned = runs.filter((run) => names.every((name) => numericMetric(run, name) != null));
   const joint =
     names.length > 1
       ? detectJointShift(
@@ -274,9 +267,7 @@ export function findMetricShifts(
   const result = new Map<string, MetricShift | null>();
   names.forEach((name, i) => {
     let found: Shift | null = joint?.shifts[i] ?? null;
-    let firstAfter: MetricRunEntry | undefined = found
-      ? aligned[joint!.index]
-      : undefined;
+    let firstAfter: MetricRunEntry | undefined = found ? aligned[joint!.index] : undefined;
     if (!found) {
       const own = runs.filter((run) => numericMetric(run, name) != null);
       found = detectShift(
@@ -286,9 +277,7 @@ export function findMetricShifts(
       firstAfter = found ? own[found.index] : undefined;
     }
     const t = firstAfter ? parseTime(firstAfter.createdAt) : null;
-    const kind = found
-      ? classifyChange(metricDirection(name), found.before, found.after)
-      : "flat";
+    const kind = found ? classifyChange(metricDirection(name), found.before, found.after) : "flat";
     result.set(
       name,
       found && firstAfter && t != null && kind !== "flat"
@@ -332,10 +321,7 @@ export function dayLabel(t: number, { timeZone }: DateFormatOptions = {}) {
   });
 }
 
-export function dateTimeLabel(
-  t: number,
-  { timeZone }: DateFormatOptions = {},
-): string {
+export function dateTimeLabel(t: number, { timeZone }: DateFormatOptions = {}): string {
   return new Date(t).toLocaleString("en-US", {
     month: "short",
     day: "numeric",
@@ -365,7 +351,5 @@ export function dayTicks(start: number, end: number, stepDays = 7): number[] {
 }
 
 export function sortByTime<T extends { createdAt: string }>(runs: T[]): T[] {
-  return [...runs].sort(
-    (a, b) => (parseTime(a.createdAt) ?? 0) - (parseTime(b.createdAt) ?? 0),
-  );
+  return [...runs].sort((a, b) => (parseTime(a.createdAt) ?? 0) - (parseTime(b.createdAt) ?? 0));
 }

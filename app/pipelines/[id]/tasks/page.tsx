@@ -5,11 +5,7 @@ import { PipelineSubNav } from "@/components/pipeline/pipeline-sub-nav";
 import { TasksPageContent } from "@/components/pipeline/tasks-page-content";
 import { RoleInit } from "@/components/role-init";
 
-export default async function TasksPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+export default async function TasksPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
 
   const result = await requirePipeline(id, { withRole: true });

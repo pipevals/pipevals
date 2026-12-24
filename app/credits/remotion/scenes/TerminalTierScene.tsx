@@ -1,9 +1,4 @@
-import {
-  AbsoluteFill,
-  interpolate,
-  useCurrentFrame,
-  useVideoConfig,
-} from "remotion";
+import { AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
 import type { CreditTier } from "../../credits-data";
 
 export function TerminalTierScene({ tier }: { tier: CreditTier }) {
@@ -39,12 +34,10 @@ export function TerminalTierScene({ tier }: { tier: CreditTier }) {
 
       {tier.entries.map((entry, i) => {
         const lineDelay = 10 + i * 8;
-        const lineOpacity = interpolate(
-          frame,
-          [lineDelay, lineDelay + 6],
-          [0, 1],
-          { extrapolateLeft: "clamp", extrapolateRight: "clamp" },
-        );
+        const lineOpacity = interpolate(frame, [lineDelay, lineDelay + 6], [0, 1], {
+          extrapolateLeft: "clamp",
+          extrapolateRight: "clamp",
+        });
 
         return (
           <div

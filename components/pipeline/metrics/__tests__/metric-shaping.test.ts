@@ -95,9 +95,7 @@ describe("classifyChange", () => {
 
 describe("detectShift", () => {
   test("finds a step change in level", () => {
-    const values = [
-      0.6, 0.62, 0.58, 0.61, 0.59, 0.6, 0.63, 0.78, 0.8, 0.77, 0.79, 0.81, 0.78,
-    ];
+    const values = [0.6, 0.62, 0.58, 0.61, 0.59, 0.6, 0.63, 0.78, 0.8, 0.77, 0.79, 0.81, 0.78];
     const shift = detectShift(values);
     expect(shift?.index).toBe(7);
     expect(shift?.before).toBeCloseTo(0.604, 3);
@@ -159,11 +157,7 @@ describe("findMetricShifts", () => {
   );
 
   test("dates a shared shift by the first run after it", () => {
-    const shifts = findMetricShifts(runs, [
-      "accuracy",
-      "relevance",
-      "latencyMs",
-    ]);
+    const shifts = findMetricShifts(runs, ["accuracy", "relevance", "latencyMs"]);
     expect(shifts.get("accuracy")?.runId).toBe("2026-11-15T12:00:00Z");
     expect(shifts.get("relevance")?.runId).toBe("2026-11-15T12:00:00Z");
     expect(shifts.get("accuracy")?.kind).toBe("better");
@@ -175,9 +169,7 @@ describe("findMetricShifts", () => {
       ...r,
       metrics: { latencyMs: i < 5 ? 1500 + (i % 2) * 20 : 2400 + (i % 2) * 20 },
     }));
-    expect(findMetricShifts(slower, ["latencyMs"]).get("latencyMs")?.kind).toBe(
-      "worse",
-    );
+    expect(findMetricShifts(slower, ["latencyMs"]).get("latencyMs")?.kind).toBe("worse");
   });
 });
 

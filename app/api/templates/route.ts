@@ -47,10 +47,7 @@ export async function POST(request: Request) {
 
   const parsed = createTemplateSchema.safeParse(await request.json());
   if (!parsed.success) {
-    return NextResponse.json(
-      { error: parsed.error.issues[0].message },
-      { status: 400 },
-    );
+    return NextResponse.json({ error: parsed.error.issues[0].message }, { status: 400 });
   }
 
   const { name, description, graphSnapshot, triggerSchema } = parsed.data;
@@ -73,18 +70,13 @@ export async function POST(request: Request) {
     return NextResponse.json(template, { status: 201 });
   } catch (err) {
     const cause =
-      err instanceof Error
-        ? (err.cause as Record<string, unknown> | undefined)
-        : undefined;
+      err instanceof Error ? (err.cause as Record<string, unknown> | undefined) : undefined;
     const constraint =
       (err as Record<string, unknown>).constraint_name ??
       (err as Record<string, unknown>).constraint ??
       cause?.constraint_name ??
       cause?.constraint;
-    if (
-      constraint === "tmpl_slug_org_uidx" ||
-      constraint === "tmpl_slug_builtin_uidx"
-    ) {
+    if (constraint === "tmpl_slug_org_uidx" || constraint === "tmpl_slug_builtin_uidx") {
       return NextResponse.json(
         { error: "A template with this slug already exists" },
         { status: 409 },

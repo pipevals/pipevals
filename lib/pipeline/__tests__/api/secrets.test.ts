@@ -12,12 +12,9 @@ import {
 process.env.SECRETS_ENCRYPTION_KEY = randomBytes(32).toString("base64");
 const { db } = await setupMocks();
 
-const { GET: listSecrets, POST: createSecret } =
-  await import("@/app/api/secrets/route");
-const { PUT: updateSecret, DELETE: deleteSecret } =
-  await import("@/app/api/secrets/[name]/route");
-const { resolveSecrets, SecretNotFoundError } =
-  await import("@/lib/secrets/store");
+const { GET: listSecrets, POST: createSecret } = await import("@/app/api/secrets/route");
+const { PUT: updateSecret, DELETE: deleteSecret } = await import("@/app/api/secrets/[name]/route");
+const { resolveSecrets, SecretNotFoundError } = await import("@/lib/secrets/store");
 const { orgSecrets } = await import("@/lib/db/secrets-schema");
 
 let owner: TestContext;
@@ -36,12 +33,9 @@ const params = (name: string) => ({ params: Promise.resolve({ name }) });
 
 beforeAll(async () => {
   owner = await createAuthenticatedUser();
-  adminHeaders = (await createMemberInOrg(owner.organizationId, "admin"))
-    .headers;
-  memberHeaders = (await createMemberInOrg(owner.organizationId, "member"))
-    .headers;
-  guestHeaders = (await createMemberInOrg(owner.organizationId, "guest"))
-    .headers;
+  adminHeaders = (await createMemberInOrg(owner.organizationId, "admin")).headers;
+  memberHeaders = (await createMemberInOrg(owner.organizationId, "member")).headers;
+  guestHeaders = (await createMemberInOrg(owner.organizationId, "guest")).headers;
 });
 
 beforeEach(async () => {
@@ -51,17 +45,10 @@ beforeEach(async () => {
 
 describe("POST /api/secrets", () => {
   test("stores the value encrypted and never returns it", async () => {
-    const res = await createSecret(
-      json("POST", { name: "SEARCH_KEY", value: "sk-live-123456" }),
-    );
+    const res = await createSecret(json("POST", { name: "SEARCH_KEY", value: "sk-live-123456" }));
     expect(res.status).toBe(201);
     const body = await res.json();
-    expect(Object.keys(body).sort()).toEqual([
-      "createdAt",
-      "lastUsedAt",
-      "name",
-      "updatedAt",
-    ]);
+    expect(Object.keys(body).sort()).toEqual(["createdAt", "lastUsedAt", "name", "updatedAt"]);
 
     const [row] = await db.select().from(orgSecrets);
     expect(row.ciphertext).not.toContain("sk-live");
@@ -105,9 +92,7 @@ describe("POST /api/secrets", () => {
     try {
       const res = await createSecret(json("POST", { name: "KEY", value: "x" }));
       expect(res.status).toBe(503);
-      expect((await res.json()).error).toBe(
-        "Secrets are not configured on this deployment",
-      );
+      expect((await res.json()).error).toBe("Secrets are not configured on this deployment");
       expect(await db.select().from(orgSecrets)).toHaveLength(0);
     } finally {
       process.env.SECRETS_ENCRYPTION_KEY = key;
@@ -124,10 +109,7 @@ describe("GET /api/secrets", () => {
     const res = await listSecrets();
     expect(res.status).toBe(200);
     const { secrets } = await res.json();
-    expect(secrets.map((s: { name: string }) => s.name)).toEqual([
-      "A_KEY",
-      "B_KEY",
-    ]);
+    expect(secrets.map((s: { name: string }) => s.name)).toEqual(["A_KEY", "B_KEY"]);
     expect(JSON.stringify(secrets)).not.toContain("value-");
   });
 
@@ -152,15 +134,10 @@ describe("PUT and DELETE /api/secrets/:name", () => {
     ).json();
     await new Promise((r) => setTimeout(r, 5));
 
-    const res = await updateSecret(
-      json("PUT", { value: "new-value" }),
-      params("KEY"),
-    );
+    const res = await updateSecret(json("PUT", { value: "new-value" }), params("KEY"));
     expect(res.status).toBe(200);
     const updated = await res.json();
-    expect(new Date(updated.updatedAt) > new Date(created.updatedAt)).toBe(
-      true,
-    );
+    expect(new Date(updated.updatedAt) > new Date(created.updatedAt)).toBe(true);
     expect(JSON.stringify(updated)).not.toContain("new-value");
 
     const resolved = await resolveSecrets(owner.organizationId, ["KEY"]);
@@ -170,18 +147,12 @@ describe("PUT and DELETE /api/secrets/:name", () => {
   test("404 for an unknown secret", async () => {
     const res = await updateSecret(json("PUT", { value: "x" }), params("NOPE"));
     expect(res.status).toBe(404);
-    expect(
-      (await deleteSecret(new Request("http://localhost"), params("NOPE")))
-        .status,
-    ).toBe(404);
+    expect((await deleteSecret(new Request("http://localhost"), params("NOPE"))).status).toBe(404);
   });
 
   test("deletes a secret", async () => {
     await createSecret(json("POST", { name: "KEY", value: "x" }));
-    const res = await deleteSecret(
-      new Request("http://localhost"),
-      params("KEY"),
-    );
+    const res = await deleteSecret(new Request("http://localhost"), params("KEY"));
     expect(res.status).toBe(204);
     expect(await db.select().from(orgSecrets)).toHaveLength(0);
   });
@@ -189,13 +160,8 @@ describe("PUT and DELETE /api/secrets/:name", () => {
   test("members can't change or delete secrets", async () => {
     await createSecret(json("POST", { name: "KEY", value: "x" }));
     setActiveHeaders(memberHeaders);
-    expect(
-      (await updateSecret(json("PUT", { value: "y" }), params("KEY"))).status,
-    ).toBe(403);
-    expect(
-      (await deleteSecret(new Request("http://localhost"), params("KEY")))
-        .status,
-    ).toBe(403);
+    expect((await updateSecret(json("PUT", { value: "y" }), params("KEY"))).status).toBe(403);
+    expect((await deleteSecret(new Request("http://localhost"), params("KEY"))).status).toBe(403);
   });
 });
 
@@ -215,17 +181,15 @@ describe("resolveSecrets", () => {
   test("an unknown name fails with the spec's message", async () => {
     const promise = resolveSecrets(owner.organizationId, ["MISSING"]);
     await expect(promise).rejects.toBeInstanceOf(SecretNotFoundError);
-    await expect(promise).rejects.toThrow(
-      "Secret MISSING is not defined in this organization",
-    );
+    await expect(promise).rejects.toThrow("Secret MISSING is not defined in this organization");
   });
 
   test("another organization's secret isn't found", async () => {
     await createSecret(json("POST", { name: "KEY", value: "x" }));
     const other = await createAuthenticatedUser();
-    await expect(
-      resolveSecrets(other.organizationId, ["KEY"]),
-    ).rejects.toBeInstanceOf(SecretNotFoundError);
+    await expect(resolveSecrets(other.organizationId, ["KEY"])).rejects.toBeInstanceOf(
+      SecretNotFoundError,
+    );
   });
 
   test("a ciphertext copied into another organization doesn't decrypt", async () => {
@@ -240,8 +204,6 @@ describe("resolveSecrets", () => {
     await expect(resolveSecrets(other.organizationId, ["KEY"])).rejects.toThrow(
       "Secret KEY could not be decrypted",
     );
-    await db
-      .delete(orgSecrets)
-      .where(eq(orgSecrets.organizationId, other.organizationId));
+    await db.delete(orgSecrets).where(eq(orgSecrets.organizationId, other.organizationId));
   });
 });

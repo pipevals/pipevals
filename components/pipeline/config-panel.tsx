@@ -1,10 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useState } from "react";
-import {
-  usePipelineBuilderStore,
-  TRIGGER_NODE_ID,
-} from "@/lib/stores/pipeline-builder";
+import { usePipelineBuilderStore, TRIGGER_NODE_ID } from "@/lib/stores/pipeline-builder";
 import { TriggerInputsPanel } from "./trigger-inputs-panel";
 import { ModelCombobox } from "./model-combobox";
 import { Field, Input, Label, Select, Textarea } from "./config-fields";
@@ -89,11 +86,7 @@ function AiSdkFields({
           models={models}
           value={config.model}
           onValueChange={(v) => onUpdate({ model: v })}
-          hint={
-            fallback
-              ? "Add AI_GATEWAY_API_KEY for account-specific availability."
-              : undefined
-          }
+          hint={fallback ? "Add AI_GATEWAY_API_KEY for account-specific availability." : undefined}
         />
       </Field>
       <Field label="Prompt Template">
@@ -139,15 +132,11 @@ function ConditionFields({
 }) {
   const renameBranch = usePipelineBuilderStore((s) => s.renameConditionBranch);
   const id = useId();
-  const [draft, setDraft] = useState<{ index: 0 | 1; value: string } | null>(
-    null,
-  );
+  const [draft, setDraft] = useState<{ index: 0 | 1; value: string } | null>(null);
 
   const parsed = config.expression.trim() ? parse(config.expression) : null;
   const expressionError =
-    parsed && !parsed.ok
-      ? formatExpressionError(config.expression, parsed.error)
-      : null;
+    parsed && !parsed.ok ? formatExpressionError(config.expression, parsed.error) : null;
   const handles = BRANCHES.map((b, i) => config.handles[i] ?? b.fallback);
 
   const labelError = (index: 0 | 1, value: string) =>
@@ -172,9 +161,7 @@ function ConditionFields({
         <p
           id={`${id}-expression-help`}
           className={
-            expressionError
-              ? "text-[11px] text-destructive"
-              : "text-[11px] text-muted-foreground"
+            expressionError ? "text-[11px] text-destructive" : "text-[11px] text-muted-foreground"
           }
         >
           {expressionError ??
@@ -199,10 +186,7 @@ function ConditionFields({
               describedBy={error ? `${id}-branch-${index}-error` : undefined}
             />
             {error && (
-              <p
-                id={`${id}-branch-${index}-error`}
-                className="text-[11px] text-destructive"
-              >
+              <p id={`${id}-branch-${index}-error`} className="text-[11px] text-destructive">
                 {error}
               </p>
             )}
@@ -229,16 +213,12 @@ function TransformFields({
           <div key={i} className="flex gap-1">
             <Input
               value={key}
-              onChange={(v) =>
-                onUpdate({ mapping: renameKey(config.mapping, key, v) })
-              }
+              onChange={(v) => onUpdate({ mapping: renameKey(config.mapping, key, v) })}
               placeholder="output_key"
             />
             <Input
               value={path}
-              onChange={(v) =>
-                onUpdate({ mapping: { ...config.mapping, [key]: v } })
-              }
+              onChange={(v) => onUpdate({ mapping: { ...config.mapping, [key]: v } })}
               placeholder="steps.node.field"
             />
             <button
@@ -281,16 +261,12 @@ function MetricCaptureFields({
           <div key={i} className="flex gap-1">
             <Input
               value={key}
-              onChange={(v) =>
-                onUpdate({ metrics: renameKey(config.metrics, key, v) })
-              }
+              onChange={(v) => onUpdate({ metrics: renameKey(config.metrics, key, v) })}
               placeholder="accuracy"
             />
             <Input
               value={path}
-              onChange={(v) =>
-                onUpdate({ metrics: { ...config.metrics, [key]: v } })
-              }
+              onChange={(v) => onUpdate({ metrics: { ...config.metrics, [key]: v } })}
               placeholder="steps.eval.score"
             />
             <button
@@ -351,16 +327,12 @@ function HumanReviewFields({
             <div key={i} className="flex gap-1">
               <Input
                 value={key}
-                onChange={(v) =>
-                  onUpdate({ display: renameKey(config.display ?? {}, key, v) })
-                }
+                onChange={(v) => onUpdate({ display: renameKey(config.display ?? {}, key, v) })}
                 placeholder="Label"
               />
               <Input
                 value={path}
-                onChange={(v) =>
-                  onUpdate({ display: { ...config.display, [key]: v } })
-                }
+                onChange={(v) => onUpdate({ display: { ...config.display, [key]: v } })}
                 placeholder="steps.llm.text"
               />
               <button
@@ -391,10 +363,7 @@ function HumanReviewFields({
       <Field label="Rubric">
         <div className="flex flex-col gap-2">
           {rubric.map((field, i) => (
-            <div
-              key={i}
-              className="flex flex-col gap-1 rounded-md border border-border p-2"
-            >
+            <div key={i} className="flex flex-col gap-1 rounded-md border border-border p-2">
               <div className="flex gap-1">
                 <Input
                   value={field.name}
@@ -408,31 +377,23 @@ function HumanReviewFields({
                     if (v === "rating")
                       onUpdate({
                         rubric: rubric.map((f, j) =>
-                          j === i
-                            ? { ...base, type: "rating", min: 1, max: 5 }
-                            : f,
+                          j === i ? { ...base, type: "rating", min: 1, max: 5 } : f,
                         ),
                       });
                     else if (v === "boolean")
                       onUpdate({
                         rubric: rubric.map((f, j) =>
-                          j === i
-                            ? { ...base, type: "boolean", label: field.name }
-                            : f,
+                          j === i ? { ...base, type: "boolean", label: field.name } : f,
                         ),
                       });
                     else if (v === "text")
                       onUpdate({
-                        rubric: rubric.map((f, j) =>
-                          j === i ? { ...base, type: "text" } : f,
-                        ),
+                        rubric: rubric.map((f, j) => (j === i ? { ...base, type: "text" } : f)),
                       });
                     else if (v === "select")
                       onUpdate({
                         rubric: rubric.map((f, j) =>
-                          j === i
-                            ? { ...base, type: "select", options: [] }
-                            : f,
+                          j === i ? { ...base, type: "select", options: [] } : f,
                         ),
                       });
                   }}
@@ -456,17 +417,13 @@ function HumanReviewFields({
                   <Input
                     type="number"
                     value={field.min}
-                    onChange={(v) =>
-                      updateRubricField(i, { min: parseInt(v) || 1 })
-                    }
+                    onChange={(v) => updateRubricField(i, { min: parseInt(v) || 1 })}
                     placeholder="Min"
                   />
                   <Input
                     type="number"
                     value={field.max}
-                    onChange={(v) =>
-                      updateRubricField(i, { max: parseInt(v) || 5 })
-                    }
+                    onChange={(v) => updateRubricField(i, { max: parseInt(v) || 5 })}
                     placeholder="Max"
                   />
                 </div>
@@ -488,9 +445,7 @@ function HumanReviewFields({
               {field.type === "text" && (
                 <Input
                   value={field.placeholder ?? ""}
-                  onChange={(v) =>
-                    updateRubricField(i, { placeholder: v || undefined })
-                  }
+                  onChange={(v) => updateRubricField(i, { placeholder: v || undefined })}
                   placeholder="Placeholder text (optional)"
                 />
               )}
@@ -518,9 +473,7 @@ function HumanReviewFields({
         <Input
           type="number"
           value={config.requiredReviewers ?? 1}
-          onChange={(v) =>
-            onUpdate({ requiredReviewers: Math.max(1, parseInt(v) || 1) })
-          }
+          onChange={(v) => onUpdate({ requiredReviewers: Math.max(1, parseInt(v) || 1) })}
         />
       </Field>
     </>
@@ -537,8 +490,7 @@ function SlugField({
   onSlugChange: (slug: string) => void;
 }) {
   const slug = node.data.slug ?? "";
-  const isDuplicate =
-    slug !== "" && nodes.some((n) => n.id !== node.id && n.data.slug === slug);
+  const isDuplicate = slug !== "" && nodes.some((n) => n.id !== node.id && n.data.slug === slug);
 
   const ports = node.type ? portRegistry[node.type as StepType] : null;
   const primaryOutputKey = ports?.outputs[0]?.key;
@@ -546,11 +498,7 @@ function SlugField({
   return (
     <>
       <Field label="Slug">
-        <Input
-          value={slug}
-          onChange={onSlugChange}
-          placeholder="auto-derived from label"
-        />
+        <Input value={slug} onChange={onSlugChange} placeholder="auto-derived from label" />
         {isDuplicate && (
           <p className="mt-0.5 text-[10px] text-destructive">
             Duplicate slug &mdash; another node already uses &ldquo;{slug}
@@ -611,29 +559,16 @@ export function ConfigPanel() {
           />
         </Field>
 
-        <SlugField
-          node={node}
-          nodes={nodes}
-          onSlugChange={(v) => updateNodeSlug(node.id, v)}
-        />
+        <SlugField node={node} nodes={nodes} onSlugChange={(v) => updateNodeSlug(node.id, v)} />
 
         {type === "api_request" && (
-          <ApiRequestFields
-            config={config as unknown as ApiRequestConfig}
-            onUpdate={onUpdate}
-          />
+          <ApiRequestFields config={config as unknown as ApiRequestConfig} onUpdate={onUpdate} />
         )}
         {type === "ai_sdk" && (
-          <AiSdkFields
-            config={config as unknown as AiSdkConfig}
-            onUpdate={onUpdate}
-          />
+          <AiSdkFields config={config as unknown as AiSdkConfig} onUpdate={onUpdate} />
         )}
         {type === "sandbox" && (
-          <SandboxFields
-            config={config as unknown as SandboxConfig}
-            onUpdate={onUpdate}
-          />
+          <SandboxFields config={config as unknown as SandboxConfig} onUpdate={onUpdate} />
         )}
         {type === "condition" && (
           <ConditionFields
@@ -644,10 +579,7 @@ export function ConfigPanel() {
           />
         )}
         {type === "transform" && (
-          <TransformFields
-            config={config as unknown as TransformConfig}
-            onUpdate={onUpdate}
-          />
+          <TransformFields config={config as unknown as TransformConfig} onUpdate={onUpdate} />
         )}
         {type === "metric_capture" && (
           <MetricCaptureFields
@@ -656,10 +588,7 @@ export function ConfigPanel() {
           />
         )}
         {type === "human_review" && (
-          <HumanReviewFields
-            config={config as unknown as HumanReviewConfig}
-            onUpdate={onUpdate}
-          />
+          <HumanReviewFields config={config as unknown as HumanReviewConfig} onUpdate={onUpdate} />
         )}
       </div>
     </aside>

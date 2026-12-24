@@ -14,15 +14,12 @@ function RatingInput({
 }) {
   const count = field.max - field.min + 1;
   const scores = Array.from({ length: count }, (_, i) => field.min + i);
-  const pct =
-    value != null ? ((value - field.min) / (field.max - field.min)) * 100 : 0;
+  const pct = value != null ? ((value - field.min) / (field.max - field.min)) * 100 : 0;
 
   return (
     <div className="rounded border border-border bg-background p-3">
       <div className="mb-2 flex items-center justify-between">
-        <span className="text-xs font-medium text-foreground">
-          {field.label ?? field.name}
-        </span>
+        <span className="text-xs font-medium text-foreground">{field.label ?? field.name}</span>
         {value != null && (
           <span className="font-mono text-xs font-semibold text-foreground">
             {value}/{field.max}
@@ -67,9 +64,7 @@ function BooleanInput({
 }) {
   return (
     <div className="rounded border border-border bg-background p-3">
-      <span className="mb-2 block text-xs font-medium text-foreground">
-        {field.label}
-      </span>
+      <span className="mb-2 block text-xs font-medium text-foreground">{field.label}</span>
       <div className="flex gap-2">
         {[true, false].map((opt) => (
           <button
@@ -155,14 +150,7 @@ export function TaskScoringReadonly({
   rubric: RubricField[];
   values: Record<string, unknown>;
 }) {
-  return (
-    <TaskScoringForm
-      rubric={rubric}
-      values={values}
-      onChange={() => {}}
-      disabled
-    />
-  );
+  return <TaskScoringForm rubric={rubric} values={values} onChange={() => {}} disabled />;
 }
 
 export function TaskScoringForm({
@@ -177,11 +165,7 @@ export function TaskScoringForm({
   disabled?: boolean;
 }) {
   if (rubric.length === 0) {
-    return (
-      <div className="p-6 text-xs text-muted-foreground">
-        No rubric fields configured.
-      </div>
-    );
+    return <div className="p-6 text-xs text-muted-foreground">No rubric fields configured.</div>;
   }
 
   // Use a grid for rating fields, stacked for others

@@ -92,16 +92,10 @@ describe("parseBlocks", () => {
 describe("ShapeSummary", () => {
   test("shows text output as prose with usage chips", () => {
     renderWithProviders(
-      <ShapeSummary
-        value={generateOutput}
-        label="Output"
-        rootPath="steps.generate"
-      />,
+      <ShapeSummary value={generateOutput} label="Output" rootPath="steps.generate" />,
     );
 
-    expect(
-      screen.getByText("Canberra", { selector: "strong" }),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Canberra", { selector: "strong" })).toBeInTheDocument();
     const usage = screen.getByRole("list", { name: "Usage" });
     expect(usage).toHaveTextContent("In412");
     expect(usage).toHaveTextContent("Out168");
@@ -110,13 +104,7 @@ describe("ShapeSummary", () => {
 
   test("Raw swaps the summary for the tree and back", async () => {
     const user = userEvent.setup();
-    renderWithProviders(
-      <ShapeSummary
-        value={judgeOutput}
-        label="Output"
-        rootPath="steps.judge"
-      />,
-    );
+    renderWithProviders(<ShapeSummary value={judgeOutput} label="Output" rootPath="steps.judge" />);
     const raw = screen.getByRole("button", { name: "Raw Output" });
     expect(raw).toHaveAttribute("aria-pressed", "false");
     expect(screen.queryByRole("list", { name: "Output" })).toBeNull();
@@ -132,11 +120,7 @@ describe("ShapeSummary", () => {
   test("field names copy their dot-paths", async () => {
     const user = userEvent.setup();
     renderWithProviders(
-      <ShapeSummary
-        value={metricCaptureOutput}
-        label="Output"
-        rootPath="steps.capture"
-      />,
+      <ShapeSummary value={metricCaptureOutput} label="Output" rootPath="steps.capture" />,
     );
 
     await user.click(
@@ -144,9 +128,7 @@ describe("ShapeSummary", () => {
         name: "Copy path steps.capture.metrics.accuracy",
       }),
     );
-    expect(await navigator.clipboard.readText()).toBe(
-      "steps.capture.metrics.accuracy",
-    );
+    expect(await navigator.clipboard.readText()).toBe("steps.capture.metrics.accuracy");
   });
 
   test("an error leads with its message and hides the stack until asked", async () => {
@@ -170,11 +152,7 @@ describe("ShapeSummary", () => {
 
   test("an unknown shape falls back to the tree, without a Raw toggle", () => {
     renderWithProviders(
-      <ShapeSummary
-        value={datasetItems}
-        label="Output"
-        rootPath="steps.load_items"
-      />,
+      <ShapeSummary value={datasetItems} label="Output" rootPath="steps.load_items" />,
     );
 
     expect(screen.getByRole("list", { name: "Output" })).toBeInTheDocument();

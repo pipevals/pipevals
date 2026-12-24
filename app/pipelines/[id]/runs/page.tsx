@@ -2,18 +2,11 @@ import { redirect } from "next/navigation";
 import { requirePipeline } from "@/lib/api/auth";
 import { AppHeader } from "@/components/app-header";
 import { PipelineSubNav } from "@/components/pipeline/pipeline-sub-nav";
-import {
-  RunListPageContent,
-  TriggerRunButton,
-} from "@/components/pipeline/run-list-page-content";
+import { RunListPageContent, TriggerRunButton } from "@/components/pipeline/run-list-page-content";
 import { RoleInit } from "@/components/role-init";
 import { normalizeTriggerSchema } from "@/lib/pipeline/utils/trigger-schema";
 
-export default async function RunListPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+export default async function RunListPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
 
   const result = await requirePipeline(id, { withRole: true });

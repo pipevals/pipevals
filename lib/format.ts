@@ -42,10 +42,6 @@ export function computeDuration(
   if (!startedAt) return "—";
   const start = DateTime.fromISO(startedAt);
   if (!start.isValid) return "—";
-  const end = completedAt
-    ? DateTime.fromISO(completedAt)
-    : isLive
-      ? DateTime.now()
-      : start;
+  const end = completedAt ? DateTime.fromISO(completedAt) : isLive ? DateTime.now() : start;
   return formatDuration(end.diff(start).toMillis());
 }

@@ -45,7 +45,5 @@ export async function GET() {
   }
 
   const models = await fetchPublicModels();
-  return NextResponse.json(
-    models.length > 0 ? { models, fallback: true } : { models: [] },
-  );
+  return NextResponse.json(models.length > 0 ? { models, fallback: true } : { models: [] });
 }

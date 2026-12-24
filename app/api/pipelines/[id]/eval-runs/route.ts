@@ -1,12 +1,7 @@
 import { NextResponse } from "next/server";
 import { desc, eq, and, count } from "drizzle-orm";
 import { db } from "@/lib/db";
-import {
-  datasets,
-  datasetItems,
-  evalRuns,
-  pipelineRuns,
-} from "@/lib/db/pipeline-schema";
+import { datasets, datasetItems, evalRuns, pipelineRuns } from "@/lib/db/pipeline-schema";
 import { requirePipeline } from "@/lib/api/auth";
 import { parsePagination, paginatedResponse } from "@/lib/api/pagination";
 import { start } from "workflow/api";
@@ -31,18 +26,12 @@ export async function POST(request: Request, { params }: RouteParams) {
 
   const body = await request.json().catch(() => null);
   if (!body || typeof body.datasetId !== "string") {
-    return NextResponse.json(
-      { error: "datasetId is required" },
-      { status: 400 },
-    );
+    return NextResponse.json({ error: "datasetId is required" }, { status: 400 });
   }
 
   // Load dataset and verify org ownership
   const dataset = await db.query.datasets.findFirst({
-    where: and(
-      eq(datasets.id, body.datasetId),
-      eq(datasets.organizationId, result.organizationId),
-    ),
+    where: and(eq(datasets.id, body.datasetId), eq(datasets.organizationId, result.organizationId)),
   });
 
   if (!dataset) {
@@ -50,22 +39,14 @@ export async function POST(request: Request, { params }: RouteParams) {
   }
 
   // Load dataset items
-  const items = await db
-    .select()
-    .from(datasetItems)
-    .where(eq(datasetItems.datasetId, dataset.id));
+  const items = await db.select().from(datasetItems).where(eq(datasetItems.datasetId, dataset.id));
 
   if (items.length === 0) {
-    return NextResponse.json(
-      { error: "Dataset has no items" },
-      { status: 400 },
-    );
+    return NextResponse.json({ error: "Dataset has no items" }, { status: 400 });
   }
 
   // Schema compatibility check: exact key match
-  const pipelineKeys = Object.keys(
-    normalizeTriggerSchema(result.pipeline.triggerSchema),
-  ).sort();
+  const pipelineKeys = Object.keys(normalizeTriggerSchema(result.pipeline.triggerSchema)).sort();
   const datasetKeys = Object.keys(dataset.schema).sort();
 
   if (
@@ -81,15 +62,9 @@ export async function POST(request: Request, { params }: RouteParams) {
   }
 
   // Build graph snapshot (shared across all runs)
-  const graphSnapshot = buildGraphSnapshot(
-    result.pipeline.nodes,
-    result.pipeline.edges,
-  );
+  const graphSnapshot = buildGraphSnapshot(result.pipeline.nodes, result.pipeline.edges);
   if (!graphSnapshot) {
-    return NextResponse.json(
-      { error: "Pipeline has no nodes to execute" },
-      { status: 400 },
-    );
+    return NextResponse.json({ error: "Pipeline has no nodes to execute" }, { status: 400 });
   }
 
   // Create eval run
@@ -117,10 +92,7 @@ export async function POST(request: Request, { params }: RouteParams) {
   // the request no longer grows with the dataset. The status is saved before
   // the starter runs, while the pool is still idle; afterwards the refresh's
   // transaction waits behind the first items' writes.
-  await db
-    .update(evalRuns)
-    .set({ startedAt: new Date() })
-    .where(eq(evalRuns.id, evalRun.id));
+  await db.update(evalRuns).set({ startedAt: new Date() }).where(eq(evalRuns.id, evalRun.id));
   await refreshEvalRunStatus(evalRun.id);
   try {
     await start(startEvalRunWorkflow, [evalRun.id]);

@@ -85,8 +85,6 @@ describe("metricCaptureHandler", () => {
     };
     const input: StepInput = { steps: {}, trigger: {} };
 
-    await expect(metricCaptureHandler(config, input)).rejects.toThrow(
-      "Cannot resolve dot-path",
-    );
+    await expect(metricCaptureHandler(config, input)).rejects.toThrow("Cannot resolve dot-path");
   });
 });

@@ -1,18 +1,11 @@
 import { describe, expect, test, beforeAll } from "bun:test";
-import {
-  setupMocks,
-  setActiveHeaders,
-  createAuthenticatedUser,
-  type TestContext,
-} from "./setup";
+import { setupMocks, setActiveHeaders, createAuthenticatedUser, type TestContext } from "./setup";
 import { eq } from "drizzle-orm";
 
 const { db: testDb, mockWorkflowStart } = await setupMocks();
 
-const { POST: triggerRun, GET: listRuns } =
-  await import("@/app/api/pipelines/[id]/runs/route");
-const { GET: getRun } =
-  await import("@/app/api/pipelines/[id]/runs/[runId]/route");
+const { POST: triggerRun, GET: listRuns } = await import("@/app/api/pipelines/[id]/runs/route");
+const { GET: getRun } = await import("@/app/api/pipelines/[id]/runs/[runId]/route");
 const { pipelines, pipelineNodes, pipelineEdges, pipelineRuns, stepResults } =
   await import("@/lib/db/pipeline-schema");
 
@@ -134,9 +127,7 @@ describe("run endpoints (PGlite integration)", () => {
       );
       const run = await runRes.json();
 
-      const snapshotNodeIds = run.graphSnapshot.nodes.map(
-        (n: { id: string }) => n.id,
-      );
+      const snapshotNodeIds = run.graphSnapshot.nodes.map((n: { id: string }) => n.id);
       expect(snapshotNodeIds).not.toContain(triggerNodeId);
       expect(snapshotNodeIds).toContain(stepNodeId);
       expect(run.graphSnapshot.edges).toHaveLength(0);
@@ -163,10 +154,7 @@ describe("run endpoints (PGlite integration)", () => {
       await testDb
         .update(pipelines)
         .set({
-          triggerSchema: [{ name: "prompt" }] as unknown as Record<
-            string,
-            unknown
-          >,
+          triggerSchema: [{ name: "prompt" }] as unknown as Record<string, unknown>,
         })
         .where(eq(pipelines.id, pipelineId));
 
@@ -205,19 +193,14 @@ describe("run endpoints (PGlite integration)", () => {
         await triggerRun(req, runsParams(pipelineId));
       }
 
-      const res = await listRuns(
-        new Request("http://localhost/runs"),
-        runsParams(pipelineId),
-      );
+      const res = await listRuns(new Request("http://localhost/runs"), runsParams(pipelineId));
       expect(res.status).toBe(200);
 
       const { data, totalCount } = await res.json();
       expect(data.length).toBeGreaterThanOrEqual(2);
       expect(totalCount).toBeGreaterThanOrEqual(2);
 
-      const dates = data.map((r: { createdAt: string }) =>
-        new Date(r.createdAt).getTime(),
-      );
+      const dates = data.map((r: { createdAt: string }) => new Date(r.createdAt).getTime());
       for (let i = 1; i < dates.length; i++) {
         expect(dates[i - 1]).toBeGreaterThanOrEqual(dates[i]);
       }
@@ -244,10 +227,7 @@ describe("run endpoints (PGlite integration)", () => {
         durationMs: 42,
       });
 
-      const res = await getRun(
-        new Request("http://localhost"),
-        runDetailParams(pipelineId, runId),
-      );
+      const res = await getRun(new Request("http://localhost"), runDetailParams(pipelineId, runId));
       expect(res.status).toBe(200);
 
       const data = await res.json();

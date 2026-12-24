@@ -53,9 +53,7 @@ export function TriggerWithPayloadDialog({
   const open = isControlled ? controlledOpen : internalOpen;
   const setOpen = isControlled ? controlledOnOpenChange : setInternalOpen;
   const [json, setJson] = useState(() => {
-    const defaultJson = defaultPayload
-      ? JSON.stringify(defaultPayload, null, 2)
-      : "{}";
+    const defaultJson = defaultPayload ? JSON.stringify(defaultPayload, null, 2) : "{}";
     return readStored(pipelineId) ?? defaultJson;
   });
   const [error, setError] = useState<string | null>(null);
@@ -106,9 +104,7 @@ export function TriggerWithPayloadDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Trigger with payload</DialogTitle>
-          <DialogDescription>
-            Enter a JSON payload to pass to the pipeline run.
-          </DialogDescription>
+          <DialogDescription>Enter a JSON payload to pass to the pipeline run.</DialogDescription>
         </DialogHeader>
         <div className="grid gap-1.5">
           <textarea

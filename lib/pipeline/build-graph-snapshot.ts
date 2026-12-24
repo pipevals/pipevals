@@ -43,16 +43,11 @@ export interface GraphSnapshot {
  *
  * Returns null if no executable nodes remain.
  */
-export function buildGraphSnapshot(
-  nodes: NodeRow[],
-  edges: EdgeRow[],
-): GraphSnapshot | null {
+export function buildGraphSnapshot(nodes: NodeRow[], edges: EdgeRow[]): GraphSnapshot | null {
   const executableNodes = nodes.filter((n) => n.type !== "trigger");
   if (executableNodes.length === 0) return null;
 
-  const triggerNodeIds = new Set(
-    nodes.filter((n) => n.type === "trigger").map((n) => n.id),
-  );
+  const triggerNodeIds = new Set(nodes.filter((n) => n.type === "trigger").map((n) => n.id));
 
   return {
     nodes: executableNodes.map((n) => ({
@@ -65,11 +60,7 @@ export function buildGraphSnapshot(
       positionY: n.positionY,
     })),
     edges: edges
-      .filter(
-        (e) =>
-          !triggerNodeIds.has(e.sourceNodeId) &&
-          !triggerNodeIds.has(e.targetNodeId),
-      )
+      .filter((e) => !triggerNodeIds.has(e.sourceNodeId) && !triggerNodeIds.has(e.targetNodeId))
       .map((e) => ({
         id: e.id,
         sourceNodeId: e.sourceNodeId,

@@ -1,16 +1,10 @@
 import { describe, expect, test, beforeAll } from "bun:test";
-import {
-  setupMocks,
-  setActiveHeaders,
-  createAuthenticatedUser,
-  type TestContext,
-} from "./setup";
+import { setupMocks, setActiveHeaders, createAuthenticatedUser, type TestContext } from "./setup";
 
 const { db: testDb } = await setupMocks();
 
 const { GET: listTasks } = await import("@/app/api/pipelines/[id]/tasks/route");
-const { pipelines, pipelineRuns, tasks } =
-  await import("@/lib/db/pipeline-schema");
+const { pipelines, pipelineRuns, tasks } = await import("@/lib/db/pipeline-schema");
 
 type TaskStatus = (typeof tasks.$inferInsert)["status"];
 
@@ -64,11 +58,7 @@ describe("GET /api/pipelines/:id/tasks status filter", () => {
   });
 
   test("returns every task without a filter", async () => {
-    expect(await fetchStatuses()).toEqual([
-      "cancelled",
-      "completed",
-      "pending",
-    ]);
+    expect(await fetchStatuses()).toEqual(["cancelled", "completed", "pending"]);
   });
 
   test.each(["pending", "completed", "cancelled"])(
@@ -79,10 +69,6 @@ describe("GET /api/pipelines/:id/tasks status filter", () => {
   );
 
   test("ignores an unknown status", async () => {
-    expect(await fetchStatuses("?status=archived")).toEqual([
-      "cancelled",
-      "completed",
-      "pending",
-    ]);
+    expect(await fetchStatuses("?status=archived")).toEqual(["cancelled", "completed", "pending"]);
   });
 });

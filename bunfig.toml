@@ -5,6 +5,7 @@
 preload = ["./lib/__tests__/setup-dom.ts", "./lib/__tests__/setup-matchers.ts"]
 
 [fmt]
+printWidth = 100
 # Generated or tool-managed: OpenSpec specs and skills, drizzle-kit snapshots,
 # and Claude Code's folder (OpenSpec's skill links, local settings that bun fmt
 # would otherwise check, since it doesn't read the global git ignore).

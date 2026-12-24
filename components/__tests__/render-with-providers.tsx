@@ -54,11 +54,6 @@ export function jsonResponse(body: unknown, status = 200): Response {
 
 /** The URL of a `fetch` call, whatever form its input took. */
 export function requestUrl(input: RequestInfo | URL): URL {
-  const raw =
-    typeof input === "string"
-      ? input
-      : input instanceof URL
-        ? input.href
-        : input.url;
+  const raw = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
   return new URL(raw, "http://localhost");
 }

@@ -33,11 +33,7 @@ export default async function PipelineEditorPage({ params }: Props) {
     <div className="flex h-screen flex-col overflow-hidden">
       <RoleInit role={role} />
       <AppHeader user={session.user} />
-      <PipelineSubNav
-        pipelineId={id}
-        pipelineSlug={pipeline.slug}
-        actions={<PipelineToolbar />}
-      />
+      <PipelineSubNav pipelineId={id} pipelineSlug={pipeline.slug} actions={<PipelineToolbar />} />
       <PipelineEditor pipelineId={id} sandboxEnabled={sandboxStepsEnabled()} />
     </div>
   );

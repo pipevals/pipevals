@@ -4,18 +4,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyTitle,
-} from "@/components/ui/empty";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import Link from "next/link";
 import { handleApiError } from "@/lib/handle-api-error";
 import { useDatasetLookup } from "@/components/dataset/use-dataset-lookup";
@@ -93,9 +83,7 @@ export function DatasetPickerDialog({
               <EmptyTitle>No compatible datasets</EmptyTitle>
               <EmptyDescription>
                 No datasets match this pipeline&apos;s schema keys:{" "}
-                <code className="font-mono text-xs">
-                  {pipelineKeys.join(", ") || "(none)"}
-                </code>
+                <code className="font-mono text-xs">{pipelineKeys.join(", ") || "(none)"}</code>
               </EmptyDescription>
             </EmptyHeader>
             <Button size="sm" variant="outline" asChild className="mt-4">
@@ -120,25 +108,15 @@ export function DatasetPickerDialog({
                   }`}
                 >
                   <span className="font-medium text-foreground">{d.name}</span>
-                  <span className="block text-muted-foreground mt-0.5">
-                    {d.itemCount} items
-                  </span>
+                  <span className="block text-muted-foreground mt-0.5">{d.itemCount} items</span>
                 </button>
               ))}
             </div>
             <div className="flex gap-2 justify-end">
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() => onOpenChange(false)}
-              >
+              <Button size="sm" variant="ghost" onClick={() => onOpenChange(false)}>
                 Cancel
               </Button>
-              <Button
-                size="sm"
-                onClick={onSubmit}
-                disabled={!selected || submitting}
-              >
+              <Button size="sm" onClick={onSubmit} disabled={!selected || submitting}>
                 {submitting ? "Running..." : "Run"}
               </Button>
             </div>

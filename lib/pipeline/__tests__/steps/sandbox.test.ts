@@ -57,8 +57,7 @@ function fakeSandbox(
       };
     },
     async readFileToBuffer() {
-      const result =
-        behaviour.result === undefined ? '{"score":0.8}' : behaviour.result;
+      const result = behaviour.result === undefined ? '{"score":0.8}' : behaviour.result;
       return result === null ? null : Buffer.from(result);
     },
     async stop() {
@@ -96,9 +95,7 @@ describe("runSandbox", () => {
     const fake = fakeSandbox();
     const promise = runSandbox(config(), input, fake.create);
     await expect(promise).rejects.toBeInstanceOf(FatalError);
-    await expect(promise).rejects.toThrow(
-      "Sandbox steps are disabled on this deployment",
-    );
+    await expect(promise).rejects.toThrow("Sandbox steps are disabled on this deployment");
     expect(fake.created).toHaveLength(0);
   });
 
@@ -115,9 +112,7 @@ describe("runSandbox", () => {
       "main.mjs": SANDBOX_TEMPLATES.node,
       "run.mjs": SANDBOX_WRAPPERS.node,
     });
-    expect(fake.commands).toEqual([
-      { cmd: "node", args: ["run.mjs"], env: {} },
-    ]);
+    expect(fake.commands).toEqual([{ cmd: "node", args: ["run.mjs"], env: {} }]);
     expect(fake.stopped).toBe(1);
   });
 
@@ -129,11 +124,7 @@ describe("runSandbox", () => {
       fake.create,
     );
     expect(fake.created[0].runtime).toBe("python3.13");
-    expect(Object.keys(fake.files).sort()).toEqual([
-      "input.json",
-      "main.py",
-      "run.py",
-    ]);
+    expect(Object.keys(fake.files).sort()).toEqual(["input.json", "main.py", "run.py"]);
     expect(fake.commands[0]).toMatchObject({
       cmd: "python3",
       args: ["run.py"],
@@ -168,9 +159,7 @@ describe("runSandbox", () => {
       stderr: `${"x".repeat(5000)}\nTypeError: boom`,
       stdout: "partial log",
     });
-    const error = (await runSandbox(config(), input, fake.create).catch(
-      (e) => e,
-    )) as Error;
+    const error = (await runSandbox(config(), input, fake.create).catch((e) => e)) as Error;
     expect(error).toBeInstanceOf(FatalError);
     expect(error.message).toStartWith("Sandbox code exited with code 1:\n…");
     expect(error.message).toContain("TypeError: boom\npartial log");
@@ -191,27 +180,21 @@ describe("runSandbox", () => {
     const fake = fakeSandbox({ createError: new Error("capacity") });
     const promise = runSandbox(config(), input, fake.create);
     await expect(promise).rejects.toBeInstanceOf(RetryableError);
-    await expect(promise).rejects.toThrow(
-      "Could not start a sandbox: capacity",
-    );
+    await expect(promise).rejects.toThrow("Could not start a sandbox: capacity");
   });
 
   test("a missing or invalid result fails once", async () => {
-    await expect(
-      runSandbox(config(), input, fakeSandbox({ result: null }).create),
-    ).rejects.toThrow("The code finished without a result");
-    await expect(
-      runSandbox(config(), input, fakeSandbox({ result: "{" }).create),
-    ).rejects.toThrow("isn't valid JSON");
+    await expect(runSandbox(config(), input, fakeSandbox({ result: null }).create)).rejects.toThrow(
+      "The code finished without a result",
+    );
+    await expect(runSandbox(config(), input, fakeSandbox({ result: "{" }).create)).rejects.toThrow(
+      "isn't valid JSON",
+    );
   });
 
   test("a secret reference outside a pipeline run fails", async () => {
     await expect(
-      runSandbox(
-        config({ env: { KEY: "{{secrets.KEY}}" } }),
-        input,
-        fakeSandbox().create,
-      ),
+      runSandbox(config({ env: { KEY: "{{secrets.KEY}}" } }), input, fakeSandbox().create),
     ).rejects.toThrow("Secrets can only be resolved in a pipeline run");
   });
 });
@@ -234,9 +217,7 @@ describe("the wrappers, run locally", () => {
       stderr: "pipe",
     });
     const exitCode = await proc.exited;
-    const result = await readFile(join(dir, "result.json"), "utf8").catch(
-      () => null,
-    );
+    const result = await readFile(join(dir, "result.json"), "utf8").catch(() => null);
     return { exitCode, stderr: await new Response(proc.stderr).text(), result };
   }
 
@@ -290,9 +271,7 @@ describe("the wrappers, run locally", () => {
       "run.py": SANDBOX_WRAPPERS.python,
     });
     expect(out.exitCode).toBe(1);
-    expect(out.stderr).toContain(
-      "Your code must define a function main(input)",
-    );
+    expect(out.stderr).toContain("Your code must define a function main(input)");
   });
 
   test("Python: the template runs as is", async () => {

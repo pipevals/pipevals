@@ -46,12 +46,7 @@ export function RunViewerCanvas() {
 
         className="bg-background"
       >
-        <Background
-          variant={BackgroundVariant.Dots}
-          gap={16}
-          size={1}
-          className="!bg-muted/30"
-        />
+        <Background variant={BackgroundVariant.Dots} gap={16} size={1} className="!bg-muted/30" />
         <Controls
           showInteractive={false}
           className="!bg-background !border-border !shadow-sm [&>button]:!bg-background [&>button]:!border-border [&>button]:!fill-foreground hover:[&>button]:!bg-muted"

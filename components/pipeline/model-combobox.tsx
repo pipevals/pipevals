@@ -10,11 +10,7 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
 
@@ -80,9 +76,7 @@ export function ModelCombobox({
             aria-expanded={open}
             className="flex h-7 w-full items-center justify-between rounded-md border border-border bg-background px-2 text-xs text-foreground hover:bg-muted/50 focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring"
           >
-            <span className={value ? "" : "text-muted-foreground"}>
-              {value || "Select model…"}
-            </span>
+            <span className={value ? "" : "text-muted-foreground"}>{value || "Select model…"}</span>
             <HugeiconsIcon
               icon={ArrowDown01Icon}
               strokeWidth={2}
@@ -90,10 +84,7 @@ export function ModelCombobox({
             />
           </button>
         </PopoverTrigger>
-        <PopoverContent
-          className="w-[--radix-popover-trigger-width] p-0"
-          align="start"
-        >
+        <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
           <Command shouldFilter={true}>
             <CommandInput
               placeholder="Search models…"
@@ -152,9 +143,7 @@ export function ModelCombobox({
           </Command>
         </PopoverContent>
       </Popover>
-      {hint && (
-        <span className="text-[10px] text-muted-foreground">{hint}</span>
-      )}
+      {hint && <span className="text-[10px] text-muted-foreground">{hint}</span>}
     </div>
   );
 }

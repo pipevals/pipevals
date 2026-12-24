@@ -41,13 +41,7 @@ interface TreeContext {
   copy: (text: string, key: string, message: string) => void;
 }
 
-export function JsonTree({
-  value,
-  label,
-  rootPath,
-  defaultDepth = 2,
-  className,
-}: JsonTreeProps) {
+export function JsonTree({ value, label, rootPath, defaultDepth = 2, className }: JsonTreeProps) {
   const { copy, copied } = useCopy();
   const ctx: TreeContext = {
     pathsEnabled: rootPath !== undefined,
@@ -92,10 +86,8 @@ export function JsonTree({
 }
 
 function RootScalar({ value }: { value: unknown }) {
-  if (Array.isArray(value))
-    return <span className="text-muted-foreground">[] empty</span>;
-  if (isContainer(value))
-    return <span className="text-muted-foreground">{"{}"} empty</span>;
+  if (Array.isArray(value)) return <span className="text-muted-foreground">[] empty</span>;
+  if (isContainer(value)) return <span className="text-muted-foreground">{"{}"} empty</span>;
   if (isLongString(value)) return <LongString value={value} name="value" />;
   return <ScalarValue value={value} />;
 }
@@ -134,11 +126,7 @@ function JsonNode({
 
   const copyPath = () => ctx.copy(path, `path:${path}`, `Copied path ${path}`);
   const copyValue = () =>
-    ctx.copy(
-      clipboardText(value),
-      `value:${path}`,
-      `Copied the value of ${name}`,
-    );
+    ctx.copy(clipboardText(value), `value:${path}`, `Copied the value of ${name}`);
 
   return (
     <li>
@@ -168,9 +156,7 @@ function JsonNode({
         <span
           className={cn(
             "min-w-0 flex-1",
-            isContainer(value)
-              ? "flex items-center gap-1 whitespace-nowrap"
-              : "break-words",
+            isContainer(value) ? "flex items-center gap-1 whitespace-nowrap" : "break-words",
           )}
         >
           {ctx.pathsEnabled ? (
@@ -179,35 +165,15 @@ function JsonNode({
               path={path}
               copied={ctx.copied?.key === `path:${path}`}
               onCopy={copyPath}
-              className={cn(
-                keyClass,
-                isContainer(value) && "max-w-[75%] shrink-0 truncate",
-              )}
+              className={cn(keyClass, isContainer(value) && "max-w-[75%] shrink-0 truncate")}
             />
           ) : (
-            <span
-              className={cn(
-                keyClass,
-                isContainer(value) && "max-w-[75%] shrink-0 truncate",
-              )}
-            >
+            <span className={cn(keyClass, isContainer(value) && "max-w-[75%] shrink-0 truncate")}>
               {keyText}
             </span>
           )}
-          <span
-            className={cn(
-              "text-muted-foreground",
-              isContainer(value) && "-ml-1",
-            )}
-          >
-            :{" "}
-          </span>
-          <NodeValue
-            value={value}
-            open={open}
-            name={name}
-            onToggle={() => setOpen((o) => !o)}
-          />
+          <span className={cn("text-muted-foreground", isContainer(value) && "-ml-1")}>: </span>
+          <NodeValue value={value} open={open} name={name} onToggle={() => setOpen((o) => !o)} />
         </span>
         <CopyValueButton
           label={`Copy the value of ${ctx.pathsEnabled ? path : name}`}
@@ -251,11 +217,7 @@ function NodeValue({
 }) {
   if (isContainer(value)) {
     if (sizeOf(value) === 0)
-      return (
-        <span className="text-muted-foreground">
-          {Array.isArray(value) ? "[]" : "{}"}
-        </span>
-      );
+      return <span className="text-muted-foreground">{Array.isArray(value) ? "[]" : "{}"}</span>;
     return (
       <>
         <CountBadge>{countLabel(value)}</CountBadge>
@@ -300,8 +262,7 @@ function LongString({ value, name }: { value: string; name: string }) {
         onClick={() => setFull((f) => !f)}
         className="ml-1 rounded-sm px-1 font-sans text-[10px] font-medium text-muted-foreground outline-none hover:bg-background hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <span className="sr-only">{`${name}:`}</span>{" "}
-        {full ? "Show less" : `+${clip.hidden} chars`}
+        <span className="sr-only">{`${name}:`}</span> {full ? "Show less" : `+${clip.hidden} chars`}
       </button>
     </>
   );

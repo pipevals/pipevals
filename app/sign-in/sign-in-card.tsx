@@ -6,13 +6,7 @@ import { signIn } from "@/lib/auth-client";
 import { storeUpdatesPreference } from "@/lib/updates-preference";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 function GitHubIcon(props: React.SVGProps<SVGSVGElement>) {
   return (
@@ -66,10 +60,7 @@ function DevSignInForm() {
         />
       </div>
       <div className="flex flex-col gap-1.5">
-        <label
-          htmlFor="password"
-          className="text-xs font-medium text-foreground"
-        >
+        <label htmlFor="password" className="text-xs font-medium text-foreground">
           Password
         </label>
         <input
@@ -123,9 +114,7 @@ export function SignInCard({
               checked={receiveUpdates}
               onCheckedChange={(v) => setReceiveUpdates(v === true)}
             />
-            <span className="text-xs text-muted-foreground">
-              Receive product updates from us
-            </span>
+            <span className="text-xs text-muted-foreground">Receive product updates from us</span>
           </label>
         )}
 
@@ -136,9 +125,7 @@ export function SignInCard({
                 <span className="w-full border-t border-border" />
               </div>
               <div className="relative flex justify-center text-xs">
-                <span className="bg-card px-2 text-muted-foreground">
-                  dev only
-                </span>
+                <span className="bg-card px-2 text-muted-foreground">dev only</span>
               </div>
             </div>
             <DevSignInForm />

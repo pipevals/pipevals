@@ -33,9 +33,7 @@ export const pipelines = pgTable(
     name: text("name").notNull(),
     slug: text("slug").notNull(),
     description: text("description"),
-    triggerSchema: jsonb("trigger_schema")
-      .$type<Record<string, unknown>>()
-      .default({}),
+    triggerSchema: jsonb("trigger_schema").$type<Record<string, unknown>>().default({}),
     organizationId: text("organization_id")
       .notNull()
       .references(() => organization.id, { onDelete: "cascade" }),
@@ -113,9 +111,7 @@ export const pipelineTemplates = pgTable(
     name: text("name").notNull(),
     slug: text("slug").notNull(),
     description: text("description"),
-    triggerSchema: jsonb("trigger_schema")
-      .$type<Record<string, unknown>>()
-      .default({}),
+    triggerSchema: jsonb("trigger_schema").$type<Record<string, unknown>>().default({}),
     graphSnapshot: jsonb("graph_snapshot")
       .$type<{ nodes: unknown[]; edges: unknown[] }>()
       .notNull(),
@@ -160,9 +156,7 @@ export const pipelineRuns = pgTable(
     pipelineId: text("pipeline_id")
       .notNull()
       .references(() => pipelines.id, { onDelete: "cascade" }),
-    status: text("status", { enum: runStatusEnum })
-      .notNull()
-      .default("pending"),
+    status: text("status", { enum: runStatusEnum }).notNull().default("pending"),
     triggerPayload: jsonb("trigger_payload").$type<Record<string, unknown>>(),
     graphSnapshot: jsonb("graph_snapshot")
       .$type<{ nodes: unknown[]; edges: unknown[] }>()
@@ -201,9 +195,7 @@ export const stepResults = pgTable(
       .notNull()
       .references(() => pipelineRuns.id, { onDelete: "cascade" }),
     nodeId: text("node_id").notNull(),
-    status: text("status", { enum: stepResultStatusEnum })
-      .notNull()
-      .default("pending"),
+    status: text("status", { enum: stepResultStatusEnum }).notNull().default("pending"),
     input: jsonb("input").$type<Record<string, unknown>>(),
     output: jsonb("output").$type<Record<string, unknown>>(),
     error: jsonb("error").$type<Record<string, unknown>>(),
@@ -234,13 +226,9 @@ export const tasks = pgTable(
       .references(() => pipelineRuns.id, { onDelete: "cascade" }),
     nodeId: text("node_id").notNull(),
     hookToken: text("hook_token").notNull(),
-    status: text("status", { enum: taskStatusEnum })
-      .notNull()
-      .default("pending"),
+    status: text("status", { enum: taskStatusEnum }).notNull().default("pending"),
     rubric: jsonb("rubric").$type<Record<string, unknown>[]>().notNull(),
-    displayData: jsonb("display_data")
-      .$type<Record<string, unknown>>()
-      .notNull(),
+    displayData: jsonb("display_data").$type<Record<string, unknown>>().notNull(),
     response: jsonb("response").$type<Record<string, unknown>>(),
     reviewerIndex: integer("reviewer_index").notNull().default(0),
     reviewedBy: text("reviewed_by").references(() => user.id),
@@ -295,21 +283,13 @@ export const datasetItems = pgTable(
   },
   (table) => [
     index("dataset_item_dataset_idx").on(table.datasetId),
-    uniqueIndex("dataset_item_dataset_index_uidx").on(
-      table.datasetId,
-      table.index,
-    ),
+    uniqueIndex("dataset_item_dataset_index_uidx").on(table.datasetId, table.index),
   ],
 );
 
 // --- Eval Runs ---
 
-export const evalRunStatusEnum = [
-  "pending",
-  "running",
-  "completed",
-  "failed",
-] as const;
+export const evalRunStatusEnum = ["pending", "running", "completed", "failed"] as const;
 
 export const evalRuns = pgTable(
   "eval_run",
@@ -323,9 +303,7 @@ export const evalRuns = pgTable(
     datasetId: text("dataset_id")
       .notNull()
       .references(() => datasets.id, { onDelete: "cascade" }),
-    status: text("status", { enum: evalRunStatusEnum })
-      .notNull()
-      .default("pending"),
+    status: text("status", { enum: evalRunStatusEnum }).notNull().default("pending"),
     totalItems: integer("total_items").notNull(),
     completedItems: integer("completed_items").notNull().default(0),
     failedItems: integer("failed_items").notNull().default(0),
@@ -356,17 +334,14 @@ export const pipelinesRelations = relations(pipelines, ({ one, many }) => ({
   tasks: many(tasks),
 }));
 
-export const pipelineNodesRelations = relations(
-  pipelineNodes,
-  ({ one, many }) => ({
-    pipeline: one(pipelines, {
-      fields: [pipelineNodes.pipelineId],
-      references: [pipelines.id],
-    }),
-    sourceEdges: many(pipelineEdges, { relationName: "sourceNode" }),
-    targetEdges: many(pipelineEdges, { relationName: "targetNode" }),
+export const pipelineNodesRelations = relations(pipelineNodes, ({ one, many }) => ({
+  pipeline: one(pipelines, {
+    fields: [pipelineNodes.pipelineId],
+    references: [pipelines.id],
   }),
-);
+  sourceEdges: many(pipelineEdges, { relationName: "sourceNode" }),
+  targetEdges: many(pipelineEdges, { relationName: "targetNode" }),
+}));
 
 export const pipelineEdgesRelations = relations(pipelineEdges, ({ one }) => ({
   pipeline: one(pipelines, {
@@ -385,19 +360,16 @@ export const pipelineEdgesRelations = relations(pipelineEdges, ({ one }) => ({
   }),
 }));
 
-export const pipelineTemplatesRelations = relations(
-  pipelineTemplates,
-  ({ one }) => ({
-    organization: one(organization, {
-      fields: [pipelineTemplates.organizationId],
-      references: [organization.id],
-    }),
-    creator: one(user, {
-      fields: [pipelineTemplates.createdBy],
-      references: [user.id],
-    }),
+export const pipelineTemplatesRelations = relations(pipelineTemplates, ({ one }) => ({
+  organization: one(organization, {
+    fields: [pipelineTemplates.organizationId],
+    references: [organization.id],
   }),
-);
+  creator: one(user, {
+    fields: [pipelineTemplates.createdBy],
+    references: [user.id],
+  }),
+}));
 
 export const datasetsRelations = relations(datasets, ({ one, many }) => ({
   organization: one(organization, {
@@ -431,21 +403,18 @@ export const evalRunsRelations = relations(evalRuns, ({ one, many }) => ({
   runs: many(pipelineRuns),
 }));
 
-export const pipelineRunsRelations = relations(
-  pipelineRuns,
-  ({ one, many }) => ({
-    pipeline: one(pipelines, {
-      fields: [pipelineRuns.pipelineId],
-      references: [pipelines.id],
-    }),
-    evalRun: one(evalRuns, {
-      fields: [pipelineRuns.evalRunId],
-      references: [evalRuns.id],
-    }),
-    stepResults: many(stepResults),
-    tasks: many(tasks),
+export const pipelineRunsRelations = relations(pipelineRuns, ({ one, many }) => ({
+  pipeline: one(pipelines, {
+    fields: [pipelineRuns.pipelineId],
+    references: [pipelines.id],
   }),
-);
+  evalRun: one(evalRuns, {
+    fields: [pipelineRuns.evalRunId],
+    references: [evalRuns.id],
+  }),
+  stepResults: many(stepResults),
+  tasks: many(tasks),
+}));
 
 export const stepResultsRelations = relations(stepResults, ({ one }) => ({
   run: one(pipelineRuns, {

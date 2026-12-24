@@ -34,10 +34,7 @@ export async function POST(request: Request) {
 
   const parsed = createPipelineSchema.safeParse(await request.json());
   if (!parsed.success) {
-    return NextResponse.json(
-      { error: parsed.error.issues[0].message },
-      { status: 400 },
-    );
+    return NextResponse.json({ error: parsed.error.issues[0].message }, { status: 400 });
   }
   const { name, description, templateId } = parsed.data;
   const baseSlug = slugify(name);
@@ -55,10 +52,7 @@ export async function POST(request: Request) {
       ),
     });
     if (!found) {
-      return NextResponse.json(
-        { error: "Template not found" },
-        { status: 404 },
-      );
+      return NextResponse.json({ error: "Template not found" }, { status: 404 });
     }
     template = found;
   }
@@ -95,8 +89,7 @@ export async function POST(request: Request) {
               pipelineId: pipeline.id,
               type: n.type as PipelineNodeType,
               label: (n.label as string) ?? null,
-              slug:
-                typeof n.slug === "string" && n.slug.length > 0 ? n.slug : null,
+              slug: typeof n.slug === "string" && n.slug.length > 0 ? n.slug : null,
               config: (n.config as Record<string, unknown>) ?? {},
               positionX: n.positionX as number,
               positionY: n.positionY as number,
@@ -110,9 +103,7 @@ export async function POST(request: Request) {
               const sourceNodeId = idMap[e.sourceNodeId as string];
               const targetNodeId = idMap[e.targetNodeId as string];
               if (!sourceNodeId || !targetNodeId) {
-                throw new Error(
-                  "Template snapshot has dangling edge reference",
-                );
+                throw new Error("Template snapshot has dangling edge reference");
               }
               return {
                 id: crypto.randomUUID(),
@@ -133,9 +124,7 @@ export async function POST(request: Request) {
     return NextResponse.json(result, { status: 201 });
   } catch (err) {
     const cause =
-      err instanceof Error
-        ? (err.cause as Record<string, unknown> | undefined)
-        : undefined;
+      err instanceof Error ? (err.cause as Record<string, unknown> | undefined) : undefined;
     const constraint =
       (err as Record<string, unknown>).constraint_name ??
       (err as Record<string, unknown>).constraint ??

@@ -46,9 +46,7 @@ export type CreateSandbox = (params: {
   networkPolicy: "deny-all" | { allow: string[] };
 }) => Promise<SandboxLike>;
 
-async function createVercelSandbox(
-  params: Parameters<CreateSandbox>[0],
-): Promise<SandboxLike> {
+async function createVercelSandbox(params: Parameters<CreateSandbox>[0]): Promise<SandboxLike> {
   const { Sandbox } = await import("@vercel/sandbox");
   return (await Sandbox.create(params)) as unknown as SandboxLike;
 }
@@ -102,9 +100,7 @@ const RUNTIMES = {
 } as const;
 
 function tail(text: string): string {
-  return text.length > OUTPUT_TAIL_BYTES
-    ? `…${text.slice(-OUTPUT_TAIL_BYTES)}`
-    : text;
+  return text.length > OUTPUT_TAIL_BYTES ? `…${text.slice(-OUTPUT_TAIL_BYTES)}` : text;
 }
 
 async function loadSecrets(config: SandboxConfig): Promise<ResolvedSecrets> {
@@ -116,10 +112,7 @@ async function loadSecrets(config: SandboxConfig): Promise<ResolvedSecrets> {
   try {
     return await resolveSecrets(config.organizationId, names);
   } catch (error) {
-    if (
-      error instanceof SecretNotFoundError ||
-      error instanceof SecretsNotConfiguredError
-    ) {
+    if (error instanceof SecretNotFoundError || error instanceof SecretsNotConfiguredError) {
       throw new FatalError(error.message);
     }
     throw error;
@@ -141,22 +134,16 @@ export async function runSandbox(
     );
   }
   const runtime = RUNTIMES[config.runtime];
-  if (!runtime)
-    throw new FatalError(`Unknown sandbox runtime "${config.runtime}"`);
+  if (!runtime) throw new FatalError(`Unknown sandbox runtime "${config.runtime}"`);
   const timeoutMs = Math.min(
-    Math.max(
-      config.timeout ?? DEFAULT_SANDBOX_TIMEOUT_MS,
-      MIN_SANDBOX_TIMEOUT_MS,
-    ),
+    Math.max(config.timeout ?? DEFAULT_SANDBOX_TIMEOUT_MS, MIN_SANDBOX_TIMEOUT_MS),
     MAX_SANDBOX_TIMEOUT_MS,
   );
 
   const secrets = await loadSecrets(config);
   try {
     const env = substituteSecrets(config.env ?? {}, secrets);
-    const allow = (config.allowDomains ?? [])
-      .map((d) => d.trim())
-      .filter(Boolean);
+    const allow = (config.allowDomains ?? []).map((d) => d.trim()).filter(Boolean);
 
     let sandbox: SandboxLike;
     try {
@@ -177,9 +164,7 @@ export async function runSandbox(
       await sandbox.writeFiles([
         {
           path: "input.json",
-          content: Buffer.from(
-            JSON.stringify({ steps: input.steps, trigger: input.trigger }),
-          ),
+          content: Buffer.from(JSON.stringify({ steps: input.steps, trigger: input.trigger })),
         },
         { path: runtime.main, content: Buffer.from(config.code) },
         { path: wrapperPath, content: Buffer.from(wrapper) },
@@ -204,10 +189,7 @@ export async function runSandbox(
       }
 
       if (command.exitCode !== 0) {
-        const [stderr, stdout] = await Promise.all([
-          command.stderr(),
-          command.stdout(),
-        ]);
+        const [stderr, stdout] = await Promise.all([command.stderr(), command.stdout()]);
         // Redact before keeping the tail: a secret cut in half no longer matches.
         const output = redactSecrets(
           [stderr.trim(), stdout.trim()].filter(Boolean).join("\n"),

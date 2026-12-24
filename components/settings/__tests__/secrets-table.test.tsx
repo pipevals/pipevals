@@ -23,36 +23,29 @@ function secret(name: string): SecretRow {
 }
 
 function installFetch(listStatus = 200) {
-  globalThis.fetch = mock(
-    async (input: RequestInfo | URL, init?: RequestInit) => {
-      const url = requestUrl(input);
-      const method = init?.method ?? "GET";
-      const body = init?.body ? JSON.parse(init.body as string) : undefined;
-      calls.push({ method, url: url.pathname, body });
-      if (method === "GET") {
-        return listStatus === 200
-          ? jsonResponse({ secrets })
-          : jsonResponse({ error: "Insufficient permissions" }, listStatus);
+  globalThis.fetch = mock(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = requestUrl(input);
+    const method = init?.method ?? "GET";
+    const body = init?.body ? JSON.parse(init.body as string) : undefined;
+    calls.push({ method, url: url.pathname, body });
+    if (method === "GET") {
+      return listStatus === 200
+        ? jsonResponse({ secrets })
+        : jsonResponse({ error: "Insufficient permissions" }, listStatus);
+    }
+    if (method === "POST") {
+      if (body.name === "TAKEN") {
+        return jsonResponse({ error: "A secret named TAKEN already exists" }, 409);
       }
-      if (method === "POST") {
-        if (body.name === "TAKEN") {
-          return jsonResponse(
-            { error: "A secret named TAKEN already exists" },
-            409,
-          );
-        }
-        secrets = [...secrets, secret(body.name)];
-        return jsonResponse(secret(body.name), 201);
-      }
-      if (method === "DELETE") {
-        secrets = secrets.filter(
-          (s) => url.pathname !== `/api/secrets/${s.name}`,
-        );
-        return new Response(null, { status: 204 });
-      }
-      return jsonResponse(secrets[0]);
-    },
-  ) as unknown as typeof fetch;
+      secrets = [...secrets, secret(body.name)];
+      return jsonResponse(secret(body.name), 201);
+    }
+    if (method === "DELETE") {
+      secrets = secrets.filter((s) => url.pathname !== `/api/secrets/${s.name}`);
+      return new Response(null, { status: 204 });
+    }
+    return jsonResponse(secrets[0]);
+  }) as unknown as typeof fetch;
 }
 
 beforeEach(() => {
@@ -76,9 +69,7 @@ describe("SecretsTable", () => {
 
   test("adds a secret", async () => {
     renderWithProviders(<SecretsTable />);
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Add secret" }),
-    );
+    await userEvent.click(await screen.findByRole("button", { name: "Add secret" }));
 
     const dialog = await screen.findByRole("dialog");
     await userEvent.type(within(dialog).getByLabelText("Name"), "new_token");
@@ -96,9 +87,7 @@ describe("SecretsTable", () => {
 
   test("shows the API's error and keeps the dialog open", async () => {
     renderWithProviders(<SecretsTable />);
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Add secret" }),
-    );
+    await userEvent.click(await screen.findByRole("button", { name: "Add secret" }));
     const dialog = await screen.findByRole("dialog");
     await userEvent.type(within(dialog).getByLabelText("Name"), "TAKEN");
     await userEvent.type(within(dialog).getByLabelText("Value"), "x");
@@ -111,9 +100,7 @@ describe("SecretsTable", () => {
 
   test("refuses a name that doesn't start with a letter", async () => {
     renderWithProviders(<SecretsTable />);
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Add secret" }),
-    );
+    await userEvent.click(await screen.findByRole("button", { name: "Add secret" }));
     const dialog = await screen.findByRole("dialog");
     await userEvent.type(within(dialog).getByLabelText("Name"), "1KEY");
     await userEvent.type(within(dialog).getByLabelText("Value"), "x");
@@ -126,9 +113,7 @@ describe("SecretsTable", () => {
 
   test("warns that a short value isn't redacted", async () => {
     renderWithProviders(<SecretsTable />);
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Add secret" }),
-    );
+    await userEvent.click(await screen.findByRole("button", { name: "Add secret" }));
     const dialog = await screen.findByRole("dialog");
     await userEvent.type(within(dialog).getByLabelText("Value"), "abc");
     expect(within(dialog).getByLabelText("Value")).toHaveAccessibleDescription(
@@ -138,18 +123,12 @@ describe("SecretsTable", () => {
 
   test("replaces a value", async () => {
     renderWithProviders(<SecretsTable />);
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Actions for SEARCH_KEY" }),
-    );
-    await userEvent.click(
-      await screen.findByRole("menuitem", { name: "Replace value" }),
-    );
+    await userEvent.click(await screen.findByRole("button", { name: "Actions for SEARCH_KEY" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Replace value" }));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).queryByLabelText("Name")).not.toBeInTheDocument();
     await userEvent.type(within(dialog).getByLabelText("Value"), "rotated");
-    await userEvent.click(
-      within(dialog).getByRole("button", { name: "Replace" }),
-    );
+    await userEvent.click(within(dialog).getByRole("button", { name: "Replace" }));
 
     await waitFor(() =>
       expect(calls).toContainEqual({
@@ -162,16 +141,10 @@ describe("SecretsTable", () => {
 
   test("deletes after confirming", async () => {
     renderWithProviders(<SecretsTable />);
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Actions for SEARCH_KEY" }),
-    );
-    await userEvent.click(
-      await screen.findByRole("menuitem", { name: "Delete" }),
-    );
+    await userEvent.click(await screen.findByRole("button", { name: "Actions for SEARCH_KEY" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Delete" }));
     const confirm = await screen.findByRole("alertdialog");
-    await userEvent.click(
-      within(confirm).getByRole("button", { name: "Delete" }),
-    );
+    await userEvent.click(within(confirm).getByRole("button", { name: "Delete" }));
 
     expect(await screen.findByText("No secrets")).toBeInTheDocument();
   });
@@ -180,16 +153,12 @@ describe("SecretsTable", () => {
     useOrgRoleStore.setState({ role: "member" });
     renderWithProviders(<SecretsTable />);
     expect(await screen.findByText("SEARCH_KEY")).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Add secret" }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add secret" })).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Actions for SEARCH_KEY" }),
     ).not.toBeInTheDocument();
     expect(
-      screen.getByText(
-        "Only owners and admins can add, replace or delete secrets.",
-      ),
+      screen.getByText("Only owners and admins can add, replace or delete secrets."),
     ).toBeInTheDocument();
   });
 
