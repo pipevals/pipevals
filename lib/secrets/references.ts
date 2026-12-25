@@ -80,16 +80,40 @@ function sentForms(secret: string): string[] {
   return [...forms];
 }
 
-function redactString(s: string, resolved: ResolvedSecrets): string {
-  const entries = [...resolved]
-    .filter(([, v]) => v.length >= MIN_REDACTED_LENGTH)
-    .flatMap(([name, v]) => sentForms(v).map((form) => [name, form] as const))
-    // Longest first, so a value that contains another is replaced whole.
-    .sort(([, a], [, b]) => b.length - a.length);
-  for (const [name, form] of entries) {
-    s = s.split(form).join(`[secret ${name}]`);
+/**
+ * The forms to look for, each with the label that replaces it. Longest first,
+ * so a value that contains another is replaced whole. Secrets that share a
+ * value get the first one's label. A label stands for itself, so redacting
+ * text again keeps its labels, even when a secret's value is part of one.
+ */
+function labelledForms(resolved: ResolvedSecrets): [form: string, label: string][] {
+  const labels = new Map<string, string>();
+  for (const [name, value] of resolved) {
+    if (value.length < MIN_REDACTED_LENGTH) continue;
+    const label = `[secret ${name}]`;
+    for (const form of [...sentForms(value), label]) {
+      if (!labels.has(form)) labels.set(form, label);
+    }
   }
-  return s;
+  return [...labels].sort(([a], [b]) => b.length - a.length);
+}
+
+/**
+ * Replaces each form with its label. Only the text around a match is searched
+ * for the remaining forms, never the label, so labels can't nest.
+ *
+ * It splits rather than match one pattern of all the forms, because V8 refuses
+ * a pattern as long as a large secret's encoded form, in an error that quotes it.
+ */
+function redactString(s: string, forms: [form: string, label: string][]): string {
+  const next = forms.findIndex(([form]) => s.includes(form));
+  if (next === -1) return s;
+  const [form, label] = forms[next];
+  const remaining = forms.slice(next + 1);
+  return s
+    .split(form)
+    .map((part) => redactString(part, remaining))
+    .join(label);
 }
 
 /**
@@ -98,15 +122,17 @@ function redactString(s: string, resolved: ResolvedSecrets): string {
  */
 export function redactSecrets<T>(value: T, resolved: ResolvedSecrets): T {
   if (resolved.size === 0) return value;
-  return mapStrings(value, (s) => redactString(s, resolved), true) as T;
+  const forms = labelledForms(resolved);
+  return mapStrings(value, (s) => redactString(s, forms), true) as T;
 }
 
 /** Redacts an error's message and stack in place, keeping its class. */
 export function redactError(error: unknown, resolved: ResolvedSecrets): unknown {
   if (resolved.size === 0) return error;
   if (error instanceof Error) {
-    error.message = redactString(error.message, resolved);
-    if (error.stack) error.stack = redactString(error.stack, resolved);
+    const forms = labelledForms(resolved);
+    error.message = redactString(error.message, forms);
+    if (error.stack) error.stack = redactString(error.stack, forms);
     if (error.cause !== undefined) error.cause = redactError(error.cause, resolved);
     return error;
   }

@@ -44,7 +44,7 @@ A step field that accepts secrets SHALL resolve `{{secrets.NAME}}` inside the st
 - **THEN** the step fails once with "Secret MISSING is not defined in this organization"
 
 ### Requirement: Secret redaction
-Before a step's output or error is saved, the system SHALL replace each resolved secret value of 4 or more characters with `[secret NAME]`, in string values and object keys, including the forms a request sends it in: escaped inside JSON and percent-encoded in a URL. Text that is shortened for an error message MUST be redacted before it is shortened.
+Before a step's output or error is saved, the system SHALL replace each resolved secret value of 4 or more characters with `[secret NAME]`, in string values and object keys, including the forms a request sends it in: escaped inside JSON and percent-encoded in a URL. A label MUST NOT be searched for other secrets, so labels never nest. Text that is shortened for an error message MUST be redacted before it is shortened.
 
 #### Scenario: Echoed secret
 - **WHEN** an API echoes the request's `Authorization` header in its response body

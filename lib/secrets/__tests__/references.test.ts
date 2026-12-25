@@ -95,6 +95,23 @@ describe("redaction", () => {
     );
   });
 
+  test("secrets that share a value found in their names label it once", () => {
+    const shared = new Map(Array.from({ length: 12 }, (_, i) => [`TOKEN_TOKEN_${i}`, "TOKEN"]));
+    const label = "[secret TOKEN_TOKEN_0]";
+    expect(redactSecrets("TOKEN", shared)).toHaveLength(label.length);
+    expect(redactSecrets("TOKEN ".repeat(1000), shared)).toBe(`${label} `.repeat(1000));
+  });
+
+  test("redacting again leaves the labels as they are", () => {
+    const inLabels = new Map([
+      ["API_KEY", "secret"],
+      ["OTHER", "API_"],
+    ]);
+    const once = redactSecrets({ echo: "a secret, API_" }, inLabels);
+    expect(once).toEqual({ echo: "a [secret API_KEY], [secret OTHER]" });
+    expect(redactSecrets(once, inLabels)).toEqual(once);
+  });
+
   test("redacts object keys too", () => {
     expect(redactSecrets<unknown>({ "sk-live-123456": 1 }, resolved)).toEqual({
       "[secret SEARCH_KEY]": 1,

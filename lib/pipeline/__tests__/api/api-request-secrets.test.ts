@@ -122,6 +122,20 @@ describe("API request secrets", () => {
     expect(error.stack).not.toContain(TOKEN);
   });
 
+  test("an error labels a secret once when its value is part of the label", async () => {
+    await createSecret(owner.organizationId, "WORD", "secret", owner.userId);
+    const error = (await runApiRequest(
+      config({
+        url: `http://localhost:${server.port}/reject`,
+        headers: { Authorization: "{{secrets.WORD}}" },
+      }),
+      { steps: {}, trigger: {} },
+      attempt,
+      local,
+    ).catch((e) => e)) as Error;
+    expect(error.message).toContain('{"error":"bad token [secret WORD]"}');
+  });
+
   test("an error cut short keeps no part of the secret", async () => {
     // "Bearer " is 7 characters, so the token starts at 492 and crosses 500.
     const error = (await runApiRequest(
