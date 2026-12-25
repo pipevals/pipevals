@@ -60,6 +60,13 @@ export function previewOf(value: JsonContainer, budget = 48): string {
   return body ? `{ ${body} }` : "{}";
 }
 
+// A JSON value as one line of text. Objects and arrays get a preview: String()
+// throws when a key hides an object's own toString.
+export function textOf(value: unknown): string {
+  if (value == null) return "";
+  return isContainer(value) ? previewOf(value) : String(value);
+}
+
 // Opens the root, then levels above `depth`, except large containers and
 // the items of a long array, so big values start compact.
 export function startsExpanded({

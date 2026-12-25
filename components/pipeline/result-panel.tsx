@@ -6,6 +6,7 @@ import { extractMetrics } from "@/lib/pipeline/extract-metrics";
 import { formatDuration, formatTimestamp } from "@/lib/format";
 import { StatusBadge } from "./nodes/status-badge";
 import { ShapeSummary } from "@/components/json-viewer/shape-summary";
+import { textOf } from "@/components/json-viewer/json-value";
 import { stepOutputPath } from "@/components/json-viewer/dot-path";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -15,7 +16,7 @@ import { CheckmarkCircle01Icon, Copy01Icon } from "@hugeicons/core-free-icons";
 function formatMetricValue(value: unknown): string {
   if (value == null) return "—";
   if (typeof value === "number") return Number.isInteger(value) ? String(value) : value.toFixed(4);
-  return String(value);
+  return textOf(value);
 }
 
 function MetricsPanel({ run }: { run: RunData }) {
@@ -35,7 +36,7 @@ function MetricsPanel({ run }: { run: RunData }) {
             <span className="shrink-0 text-muted-foreground">{m.name}</span>
             <span
               className="truncate font-mono font-medium tabular-nums text-foreground"
-              title={String(m.value ?? "")}
+              title={textOf(m.value)}
             >
               {formatMetricValue(m.value)}
             </span>

@@ -170,6 +170,40 @@ describe("TriggerRunButton", () => {
   });
 });
 
+describe("RunList sources", () => {
+  test("shows a source of any JSON type as one line of text", async () => {
+    const sources: unknown[] = [
+      { toString: 1 },
+      { user: { name: "Ada" } },
+      ["a", 2, null],
+      4.5,
+      "ui",
+      null,
+    ];
+    const runs = makeRuns(sources.length).map((run, i) => ({
+      ...run,
+      triggerPayload: { source: sources[i] },
+    }));
+    serve({ runs, evalRuns: [] });
+
+    renderWithProviders(<RunList pipelineId="p1" />);
+
+    await waitFor(() => expect(rowTypes()).toHaveLength(sources.length));
+    const body = screen.getAllByRole("rowgroup")[1];
+    const shown = within(body)
+      .getAllByRole("row")
+      .map((row) => within(row).getAllByRole("cell")[1].textContent);
+    expect(shown).toEqual([
+      "{ toString: 1 }",
+      "{ user: {…} }",
+      '["a", 2, null]',
+      "4.5",
+      "ui",
+      "run-0005",
+    ]);
+  });
+});
+
 describe("RunList dataset names", () => {
   test("names eval runs whose dataset is past the first page of datasets", async () => {
     const datasets = Array.from({ length: 250 }, (_, i) => ({

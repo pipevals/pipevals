@@ -12,6 +12,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { textOf } from "@/components/json-viewer/json-value";
 import { StatusDot } from "./run-status";
 
 interface RunItem {
@@ -158,7 +159,7 @@ export function EvalRunDetail({
                 <TableRow key={run.id}>
                   {payloadKeys.map((key) => (
                     <TableCell key={key} className="text-xs max-w-xs truncate">
-                      {String(run.triggerPayload?.[key] ?? "")}
+                      {textOf(run.triggerPayload?.[key])}
                     </TableCell>
                   ))}
                   <TableCell>

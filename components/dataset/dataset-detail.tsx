@@ -33,6 +33,7 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { textOf } from "@/components/json-viewer/json-value";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { CheckmarkCircle01Icon, Copy01Icon, Delete01Icon } from "@hugeicons/core-free-icons";
 import type { DatasetWithItems, DatasetItem } from "@/lib/api/datasets";
@@ -205,7 +206,7 @@ export function DatasetDetail({ dataset: initial }: DatasetDetailProps) {
                   <TableRow key={item.id}>
                     {schemaKeys.map((key) => (
                       <TableCell key={key} className="text-xs max-w-xs truncate">
-                        {String((item.data as Record<string, unknown>)[key] ?? "")}
+                        {textOf(item.data[key])}
                       </TableCell>
                     ))}
                     <TableCell>

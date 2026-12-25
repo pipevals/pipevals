@@ -27,6 +27,7 @@ import { StatusDot } from "./run-status";
 import { usePaginatedList } from "@/components/use-paginated-list";
 import { LoadMoreButton } from "@/components/load-more-button";
 import { useDatasetLookup } from "@/components/dataset/use-dataset-lookup";
+import { textOf } from "@/components/json-viewer/json-value";
 import type { EvalRunSummary } from "@/lib/pipeline/types/shared";
 
 interface RunSummary {
@@ -257,8 +258,7 @@ export function RunList({ pipelineId }: { pipelineId: string }) {
                           </span>
                         </TableCell>
                         <TableCell className="text-xs text-muted-foreground truncate group-hover:text-foreground transition-colors">
-                          {(run.triggerPayload as Record<string, string> | null)?.source ??
-                            shortId(run.id)}
+                          {textOf(run.triggerPayload?.source ?? shortId(run.id))}
                         </TableCell>
                         <TableCell>
                           <StatusDot status={run.status} />
