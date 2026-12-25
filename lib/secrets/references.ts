@@ -98,19 +98,23 @@ function labelledForms(resolved: ResolvedSecrets): [form: string, label: string]
   return [...labels].sort(([a], [b]) => b.length - a.length);
 }
 
+/** A number written in decimal. Number also reads "0x01", and blank text as 0. */
+const DECIMAL_NUMBER = /^\s*[+-]?(\d+(\.\d*)?|\.\d+)(e[+-]?\d+)?\s*$/i;
+
 /**
  * The numbers that are a secret, each with its label. An API that returns a
  * secret as a JSON number drops its leading zeros, and JSON.parse the digits
  * past 2^53. Number drops the same ones here, so the two compare equal.
+ *
+ * As for text, only the length of the secret itself counts: with a secret like
+ * "0001", every number 1 becomes its label.
  */
 function labelledNumbers(resolved: ResolvedSecrets): Map<number, string> {
   const labels = new Map<number, string>();
   for (const [name, value] of resolved) {
+    if (value.length < MIN_REDACTED_LENGTH || !DECIMAL_NUMBER.test(value)) continue;
     const number = Number(value);
-    if (Number.isNaN(number) || labels.has(number)) continue;
-    // Both lengths count, so a secret like "0001" doesn't hide every 1.
-    const length = Math.min(value.length, String(number).length);
-    if (length >= MIN_REDACTED_LENGTH) labels.set(number, labelOf(name));
+    if (!labels.has(number)) labels.set(number, labelOf(name));
   }
   return labels;
 }

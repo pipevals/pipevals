@@ -46,6 +46,9 @@ beforeAll(async () => {
       if (url.pathname === "/echo-number") {
         return new Response(req.headers.get("x-pin"));
       }
+      if (url.pathname === "/as-number") {
+        return Response.json({ pin: Number(JSON.parse(body).key) });
+      }
       if (url.pathname === "/reject-parsed") {
         // The sent key read as JSON, across the 500-character cut.
         const pad = "x".repeat(Number(url.searchParams.get("pad")));
@@ -243,6 +246,45 @@ describe("API request secrets", () => {
       local,
     );
     expect(result).toEqual({ status: 200, body: "[secret PIN]" });
+  });
+
+  test.each([
+    ["PADDED", "0042", "[secret PADDED]"],
+    ["ZEROS", "0000", "[secret ZEROS]"],
+    ["SIGNED", "-042", "[secret SIGNED]"],
+    ["WITH_NEWLINE", "0042\n", "[secret WITH_NEWLINE]"],
+    ["SPACES", "    ", 0],
+    ["HEX", "0x01", 1],
+    ["SHORT", "042", 42],
+  ])("the secret %s = %p returned as a number is saved as %p", async (name, secret, saved) => {
+    await createSecret(owner.organizationId, name, secret, owner.userId);
+    const result = await runApiRequest(
+      config({
+        url: `http://localhost:${server.port}/as-number`,
+        headers: {},
+        bodyTemplate: { key: `{{secrets.${name}}}` },
+      }),
+      { steps: {}, trigger: {} },
+      attempt,
+      local,
+    );
+    expect(JSON.parse(received.at(-1)!.body)).toEqual({ key: secret });
+    expect(result).toEqual({ status: 200, body: { pin: saved } });
+  });
+
+  test("the response's status stays a number, whatever the secret", async () => {
+    await createSecret(owner.organizationId, "LIKE_OK", "0200", owner.userId);
+    const result = await runApiRequest(
+      config({
+        url: `http://localhost:${server.port}/as-number`,
+        headers: {},
+        bodyTemplate: { key: "{{secrets.LIKE_OK}}" },
+      }),
+      { steps: {}, trigger: {} },
+      attempt,
+      local,
+    );
+    expect(result).toEqual({ status: 200, body: { pin: "[secret LIKE_OK]" } });
   });
 
   test("with failOnErrorStatus off, a number in an error response is redacted too", async () => {

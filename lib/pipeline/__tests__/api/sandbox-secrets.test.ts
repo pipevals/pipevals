@@ -80,6 +80,25 @@ describe("sandbox secrets", () => {
     expect(result).toEqual(expected);
   });
 
+  test.each([
+    ["PADDED", "0042", "42", "[secret PADDED]"],
+    ["ZEROS", "0000", "0", "[secret ZEROS]"],
+    ["SIGNED", "+042", "42", "[secret SIGNED]"],
+    ["WITH_NEWLINE", "0042\n", "42", "[secret WITH_NEWLINE]"],
+    ["SPACES", "    ", "0", 0],
+    ["HEX", "0x01", "1", 1],
+    ["SHORT", "042", "42", 42],
+  ])("the secret %s = %p returned as %s is saved as %p", async (name, secret, returned, saved) => {
+    await createSecret(owner.organizationId, name, secret, owner.userId);
+    const result = await runSandbox(
+      { ...config(), env: { PIN: `{{secrets.${name}}}` } },
+      { steps: {}, trigger: {} },
+      fake({ exitCode: 0, stdout: "", result: `{"pin":${returned}}` }),
+    );
+    expect(seenEnv).toEqual({ PIN: secret });
+    expect(result).toEqual({ pin: saved });
+  });
+
   test("redacts a printed secret from the failure message", async () => {
     const error = (await runSandbox(
       config(),

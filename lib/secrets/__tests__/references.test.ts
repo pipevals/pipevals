@@ -135,9 +135,14 @@ describe("redaction", () => {
   test.each([
     ["digits past 2^53", "12345678901234567890", "12345678901234567890"],
     ["leading zeros", "0047291", "47291"],
+    ["leading zeros and few digits", "0042", "42"],
+    ["only zeros", "0000", "0"],
     ["trailing zeros", "4729.50", "4729.5"],
     ["a plus sign", "+15550123456", "15550123456"],
+    ["a minus sign", "-007", "-7"],
+    ["no digit before the point", ".500", "0.5"],
     ["an exponent", "1e21", "1000000000000000000000"],
+    ["space around it", " 42\n", "42"],
   ])("redacts a secret with %s that comes back as a number", (_name, secret, returned) => {
     expect(redactSecrets(JSON.parse(`[${returned}]`), new Map([["PIN", secret]]))).toEqual([
       "[secret PIN]",
@@ -145,11 +150,11 @@ describe("redaction", () => {
   });
 
   test.each([
-    ["0042", 42],
-    ["0000", 0],
-    ["    ", 0],
+    ["042", 42],
     ["1e5", 100000],
-  ])("leaves numbers when %p or its digits are shorter than 4 characters", (secret, number) => {
+    ["    ", 0],
+    ["0x01", 1],
+  ])("leaves numbers when %p is shorter than 4 characters or isn't a decimal", (secret, number) => {
     expect(redactSecrets(number, new Map([["PIN", secret]]))).toBe(number);
   });
 

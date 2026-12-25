@@ -177,7 +177,7 @@ export async function runApiRequest(
       throw new FatalError(message);
     }
 
-    return redactSecrets({ status, body: responseBody }, secrets);
+    return { status, body: redactSecrets(responseBody, secrets) };
   } catch (error) {
     throw redactError(error, secrets);
   }
