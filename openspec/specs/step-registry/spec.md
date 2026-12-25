@@ -211,6 +211,33 @@ What the author writes is meant for the server in the step's URL. A redirect to 
 - **WHEN** a POST with a body is answered with a 307 or 308 to `https://files.example.com/upload`
 - **THEN** the step fails once, nothing is sent to `files.example.com`, and the error names that address
 
+### Requirement: Run data in an API request's URL
+
+A value that a template fills into the API request step's URL SHALL stay in the place of its reference, as the URL parser reads the address. It MUST NOT change the scheme, the host or the port, lead out of the path, or add parameters to the author's query. Where the URL begins with a value, or a value is its whole host, the author lets the data choose, and the value MUST go in unchanged, unless it leaves no host before the author's next `/`.
+
+- Part of a host MUST take only letters, digits, `.`, `-` and `_`, and a port only digits. After a complete host, a value MUST be empty or begin with `/`, or, at the end of the URL, with `?` or `#`.
+- In the path, `?`, `#` and `\` MUST be percent-encoded, and `/` and `%` MUST stay. A value that makes a segment `.` or `..`, by itself or with the text beside it, also percent-encoded, MUST be refused.
+- In a query, `#` MUST be percent-encoded, `&` too in a parameter's value or name, and `=` in a name. A value that stands for whole parameters MUST keep its `&` and `=`.
+- At the end of the URL, right after the host, a letter or a digit, a value that begins with `/`, `?` or `#` MUST keep its own query and fragment.
+
+The author's own text MUST stay as it is, and it MUST count, with the secrets filled in, for where a value stands. A value that can't stay in its place MUST fail the step without retrying, with an error that names the reference and shows no secret. A URL MUST have at most 1,000 references and 1,000,000 characters.
+
+#### Scenario: Value in the path
+- **WHEN** the URL is `https://api.example.com/users/{{trigger.user}}/orders` and `user` is `ada?page=2`
+- **THEN** the request asks `/users/ada%3Fpage=2/orders`
+
+#### Scenario: Value that leads to another path
+- **WHEN** the URL is `https://api.example.com/users/{{trigger.user}}/orders` and `user` is `..`
+- **THEN** the step fails once without sending a request, and the error names `trigger.user`
+
+#### Scenario: Value in the host
+- **WHEN** the URL is `https://{{trigger.team}}.example.com/orders`
+- **THEN** a `team` of `eu-1` asks `eu-1.example.com`, and one of `example.org/` fails the step once without sending a request
+
+#### Scenario: Link to the next page
+- **WHEN** the URL is `https://api.example.com{{steps.list.body.next}}` and `next` is `/orders?page=2`
+- **THEN** the request asks `/orders?page=2` of `api.example.com`
+
 ### Requirement: API request limits and retries
 
 The API request step SHALL abort after `timeoutMs` and when the response body exceeds 1 MB. The time limit MUST cover the name lookup, all redirects and the last byte of the body. A connection that closes before the answer is complete MUST count as a network error, also after a `101 Switching Protocols`. Network errors, timeouts, 429 and 5xx responses MUST be retried, honouring `Retry-After`. Other failures MUST fail without retrying. Requests other than GET MUST carry an `Idempotency-Key` header equal to the Workflow step id.

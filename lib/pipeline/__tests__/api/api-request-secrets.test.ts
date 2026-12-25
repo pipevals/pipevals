@@ -577,6 +577,37 @@ describe("API request secrets", () => {
     });
   });
 
+  test("a reference arriving in the address stays text there", async () => {
+    const result = await runApiRequest(
+      config({ url: `http://localhost:${server.port}/echo-url/{{trigger.q}}/x`, method: "GET" }),
+      { steps: {}, trigger: { q: "{{secrets.SEARCH_KEY}}" } },
+      attempt,
+      local,
+    );
+    expect(received.at(-1)?.auth).toBe(`Bearer ${TOKEN}`);
+    expect(result.body).toEqual({ url: "/echo-url/%7B%7Bsecrets.SEARCH_KEY%7D%7D/x" });
+  });
+
+  test("a secret in the address says where the data after it stands", async () => {
+    const base = `http://localhost:${server.port}/echo-url/v1`;
+    await createSecret(owner.organizationId, "BASE_URL", base, owner.userId);
+    await createSecret(owner.organizationId, "USER_URL", `${base}?user=`, owner.userId);
+    const run = (url: string, user: string) =>
+      runApiRequest(
+        config({ url, method: "GET", headers: {} }),
+        { steps: {}, trigger: { user } },
+        attempt,
+        local,
+      );
+    expect((await run("{{secrets.USER_URL}}{{trigger.user}}", "42&page=1")).body).toEqual({
+      url: "/echo-url/v1?user=42%26page=1",
+    });
+    const error = await run("{{secrets.BASE_URL}}/users/{{trigger.user}}", "..").catch((e) => e);
+    expect(error).toBeInstanceOf(FatalError);
+    expect(error.message).toStartWith("Refused trigger.user in the URL: ");
+    expect(`${error.message} ${error.stack}`).not.toContain(base);
+  });
+
   test("a secret's value isn't read as a template", async () => {
     await createSecret(owner.organizationId, "TEMPLATE_LIKE", "abc-${trigger.q}-xyz", owner.userId);
     await runApiRequest(

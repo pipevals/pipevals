@@ -8,6 +8,7 @@ import {
   MAX_TIMEOUT_MS,
   MIN_TIMEOUT_MS,
 } from "./api-request-limits";
+import { fillUrl } from "./fill-url";
 import {
   DestinationError,
   RequestTimeoutError,
@@ -107,7 +108,7 @@ export async function runApiRequest(
     });
     const fill = (template: unknown) => reveal(resolveTemplate(template, context), secrets);
 
-    const url = String(fill(shielded.url));
+    const url = fillUrl(shielded.url, context, (text) => reveal(text, secrets));
 
     const headers: Record<string, string> = {};
     const filledHeaders = fill(shielded.headers) as Record<string, unknown>;

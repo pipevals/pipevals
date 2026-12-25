@@ -330,6 +330,59 @@ describe("runApiRequest after a redirect to another site", () => {
   });
 });
 
+describe("runApiRequest with run data in the address", () => {
+  const asked: string[] = [];
+  let api: ReturnType<typeof Bun.serve>;
+
+  beforeAll(() => {
+    api = Bun.serve({
+      port: 0,
+      fetch(req) {
+        asked.push(req.url.slice(new URL(req.url).origin.length));
+        return Response.json({});
+      },
+    });
+  });
+  afterAll(() => api.stop(true));
+
+  const run = (url: string, user: string, options = {}) => {
+    asked.length = 0;
+    return runApiRequest(
+      config({ url, headers: { "X-Api-Key": "placeholder-key" } }),
+      { steps: {}, trigger: { user } },
+      firstAttempt,
+      { ...local, ...options },
+    );
+  };
+
+  test("asks the address the author wrote, with the data in its place", async () => {
+    const url = `http://localhost:${api.port}/users/{{trigger.user}}/orders?page=1`;
+    await run(url, "a b?page=2#c");
+    expect(asked).toEqual(["/users/a%20b%3Fpage=2%23c/orders?page=1"]);
+  });
+
+  test("data that leads to another path fails once, and nothing is asked", async () => {
+    const url = `http://localhost:${api.port}/users/{{trigger.user}}/orders`;
+    const error = await run(url, "42/../../keys?x=").catch((e) => e);
+    expect(error).toBeInstanceOf(FatalError);
+    expect(error.message).toStartWith("Refused trigger.user in the URL: ");
+    expect(asked).toEqual([]);
+  });
+
+  test("data that leads to another host fails once, before its name is looked up", async () => {
+    const names: string[] = [];
+    const resolve = async (name: string) => {
+      names.push(name);
+      return [];
+    };
+    const url = "https://api.example.com${trigger.user}";
+    const error = await run(url, ".other.example/v1", { resolve }).catch((e) => e);
+    expect(error).toBeInstanceOf(FatalError);
+    expect(error.message).toStartWith("Refused trigger.user in the URL: ");
+    expect(names).toEqual([]);
+  });
+});
+
 describe("parseRetryAfter", () => {
   const now = Date.parse("2026-11-28T12:00:00Z");
 
