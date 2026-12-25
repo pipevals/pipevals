@@ -250,15 +250,43 @@ function send(
       },
     );
     request.on("error", reject);
+    // `close` always comes, and after a 101 nothing else does. Once an answer is
+    // complete, it changes nothing.
+    request.on("close", () => {
+      reject(new Error("The connection closed without a complete answer"));
+    });
     if (body !== undefined) request.write(body);
     request.end();
   });
 }
 
 /**
+ * Runs `work` for at most `timeoutMs`. Its signal is aborted then, but the wait
+ * is over whether or not the work stops: a name lookup can't be cancelled.
+ */
+async function withTimeLimit<T>(
+  timeoutMs: number,
+  work: (signal: AbortSignal) => Promise<T>,
+): Promise<T> {
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      reject(new RequestTimeoutError(timeoutMs));
+      controller.abort();
+    }, timeoutMs);
+  });
+  try {
+    return await Promise.race([work(controller.signal), timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
  * Sends an HTTP request only to public addresses over HTTPS, pinned to the
  * addresses it checked, following at most `maxRedirects` checked redirects,
- * and giving up after `timeoutMs` or `maxBytes` of body.
+ * and giving up after `timeoutMs` in all or `maxBytes` of body.
  *
  * The headers and the body are meant for the server in `input`. A redirect to
  * another origin gets only SHARED_HEADERS, and is refused if it wants the body.
@@ -278,11 +306,12 @@ export async function safeFetch(
   let headers = { ...init.headers };
   let body = init.body;
   let withheld = false;
-  const signal = AbortSignal.timeout(options.timeoutMs);
 
-  try {
+  return withTimeLimit(options.timeoutMs, async (signal) => {
     for (let redirects = 0; ; redirects++) {
       const addresses = await checkDestination(url, options);
+      // The lookup may have taken all the time there was.
+      signal.throwIfAborted();
       const response = await send(url, method, headers, body, addresses, options.maxBytes, signal);
       const location = response.headers.location;
       if (!REDIRECTS.has(response.status) || !location) {
@@ -318,8 +347,5 @@ export async function safeFetch(
       }
       url = next;
     }
-  } catch (error) {
-    if (signal.aborted) throw new RequestTimeoutError(options.timeoutMs);
-    throw error;
-  }
+  });
 }

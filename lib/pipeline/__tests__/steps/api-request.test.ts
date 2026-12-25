@@ -1,7 +1,9 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import net from "node:net";
 import { FatalError, RetryableError } from "workflow";
 import { parseRetryAfter, runApiRequest, type StepAttempt } from "../../api-request-runner";
 import type { ApiRequestConfig, StepInput } from "../../types";
+import { endOf } from "../end-of";
 
 const emptyInput: StepInput = { steps: {}, trigger: {} };
 const firstAttempt: StepAttempt = {
@@ -211,6 +213,32 @@ describe("runApiRequest", () => {
     await expect(
       runApiRequest(config({ url: `http://localhost:${port}/` }), emptyInput, firstAttempt, local),
     ).rejects.toBeInstanceOf(RetryableError);
+  });
+
+  test("an answer that switches protocols is retried", async () => {
+    const upgrading = net.createServer((socket) => {
+      socket.on("error", () => {});
+      socket.once("data", () =>
+        socket.write("HTTP/1.1 101 X\r\nUpgrade: x\r\nConnection: Upgrade\r\n\r\n"),
+      );
+    });
+    await new Promise<void>((done) => upgrading.listen(0, "localhost", done));
+    const { port } = upgrading.address() as net.AddressInfo;
+    const url = `http://localhost:${port}/`;
+    const error = await endOf(runApiRequest(config({ url }), emptyInput, firstAttempt, local));
+    upgrading.close();
+    expect(error).toBeInstanceOf(RetryableError);
+    expect((error as Error).message).toBe(
+      "Request failed: The connection closed without a complete answer",
+    );
+  });
+
+  test("a name server that never answers is retried", async () => {
+    const url = "https://api.example.com/";
+    const never = { timeoutMs: 200, resolve: () => new Promise<never>(() => {}) };
+    const error = await endOf(runApiRequest(config({ url }), emptyInput, firstAttempt, never));
+    expect(error).toBeInstanceOf(RetryableError);
+    expect((error as Error).message).toBe("Request timed out after 0.2s");
   });
 
   test("a secret reference outside a pipeline run fails", async () => {

@@ -213,7 +213,7 @@ What the author writes is meant for the server in the step's URL. A redirect to 
 
 ### Requirement: API request limits and retries
 
-The API request step SHALL abort after `timeoutMs` and when the response body exceeds 1 MB. Network errors, timeouts, 429 and 5xx responses MUST be retried, honouring `Retry-After`. Other failures MUST fail without retrying. Requests other than GET MUST carry an `Idempotency-Key` header equal to the Workflow step id.
+The API request step SHALL abort after `timeoutMs` and when the response body exceeds 1 MB. The time limit MUST cover the name lookup, all redirects and the last byte of the body. A connection that closes before the answer is complete MUST count as a network error, also after a `101 Switching Protocols`. Network errors, timeouts, 429 and 5xx responses MUST be retried, honouring `Retry-After`. Other failures MUST fail without retrying. Requests other than GET MUST carry an `Idempotency-Key` header equal to the Workflow step id.
 
 #### Scenario: Rate limited
 - **WHEN** the API answers 429 with `Retry-After: 10`
@@ -222,6 +222,14 @@ The API request step SHALL abort after `timeoutMs` and when the response body ex
 #### Scenario: Retried POST
 - **WHEN** a POST times out and is retried
 - **THEN** both attempts carry the same `Idempotency-Key`
+
+#### Scenario: Silent name server
+- **WHEN** the name server never answers
+- **THEN** the attempt times out after `timeoutMs` and is retried
+
+#### Scenario: Answer that switches protocols
+- **WHEN** the server answers `101 Switching Protocols`
+- **THEN** the attempt fails at once and is retried
 
 ### Requirement: API request secrets
 

@@ -1,4 +1,15 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  spyOn,
+  test,
+} from "bun:test";
+import net from "node:net";
+import { endOf } from "./end-of";
 import {
   checkDestination,
   DestinationError,
@@ -465,5 +476,141 @@ describe("safeFetch following a redirect", () => {
     expect(await withheldFrom("/302-other/401", { headers: undefined })).toBeUndefined();
     expect(await withheldFrom("/302-home/401")).toBeUndefined();
     expect(await withheldFrom("/401")).toBeUndefined();
+  });
+});
+
+describe("safeFetch always ends", () => {
+  const NO_ANSWER = "The connection closed without a complete answer";
+  const servers: net.Server[] = [];
+
+  /** A server that does what `onRequest` says with the socket, and a promise of its close. */
+  const listen = async (onRequest: (socket: net.Socket) => void) => {
+    const closed = Promise.withResolvers<void>();
+    const server = net.createServer((socket) => {
+      socket.on("error", () => {});
+      socket.on("close", () => closed.resolve());
+      socket.once("data", () => onRequest(socket));
+    });
+    servers.push(server);
+    await new Promise<void>((done) => server.listen(0, "localhost", done));
+    const { port } = server.address() as net.AddressInfo;
+    return { url: `http://localhost:${port}/`, closed: closed.promise };
+  };
+
+  afterEach(() => {
+    for (const server of servers.splice(0)) server.close();
+  });
+
+  const get = (url: string, timeoutMs: number, resolve?: () => Promise<ResolvedAddress[]>) =>
+    safeFetch(
+      url,
+      { method: "GET" },
+      { timeoutMs, maxBytes: 1024, maxRedirects: 2, allowLocalhost: true, resolve },
+    );
+
+  test.each<[string, string, string]>([
+    [
+      "switches protocols",
+      "HTTP/1.1 101 X\r\nUpgrade: x\r\nConnection: Upgrade\r\n\r\n",
+      NO_ANSWER,
+    ],
+    ["hangs up", "", "socket hang up"],
+    ["stops half way", "HTTP/1.1 200 OK\r\nContent-Length: 100\r\n\r\nhalf", NO_ANSWER],
+    [
+      "stops inside a chunk",
+      "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n9\r\nha",
+      NO_ANSWER,
+    ],
+  ])("a server that %s ends the call at once", async (_what, answer, message) => {
+    const { url, closed } = await listen((socket) => {
+      socket.write(answer);
+      if (!answer.includes("101")) setTimeout(() => socket.end(), 20);
+    });
+    const error = await endOf(get(url, 60_000));
+    expect(error).toBeInstanceOf(Error);
+    expect((error as Error).message).toBe(message);
+    expect(await endOf(closed)).toBeUndefined();
+  });
+
+  test.each<[string, (socket: net.Socket) => void]>([
+    ["says nothing", () => {}],
+    ["only says that it goes on", (socket) => void socket.write("HTTP/1.1 103 X\r\n\r\n")],
+    [
+      "never comes to an end",
+      (socket) => {
+        socket.write("HTTP/1.1 200 OK\r\n\r\n");
+        const drip = setInterval(() => socket.write("."), 20);
+        socket.on("close", () => clearInterval(drip));
+      },
+    ],
+  ])("a server that %s ends the call at the limit, and sees it leave", async (_what, act) => {
+    const { url, closed } = await listen(act);
+    expect(await endOf(get(url, 200))).toBeInstanceOf(RequestTimeoutError);
+    expect(await endOf(closed)).toBeUndefined();
+  });
+
+  const redirect = (to: string) =>
+    `HTTP/1.1 302 X\r\nLocation: ${to}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n`;
+
+  test("a redirect to a server that says nothing ends the call at the limit", async () => {
+    const silent = await listen(() => {});
+    const { url } = await listen((socket) => void socket.end(redirect(silent.url)));
+    expect(await endOf(get(url, 200))).toBeInstanceOf(RequestTimeoutError);
+    expect(await endOf(silent.closed)).toBeUndefined();
+  });
+
+  test("the limit covers all redirects together", async () => {
+    const { url } = await listen((socket) => {
+      setTimeout(() => socket.end(redirect("/")), 100);
+    });
+    // Three answers of 100 ms each: every one of them is within the limit.
+    expect(await endOf(get(url, 200))).toBeInstanceOf(RequestTimeoutError);
+  });
+
+  test("a name server that never answers ends the call at the limit", async () => {
+    const call = get("https://api.example.com/", 200, () => new Promise(() => {}));
+    expect(await endOf(call)).toBeInstanceOf(RequestTimeoutError);
+  });
+
+  test("nothing is sent when the name server answers after the limit", async () => {
+    let connections = 0;
+    const { url } = await listen(() => {});
+    servers[0].on("connection", () => connections++);
+    const { address, family } = servers[0].address() as net.AddressInfo;
+    const lookup = Promise.withResolvers<ResolvedAddress[]>();
+    expect(await endOf(get(url, 100, () => lookup.promise))).toBeInstanceOf(RequestTimeoutError);
+    lookup.resolve([{ address, family: family === "IPv6" ? 6 : 4 }]);
+    await Bun.sleep(100);
+    expect(connections).toBe(0);
+  });
+
+  test("a lookup that fails after the limit goes unnoticed", async () => {
+    const unhandled: unknown[] = [];
+    const note = (reason: unknown) => unhandled.push(reason);
+    process.on("unhandledRejection", note);
+    const lookup = Promise.withResolvers<ResolvedAddress[]>();
+    const call = get("https://api.example.com/", 100, () => lookup.promise);
+    expect(await endOf(call)).toBeInstanceOf(RequestTimeoutError);
+    lookup.reject(new Error("ENOTFOUND"));
+    await Bun.sleep(50);
+    process.off("unhandledRejection", note);
+    expect(unhandled).toEqual([]);
+  });
+
+  test("an answer stops the clock", async () => {
+    const { url } = await listen((socket) => {
+      socket.end("HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok");
+    });
+    const started = spyOn(globalThis, "setTimeout");
+    const stopped = spyOn(globalThis, "clearTimeout");
+    try {
+      expect(await endOf(get(url, 54_321))).toMatchObject({ text: "ok" });
+      const clock = started.mock.calls.findIndex(([, ms]) => ms === 54_321);
+      const timer = started.mock.results[clock].value;
+      expect(stopped.mock.calls.some(([stoppedTimer]) => stoppedTimer === timer)).toBe(true);
+    } finally {
+      started.mockRestore();
+      stopped.mockRestore();
+    }
   });
 });
