@@ -41,7 +41,15 @@ beforeAll(async () => {
         return Response.json({ error: `invalid: ${body}` }, { status: 400 });
       }
       if (url.pathname === "/reject-number") {
-        return new Response(`{"pin":${NUMERIC}}`, { status: 403 });
+        return new Response(`{"pin":${req.headers.get("x-pin")}}`, { status: 403 });
+      }
+      if (url.pathname === "/echo-number") {
+        return new Response(req.headers.get("x-pin"));
+      }
+      if (url.pathname === "/reject-parsed") {
+        // The sent key read as JSON, across the 500-character cut.
+        const pad = "x".repeat(Number(url.searchParams.get("pad")));
+        return Response.json({ pad, key: JSON.parse(JSON.parse(body).key) }, { status: 400 });
       }
       if (url.pathname === "/echo-key") {
         return Response.json({ [auth ?? ""]: "seen" });
@@ -187,8 +195,68 @@ describe("API request secrets", () => {
       attempt,
       local,
     ).catch((e) => e)) as Error;
-    expect(error.message).toContain('{"pin":[secret PIN]}');
+    expect(error.message).toContain('{"pin":"[secret PIN]"}');
     expect(error.message).not.toContain(NUMERIC);
+  });
+
+  test("an error redacts a number too long to keep all its digits", async () => {
+    await createSecret(owner.organizationId, "ACCOUNT", "12345678901234567890", owner.userId);
+    const error = (await runApiRequest(
+      config({
+        url: `http://localhost:${server.port}/reject-number`,
+        headers: { "X-Pin": "{{secrets.ACCOUNT}}" },
+      }),
+      { steps: {}, trigger: {} },
+      attempt,
+      local,
+    ).catch((e) => e)) as Error;
+    expect(error.message).toContain('{"pin":"[secret ACCOUNT]"}');
+  });
+
+  test("an error cut short keeps no part of a secret returned as an object", async () => {
+    const credentials = '{"user":"scorer","password":"hunter2-0123"}';
+    await createSecret(owner.organizationId, "CREDENTIALS", credentials, owner.userId);
+    // The object starts at 464 of the body's text, so its password crosses 500.
+    const error = (await runApiRequest(
+      config({
+        url: `http://localhost:${server.port}/reject-parsed?pad=448`,
+        headers: {},
+        bodyTemplate: { key: "{{secrets.CREDENTIALS}}" },
+      }),
+      { steps: {}, trigger: {} },
+      attempt,
+      local,
+    ).catch((e) => e)) as Error;
+    expect(error).toBeInstanceOf(FatalError);
+    expect(error.message).toContain('"key":[secret CREDENTIALS]');
+    expect(error.message).not.toContain("scorer");
+  });
+
+  test("redacts a secret the API returns as a number", async () => {
+    const result = await runApiRequest(
+      config({
+        url: `http://localhost:${server.port}/echo-number`,
+        headers: { "X-Pin": "{{secrets.PIN}}" },
+      }),
+      { steps: {}, trigger: {} },
+      attempt,
+      local,
+    );
+    expect(result).toEqual({ status: 200, body: "[secret PIN]" });
+  });
+
+  test("with failOnErrorStatus off, a number in an error response is redacted too", async () => {
+    const result = await runApiRequest(
+      config({
+        url: `http://localhost:${server.port}/reject-number`,
+        headers: { "X-Pin": "{{secrets.PIN}}" },
+        failOnErrorStatus: false,
+      }),
+      { steps: {}, trigger: {} },
+      attempt,
+      local,
+    );
+    expect(result).toEqual({ status: 403, body: { pin: "[secret PIN]" } });
   });
 
   test("redacts a secret the API returns as a key", async () => {

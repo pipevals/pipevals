@@ -9,13 +9,11 @@ const REFERENCE = /\{\{\s*secrets\.([A-Z][A-Z0-9_]*)\s*\}\}/g;
 
 export type ResolvedSecrets = ReadonlyMap<string, string>;
 
-function mapStrings(value: unknown, fn: (s: string) => string, keys = false): unknown {
+function mapStrings(value: unknown, fn: (s: string) => string): unknown {
   if (typeof value === "string") return fn(value);
-  if (Array.isArray(value)) return value.map((v) => mapStrings(v, fn, keys));
+  if (Array.isArray(value)) return value.map((v) => mapStrings(v, fn));
   if (value !== null && typeof value === "object") {
-    return Object.fromEntries(
-      Object.entries(value).map(([k, v]) => [keys ? fn(k) : k, mapStrings(v, fn, keys)]),
-    );
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, mapStrings(v, fn)]));
   }
   return value;
 }
@@ -80,6 +78,8 @@ function sentForms(secret: string): string[] {
   return [...forms];
 }
 
+const labelOf = (name: string) => `[secret ${name}]`;
+
 /**
  * The forms to look for, each with the label that replaces it. Longest first,
  * so a value that contains another is replaced whole. Secrets that share a
@@ -90,12 +90,29 @@ function labelledForms(resolved: ResolvedSecrets): [form: string, label: string]
   const labels = new Map<string, string>();
   for (const [name, value] of resolved) {
     if (value.length < MIN_REDACTED_LENGTH) continue;
-    const label = `[secret ${name}]`;
+    const label = labelOf(name);
     for (const form of [...sentForms(value), label]) {
       if (!labels.has(form)) labels.set(form, label);
     }
   }
   return [...labels].sort(([a], [b]) => b.length - a.length);
+}
+
+/**
+ * The numbers that are a secret, each with its label. An API that returns a
+ * secret as a JSON number drops its leading zeros, and JSON.parse the digits
+ * past 2^53. Number drops the same ones here, so the two compare equal.
+ */
+function labelledNumbers(resolved: ResolvedSecrets): Map<number, string> {
+  const labels = new Map<number, string>();
+  for (const [name, value] of resolved) {
+    const number = Number(value);
+    if (Number.isNaN(number) || labels.has(number)) continue;
+    // Both lengths count, so a secret like "0001" doesn't hide every 1.
+    const length = Math.min(value.length, String(number).length);
+    if (length >= MIN_REDACTED_LENGTH) labels.set(number, labelOf(name));
+  }
+  return labels;
 }
 
 /**
@@ -117,13 +134,27 @@ function redactString(s: string, forms: [form: string, label: string][]): string
 }
 
 /**
- * Replaces every resolved secret value in a value's strings and object keys
- * with `[secret NAME]`.
+ * Replaces every resolved secret value with `[secret NAME]`: wherever it occurs
+ * in a value's strings and object keys, and a number that is the whole secret.
+ * A number that only contains the digits is another number, such as a time or a
+ * score, and stays one.
  */
 export function redactSecrets<T>(value: T, resolved: ResolvedSecrets): T {
   if (resolved.size === 0) return value;
   const forms = labelledForms(resolved);
-  return mapStrings(value, (s) => redactString(s, forms), true) as T;
+  const numbers = labelledNumbers(resolved);
+  const redact = (v: unknown): unknown => {
+    if (typeof v === "string") return redactString(v, forms);
+    if (typeof v === "number") return numbers.get(v) ?? v;
+    if (Array.isArray(v)) return v.map(redact);
+    if (v !== null && typeof v === "object") {
+      return Object.fromEntries(
+        Object.entries(v).map(([key, child]) => [redactString(key, forms), redact(child)]),
+      );
+    }
+    return v;
+  };
+  return redact(value) as T;
 }
 
 /** Redacts an error's message and stack in place, keeping its class. */

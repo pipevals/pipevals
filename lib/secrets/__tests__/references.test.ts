@@ -122,6 +122,37 @@ describe("redaction", () => {
     expect(redactSecrets("abc abcd", resolved)).toBe("abc abcd");
   });
 
+  test("redacts a number that is a secret, not one that only contains its digits", () => {
+    const value = { pin: 4729, list: [4729, 47290], at: 1734729000, score: 0.4729 };
+    expect(redactSecrets<unknown>(value, new Map([["PIN", "4729"]]))).toEqual({
+      pin: "[secret PIN]",
+      list: ["[secret PIN]", 47290],
+      at: 1734729000,
+      score: 0.4729,
+    });
+  });
+
+  test.each([
+    ["digits past 2^53", "12345678901234567890", "12345678901234567890"],
+    ["leading zeros", "0047291", "47291"],
+    ["trailing zeros", "4729.50", "4729.5"],
+    ["a plus sign", "+15550123456", "15550123456"],
+    ["an exponent", "1e21", "1000000000000000000000"],
+  ])("redacts a secret with %s that comes back as a number", (_name, secret, returned) => {
+    expect(redactSecrets(JSON.parse(`[${returned}]`), new Map([["PIN", secret]]))).toEqual([
+      "[secret PIN]",
+    ]);
+  });
+
+  test.each([
+    ["0042", 42],
+    ["0000", 0],
+    ["    ", 0],
+    ["1e5", 100000],
+  ])("leaves numbers when %p or its digits are shorter than 4 characters", (secret, number) => {
+    expect(redactSecrets(number, new Map([["PIN", secret]]))).toBe(number);
+  });
+
   test("redacts an error's message, stack and cause in place", () => {
     class CustomError extends Error {}
     const cause = new Error("upstream said sk-live-123456");

@@ -35,6 +35,7 @@ beforeAll(async () => {
   process.env.SANDBOX_STEPS = "enabled";
   owner = await createAuthenticatedUser();
   await createSecret(owner.organizationId, "SCORER_KEY", VALUE, owner.userId);
+  await createSecret(owner.organizationId, "PIN", "987654321", owner.userId);
 });
 afterAll(() => {
   delete process.env.SANDBOX_STEPS;
@@ -64,6 +65,19 @@ describe("sandbox secrets", () => {
     );
     expect(seenEnv).toEqual({ API_KEY: VALUE, MODE: "test" });
     expect(result).toEqual({ echoed: "[secret SCORER_KEY]" });
+  });
+
+  test.each([
+    ['{"pin":987654321,"score":0.9876}', { pin: "[secret PIN]", score: 0.9876 }],
+    ["987654321", { value: "[secret PIN]" }],
+  ])("redacts a secret the code returns as a number in %s", async (returned, expected) => {
+    const result = await runSandbox(
+      { ...config(), env: { PIN: "{{secrets.PIN}}" } },
+      { steps: {}, trigger: {} },
+      fake({ exitCode: 0, stdout: "", result: returned }),
+    );
+    expect(seenEnv).toEqual({ PIN: "987654321" });
+    expect(result).toEqual(expected);
   });
 
   test("redacts a printed secret from the failure message", async () => {
