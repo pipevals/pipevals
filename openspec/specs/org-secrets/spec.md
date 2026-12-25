@@ -44,7 +44,7 @@ A step field that accepts secrets SHALL resolve `{{secrets.NAME}}` inside the st
 - **THEN** the step fails once with "Secret MISSING is not defined in this organization"
 
 ### Requirement: Secret redaction
-Before a step's output or error is saved, the system SHALL replace each resolved secret value of 4 or more characters with `[secret NAME]`, in string values and object keys. It MUST find the value as written, without the space around it, escaped inside JSON, percent-encoded, as a request's URL carries it, and, for JSON or a decimal number, as JavaScript prints it. A form with fewer than 4 characters MUST stay. When a secret is written as a decimal number, each number equal to it MUST be replaced too, even one that prints in fewer than 4 characters, but not a number that only contains its digits. The status code of an API response is the step's own and MUST stay a number. A label MUST NOT be searched for other secrets, so labels never nest. Text that is shortened for an error message MUST be redacted before it is shortened.
+Before a step's output or error is saved, the system SHALL replace each resolved secret value of 4 or more characters with `[secret NAME]`, in string values and object keys. It MUST find the value as written, without the space around it, escaped inside JSON, percent-encoded, as a request's URL carries it, and, for JSON or a number, as JavaScript prints it. A whole number, also one written in hexadecimal, octal or binary, MUST be found in decimal with all its digits too. A form with fewer than 4 characters MUST stay. Each number equal to a secret MUST be replaced as well, but not a number that only contains its digits. One that prints in fewer than 4 characters is replaced only when the secret is written in decimal. The status code of an API response is the step's own and MUST stay a number. A label MUST NOT be searched for other secrets, so labels never nest. Text that is shortened for an error message MUST be redacted before it is shortened.
 
 When a secret is JSON, the value it reads as MUST be replaced too. An equal array, or an object with the same entries in any order, becomes the label. An object that has more entries than the secret's keeps those, and each of the secret's entries becomes the label. The text inside a quoted JSON string is replaced like the secret itself. `true`, `false`, `null` and empty objects and arrays MUST stay. An object with only some of the secret's entries MUST stay as well: a field such as `"region": "us-east-1"` also occurs in honest answers, and later steps read the output.
 
@@ -63,6 +63,10 @@ When a secret is JSON, the value it reads as MUST be replaced too. An equal arra
 #### Scenario: Secret that prints shorter as a number
 - **WHEN** an API returns the secret `PIN`, whose value is `0042`, as the JSON number `42`
 - **THEN** the saved output shows the text `[secret PIN]` in place of every number 42
+
+#### Scenario: Hexadecimal secret returned in decimal
+- **WHEN** an API returns the secret `KEY`, whose value is `0xdeadbeef`, as the JSON number `3735928559` or inside a text
+- **THEN** the saved output shows `[secret KEY]` in its place
 
 #### Scenario: JSON secret returned as an object
 - **WHEN** an API returns the secret `SERVICE_KEY`, whose value is `{"user":"scorer","password":"…"}`, as an object inside its answer

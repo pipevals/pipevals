@@ -95,12 +95,23 @@ function parseJson(text: string): unknown {
   }
 }
 
+/** A whole number, also one in hexadecimal, octal or binary. */
+function parseInteger(text: string): bigint | undefined {
+  try {
+    return BigInt(text);
+  } catch {
+    return undefined;
+  }
+}
+
 /** What to look for, each with the label that replaces it. */
 type Labelled<T> = [value: T, label: string][];
 
 /**
  * The texts that are a secret: its value, also without the space around it, the
- * text inside a quoted JSON string, and JSON or a number as JavaScript prints it.
+ * text inside a quoted JSON string, JSON or a number as JavaScript prints it,
+ * and a whole number in decimal with all its digits, some of which JavaScript
+ * drops past 2^53.
  */
 function textsOf(secret: string): string[] {
   const texts = new Set([secret]);
@@ -108,7 +119,10 @@ function textsOf(secret: string): string[] {
   for (const text of texts) {
     if (text.length < MIN_REDACTED_LENGTH) continue;
     texts.add(text.trim());
-    if (DECIMAL_NUMBER.test(text)) texts.add(String(Number(text)));
+    const number = Number(text);
+    if (!Number.isNaN(number)) texts.add(String(number));
+    const integer = parseInteger(text);
+    if (integer !== undefined) texts.add(String(integer));
     const parsed = parseJson(text);
     if (typeof parsed === "string") texts.add(parsed);
     if (isObject(parsed)) texts.add(JSON.stringify(parsed));
@@ -138,8 +152,12 @@ function labelledForms(texts: Labelled<string>): Labelled<string> {
   return [...labels].sort(([a], [b]) => b.length - a.length);
 }
 
-/** A number written in decimal. Number also reads "0x01", and blank text as 0. */
-const DECIMAL_NUMBER = /^\s*[+-]?(\d+(\.\d*)?|\.\d+)(e[+-]?\d+)?\s*$/i;
+/**
+ * Text that Number reads though it isn't written in decimal: blank text, as 0,
+ * and hexadecimal, octal and binary. It counts as the decimal digits textsOf
+ * adds for it, if there are 4 or more, so "0x01" doesn't hide every 1.
+ */
+const NOT_DECIMAL = /^\s*(0[box]|$)/i;
 
 /**
  * The numbers that are a secret. An API that returns a secret as a JSON number
@@ -152,8 +170,8 @@ const DECIMAL_NUMBER = /^\s*[+-]?(\d+(\.\d*)?|\.\d+)(e[+-]?\d+)?\s*$/i;
 function labelledNumbers(texts: Labelled<string>): Map<number, string> {
   const labels = new Map<number, string>();
   for (const [text, label] of texts) {
-    if (!DECIMAL_NUMBER.test(text)) continue;
     const number = Number(text);
+    if (Number.isNaN(number) || NOT_DECIMAL.test(text)) continue;
     if (!labels.has(number)) labels.set(number, label);
   }
   return labels;

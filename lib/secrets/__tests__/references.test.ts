@@ -98,6 +98,9 @@ describe("redaction", () => {
   test.each([
     ["without the space around it", " placeholder-1\n", "key placeholder-1!", "key [secret S]!"],
     ["as a number prints it", "0047291", "pin 47291", "pin [secret S]"],
+    ["in decimal", "0xdeadbeef", "pin 3735928559", "pin [secret S]"],
+    ["with all its digits", "0xab54a98ceb1f0ad2", "pin 12345678901234567890", "pin [secret S]"],
+    ["as JavaScript rounds it", "0xab54a98ceb1f0ad2", "12345678901234567000!", "[secret S]!"],
     ["as compact JSON", '{ "user": "scorer", "n": 1.0 }', '{"user":"scorer","n":1}', "[secret S]"],
     ["in a URL's path", "back\\slash [1]", "/p/back/slash%20[1]/x", "/p/[secret S]/x"],
     ["in a URL's query", '{"it\'s":[1]}', "/p?k={%22it%27s%22:[1]}", "/p?k=[secret S]"],
@@ -114,6 +117,7 @@ describe("redaction", () => {
 
   test.each([
     ["a number that prints shorter", "0042", "42 items, pin 042"],
+    ["a hexadecimal number in decimal", "0x3e7", "999 items"],
     ["the text left without the space around it", " abc ", "abcd"],
     ["the number in the quotes", '"1e9"', "1000000000"],
     ["a path that folds away", "ab/../abc", "abcd"],
@@ -169,6 +173,10 @@ describe("redaction", () => {
     ["no digit before the point", ".500", "0.5"],
     ["an exponent", "1e21", "1000000000000000000000"],
     ["space around it", " 42\n", "42"],
+    ["hexadecimal digits", "0xdeadbeef", "3735928559"],
+    ["hexadecimal digits past 2^53", "0xab54a98ceb1f0ad2", "12345678901234567890"],
+    ["octal digits", "0o17777", "8191"],
+    ["binary digits", "0b1111101000", "1000"],
   ])("redacts a secret with %s that comes back as a number", (_name, secret, returned) => {
     expect(redactSecrets(JSON.parse(`[${returned}]`), new Map([["PIN", secret]]))).toEqual([
       "[secret PIN]",
@@ -180,7 +188,9 @@ describe("redaction", () => {
     ["1e5", 100000],
     ["    ", 0],
     ["0x01", 1],
-  ])("leaves numbers when %p is shorter than 4 characters or isn't a decimal", (secret, number) => {
+    [" 0b1", 1],
+    ["0x3e7", 999],
+  ])("%p is too short, blank or short in decimal, so the number %p stays", (secret, number) => {
     expect(redactSecrets(number, new Map([["PIN", secret]]))).toBe(number);
   });
 

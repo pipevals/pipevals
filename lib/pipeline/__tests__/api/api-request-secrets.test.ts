@@ -51,6 +51,11 @@ beforeAll(async () => {
       if (url.pathname === "/as-number") {
         return Response.json({ pin: Number(JSON.parse(body).key) });
       }
+      if (url.pathname === "/in-decimal") {
+        // All the digits of the sent key: as a number, inside text and as a key.
+        const pin = BigInt(JSON.parse(body).key);
+        return new Response(`{"pin":${pin},"error":"unknown pin ${pin}","${pin}":true}`);
+      }
       if (url.pathname === "/reply") {
         const status = Number(url.searchParams.get("status") ?? 200);
         return Response.json(reply(JSON.parse(JSON.parse(body).key)), { status });
@@ -330,6 +335,30 @@ describe("API request secrets", () => {
     );
     expect(JSON.parse(received.at(-1)!.body)).toEqual({ key: secret });
     expect(result).toEqual({ status: 200, body: { pin: saved } });
+  });
+
+  test.each([
+    ["HEXADECIMAL", "0xdeadbeef", "[secret HEXADECIMAL]"],
+    ["HEXADECIMAL_64_BIT", "0xab54a98ceb1f0ad2", "[secret HEXADECIMAL_64_BIT]"],
+    ["OCTAL", "0o17777", "[secret OCTAL]"],
+    ["BINARY", "0b1111101000", "[secret BINARY]"],
+    ["HEXADECIMAL_ONE", "0x01", 1],
+    ["BINARY_ONE", " 0b1", 1],
+    ["BLANK", "    ", 0],
+  ])("the secret %s = %p returned in decimal is saved as %p", async (name, secret, saved) => {
+    await createSecret(owner.organizationId, name, secret, owner.userId);
+    const result = await runApiRequest(
+      config({
+        url: `http://localhost:${server.port}/in-decimal`,
+        headers: {},
+        bodyTemplate: { key: `{{secrets.${name}}}` },
+      }),
+      { steps: {}, trigger: {} },
+      attempt,
+      local,
+    );
+    expect(JSON.parse(received.at(-1)!.body)).toEqual({ key: secret });
+    expect(result.body).toEqual({ pin: saved, error: `unknown pin ${saved}`, [saved]: true });
   });
 
   test("the response's status stays a number, whatever the secret", async () => {

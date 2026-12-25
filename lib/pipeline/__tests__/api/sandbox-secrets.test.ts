@@ -102,6 +102,37 @@ describe("sandbox secrets", () => {
   });
 
   test.each([
+    ["HEXADECIMAL", "0xdeadbeef", "3735928559", "[secret HEXADECIMAL]"],
+    [
+      "HEXADECIMAL_64_BIT",
+      "0xab54a98ceb1f0ad2",
+      "12345678901234567890",
+      "[secret HEXADECIMAL_64_BIT]",
+    ],
+    ["OCTAL", "0o17777", "8191", "[secret OCTAL]"],
+    ["BINARY", "0b1111101000", "1000", "[secret BINARY]"],
+    ["HEXADECIMAL_ONE", "0x01", "1", 1],
+    ["BINARY_ONE", " 0b1", "1", 1],
+    ["BLANK", "    ", "0", 0],
+  ])(
+    "the secret %s = %p returned as %s, also in text and as a key, is saved as %p",
+    async (name, secret, pin, saved) => {
+      await createSecret(owner.organizationId, name, secret, owner.userId);
+      const result = await runSandbox(
+        { ...config(), env: { PIN: `{{secrets.${name}}}` } },
+        { steps: {}, trigger: {} },
+        fake({
+          exitCode: 0,
+          stdout: "",
+          result: `{"pin":${pin},"note":"used pin ${pin}","${pin}":true}`,
+        }),
+      );
+      expect(seenEnv).toEqual({ PIN: secret });
+      expect(result).toEqual({ pin: saved, note: `used pin ${saved}`, [saved]: true });
+    },
+  );
+
+  test.each([
     ["alone", SERVICE_KEY, { value: "[secret SERVICE_KEY]" }],
     [
       "nested, its keys in another order",
