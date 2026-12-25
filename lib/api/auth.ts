@@ -32,8 +32,7 @@ type ApiKeyPipelineResult<P> = {
   pipeline: P;
 };
 
-/** `withRole` changes nothing: every result has the role. */
-type AuthOptions = { write?: boolean; withRole?: boolean; apiKey?: boolean };
+type AuthOptions = { write?: boolean; apiKey?: boolean };
 
 /**
  * Attempts API key authentication. Returns the verified userId or null.
@@ -161,7 +160,6 @@ type PipelineWithGraph = PipelineRow & { nodes: NodeRow[]; edges: EdgeRow[] };
 type PipelineOptions = {
   withGraph?: boolean;
   write?: boolean;
-  withRole?: boolean;
   apiKey?: boolean;
 };
 
@@ -181,7 +179,6 @@ export async function requirePipeline(
   options: {
     withGraph: true;
     write?: boolean;
-    withRole?: boolean;
     apiKey: true;
   },
 ): Promise<
@@ -191,17 +188,17 @@ export async function requirePipeline(
 >;
 export async function requirePipeline(
   pipelineId: string,
-  options: true | { withGraph: true; write?: boolean; withRole?: boolean; apiKey?: false },
+  options: true | { withGraph: true; write?: boolean; apiKey?: false },
 ): Promise<AuthError | (AuthSuccess & { pipeline: PipelineWithGraph })>;
 export async function requirePipeline(
   pipelineId: string,
-  options: { withGraph?: false; write?: boolean; withRole?: boolean; apiKey: true },
+  options: { withGraph?: false; write?: boolean; apiKey: true },
 ): Promise<
   AuthError | (AuthSuccess & { pipeline: PipelineRow }) | ApiKeyPipelineResult<PipelineRow>
 >;
 export async function requirePipeline(
   pipelineId: string,
-  options?: false | { withGraph?: false; write?: boolean; withRole?: boolean; apiKey?: false },
+  options?: false | { withGraph?: false; write?: boolean; apiKey?: false },
 ): Promise<AuthError | (AuthSuccess & { pipeline: PipelineRow })>;
 export async function requirePipeline(
   pipelineId: string,

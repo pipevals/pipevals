@@ -11,7 +11,7 @@ const MANAGER_ROLES = new Set(["owner", "admin"]);
 
 /** Members may list secret names; only owners and admins may change them. */
 export async function requireSecretsAccess(manage: boolean) {
-  const result = await requireAuth({ withRole: true });
+  const result = await requireAuth();
   if ("error" in result) return result;
   const allowed = manage ? MANAGER_ROLES.has(result.role) : result.role !== "guest";
   if (!allowed) {

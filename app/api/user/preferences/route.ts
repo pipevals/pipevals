@@ -10,7 +10,7 @@ const preferencesSchema = z.object({
 });
 
 export async function PATCH(request: Request) {
-  const authResult = await requireAuth({ withRole: true });
+  const authResult = await requireAuth();
   if ("error" in authResult) return authResult.error;
 
   const parsed = preferencesSchema.safeParse(await request.json().catch(() => null));

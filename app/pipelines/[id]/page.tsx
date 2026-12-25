@@ -12,7 +12,7 @@ import { sandboxStepsEnabled } from "@/lib/pipeline/sandbox-limits";
 type Props = { params: Promise<{ id: string }> };
 
 /** One lookup for the page and its title, so the name goes only to the pipeline's organization. */
-const loadPipeline = cache((id: string) => requirePipeline(id, { withRole: true }));
+const loadPipeline = cache((id: string) => requirePipeline(id));
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;

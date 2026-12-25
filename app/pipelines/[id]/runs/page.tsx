@@ -9,7 +9,7 @@ import { normalizeTriggerSchema } from "@/lib/pipeline/utils/trigger-schema";
 export default async function RunListPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
 
-  const result = await requirePipeline(id, { withRole: true });
+  const result = await requirePipeline(id);
   if ("error" in result) redirect("/pipelines");
 
   const { pipeline, session, role } = result;
