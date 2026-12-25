@@ -60,6 +60,9 @@ beforeAll(async () => {
         const pad = "x".repeat(Number(url.searchParams.get("pad")));
         return Response.json({ pad, key: JSON.parse(JSON.parse(body).key) }, { status: 400 });
       }
+      if (url.pathname.startsWith("/echo-url/")) {
+        return Response.json({ url: req.url.slice(url.origin.length) });
+      }
       if (url.pathname === "/echo-key") {
         return Response.json({ [auth ?? ""]: "seen" });
       }
@@ -108,6 +111,38 @@ describe("API request secrets", () => {
       local,
     );
     expect(received.at(-1)?.body).toBe(`{"key":"${TOKEN}"}`);
+  });
+
+  test.each([
+    ["PHRASE", "it's a placeholder|1"],
+    ["JSON_LIST", '["scorer", {"scope": "run"}]'],
+    ["ENDS_IN_NEWLINE", "placeholder-9\n"],
+  ])("redacts the secret %s = %p as the request's URL carries it", async (name, secret) => {
+    await createSecret(owner.organizationId, name, secret, owner.userId);
+    const path = (key: string) => `/echo-url/${key}/x?first=${key}&last=${key}`;
+    const result = await runApiRequest(
+      config({
+        url: `http://localhost:${server.port}${path(`{{secrets.${name}}}`)}`,
+        method: "GET",
+        headers: {},
+      }),
+      { steps: {}, trigger: {} },
+      attempt,
+      local,
+    );
+    expect(result.body).toEqual({ url: path(`[secret ${name}]`) });
+  });
+
+  test("redacts a secret whose space at the end a header drops", async () => {
+    await createSecret(owner.organizationId, "SPACE_AT_END", "placeholder-8 ", owner.userId);
+    const result = await runApiRequest(
+      config({ headers: { Authorization: "Bearer {{secrets.SPACE_AT_END}}" } }),
+      { steps: {}, trigger: {} },
+      attempt,
+      local,
+    );
+    expect(received.at(-1)?.auth).toBe("Bearer placeholder-8");
+    expect(result.body).toEqual({ echoedAuth: "Bearer [secret SPACE_AT_END]", echoedBody: "" });
   });
 
   test("redacts a secret the API echoes back escaped", async () => {

@@ -44,13 +44,17 @@ A step field that accepts secrets SHALL resolve `{{secrets.NAME}}` inside the st
 - **THEN** the step fails once with "Secret MISSING is not defined in this organization"
 
 ### Requirement: Secret redaction
-Before a step's output or error is saved, the system SHALL replace each resolved secret value of 4 or more characters with `[secret NAME]`, in string values and object keys, including the forms a request sends it in: escaped inside JSON and percent-encoded in a URL. When a secret is written as a decimal number, each number equal to it MUST be replaced too, even one that prints in fewer than 4 characters, but not a number that only contains its digits. The status code of an API response is the step's own and MUST stay a number. A label MUST NOT be searched for other secrets, so labels never nest. Text that is shortened for an error message MUST be redacted before it is shortened.
+Before a step's output or error is saved, the system SHALL replace each resolved secret value of 4 or more characters with `[secret NAME]`, in string values and object keys. It MUST find the value as written, without the space around it, escaped inside JSON, percent-encoded, as a request's URL carries it, and, for JSON or a decimal number, as JavaScript prints it. A form with fewer than 4 characters MUST stay. When a secret is written as a decimal number, each number equal to it MUST be replaced too, even one that prints in fewer than 4 characters, but not a number that only contains its digits. The status code of an API response is the step's own and MUST stay a number. A label MUST NOT be searched for other secrets, so labels never nest. Text that is shortened for an error message MUST be redacted before it is shortened.
 
 When a secret is JSON, the value it reads as MUST be replaced too. An equal array, or an object with the same entries in any order, becomes the label. An object that has more entries than the secret's keeps those, and each of the secret's entries becomes the label. The text inside a quoted JSON string is replaced like the secret itself. `true`, `false`, `null` and empty objects and arrays MUST stay. An object with only some of the secret's entries MUST stay as well: a field such as `"region": "us-east-1"` also occurs in honest answers, and later steps read the output.
 
 #### Scenario: Echoed secret
 - **WHEN** an API echoes the request's `Authorization` header in its response body
 - **THEN** the saved output shows `Bearer [secret SEARCH_KEY]`
+
+#### Scenario: Secret in the request's URL
+- **WHEN** an API returns the request's URL, which carries the secret `it's-a-key` as `it%27s-a-key`
+- **THEN** the saved output shows `[secret SEARCH_KEY]` in its place
 
 #### Scenario: Secret returned as a number
 - **WHEN** an API returns the secret `PIN`, whose value is `987654321`, as the JSON number `987654321`

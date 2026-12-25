@@ -75,6 +75,12 @@ function sentForms(secret: string): string[] {
       // A lone surrogate can't be percent-encoded, so it isn't sent that way.
     }
   }
+  // As a request's URL carries it: as the whole URL, in the path and in the
+  // query. The slash keeps a space at the end, which URL drops.
+  for (const start of ["", "https://host/", "https://host/?"]) {
+    const url = URL.parse(`${start}${secret}/`);
+    if (url) forms.add(url.href.slice(start.length, -1));
+  }
   return [...forms];
 }
 
@@ -92,15 +98,28 @@ function parseJson(text: string): unknown {
 /** What to look for, each with the label that replaces it. */
 type Labelled<T> = [value: T, label: string][];
 
-/** The secrets' texts: each value and, for a quoted JSON string, what the quotes hold. */
-function labelledTexts(resolved: ResolvedSecrets): Labelled<string> {
-  const texts: Labelled<string> = [];
-  for (const [name, value] of resolved) texts.push([value, `[secret ${name}]`]);
-  for (const [text, label] of texts) {
-    const quoted = parseJson(text);
-    if (typeof quoted === "string") texts.push([quoted, label]);
+/**
+ * The texts that are a secret: its value, also without the space around it, the
+ * text inside a quoted JSON string, and JSON or a number as JavaScript prints it.
+ */
+function textsOf(secret: string): string[] {
+  const texts = new Set([secret]);
+  // The loop also reaches the texts it adds.
+  for (const text of texts) {
+    if (text.length < MIN_REDACTED_LENGTH) continue;
+    texts.add(text.trim());
+    if (DECIMAL_NUMBER.test(text)) texts.add(String(Number(text)));
+    const parsed = parseJson(text);
+    if (typeof parsed === "string") texts.add(parsed);
+    if (isObject(parsed)) texts.add(JSON.stringify(parsed));
   }
-  return texts.filter(([text]) => text.length >= MIN_REDACTED_LENGTH);
+  return [...texts].filter((text) => text.length >= MIN_REDACTED_LENGTH);
+}
+
+function labelledTexts(resolved: ResolvedSecrets): Labelled<string> {
+  return [...resolved].flatMap(([name, value]) =>
+    textsOf(value).map((text): [string, string] => [text, `[secret ${name}]`]),
+  );
 }
 
 /**
@@ -113,7 +132,7 @@ function labelledForms(texts: Labelled<string>): Labelled<string> {
   const labels = new Map<string, string>();
   for (const [text, label] of texts) {
     for (const form of [...sentForms(text), label]) {
-      if (!labels.has(form)) labels.set(form, label);
+      if (form.length >= MIN_REDACTED_LENGTH && !labels.has(form)) labels.set(form, label);
     }
   }
   return [...labels].sort(([a], [b]) => b.length - a.length);

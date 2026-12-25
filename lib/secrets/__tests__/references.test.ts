@@ -95,6 +95,32 @@ describe("redaction", () => {
     );
   });
 
+  test.each([
+    ["without the space around it", " placeholder-1\n", "key placeholder-1!", "key [secret S]!"],
+    ["as a number prints it", "0047291", "pin 47291", "pin [secret S]"],
+    ["as compact JSON", '{ "user": "scorer", "n": 1.0 }', '{"user":"scorer","n":1}', "[secret S]"],
+    ["in a URL's path", "back\\slash [1]", "/p/back/slash%20[1]/x", "/p/[secret S]/x"],
+    ["in a URL's query", '{"it\'s":[1]}', "/p?k={%22it%27s%22:[1]}", "/p?k=[secret S]"],
+    ["in a URL's path and query, split at its ?", "a^b?it's", "/p/a%5Eb?it%27s", "/p/[secret S]"],
+    [
+      "that is the whole URL",
+      "https://Hook.test?k=1",
+      "from https://hook.test/?k=1",
+      "from [secret S]",
+    ],
+  ])("redacts a secret %s", (_how, secret, text, redacted) => {
+    expect(redactSecrets(text, new Map([["S", secret]]))).toBe(redacted);
+  });
+
+  test.each([
+    ["a number that prints shorter", "0042", "42 items, pin 042"],
+    ["the text left without the space around it", " abc ", "abcd"],
+    ["the number in the quotes", '"1e9"', "1000000000"],
+    ["a path that folds away", "ab/../abc", "abcd"],
+  ])("leaves %s when it is under 4 characters", (_what, secret, text) => {
+    expect(redactSecrets(text, new Map([["S", secret]]))).toBe(text);
+  });
+
   test("secrets that share a value found in their names label it once", () => {
     const shared = new Map(Array.from({ length: 12 }, (_, i) => [`TOKEN_TOKEN_${i}`, "TOKEN"]));
     const label = "[secret TOKEN_TOKEN_0]";

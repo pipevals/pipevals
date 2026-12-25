@@ -135,6 +135,16 @@ describe("sandbox secrets", () => {
     expect(error.message).not.toContain(VALUE);
   });
 
+  test("redacts a printed secret that ends in a newline", async () => {
+    await createSecret(owner.organizationId, "ENDS_IN_NEWLINE", "placeholder-9\n", owner.userId);
+    const error = (await runSandbox(
+      { ...config(), env: { API_KEY: "{{secrets.ENDS_IN_NEWLINE}}" } },
+      { steps: {}, trigger: {} },
+      fake({ exitCode: 1, stdout: "key is placeholder-9\n" }),
+    ).catch((e) => e)) as Error;
+    expect(error.message).toBe("Sandbox code exited with code 1:\nkey is [secret ENDS_IN_NEWLINE]");
+  });
+
   test("the kept tail of a failure holds no part of a printed secret", async () => {
     // The message keeps the last 4096 characters, which start 13 characters
     // into the secret.
