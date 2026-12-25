@@ -9,15 +9,12 @@ import { headers } from "next/headers";
 import { isAutoInviteEnabled } from "@/lib/auto-invite";
 
 type AuthError = { error: NextResponse };
-type AuthSuccessBase = {
+type AuthSuccess = {
   session: Awaited<ReturnType<typeof auth.api.getSession>> & {};
   userId: string;
   organizationId: string;
-};
-type AuthSuccessFull = AuthSuccessBase & {
   role: string;
 };
-type AuthSuccess = AuthSuccessBase | AuthSuccessFull;
 
 /** Result from API key verification — no session, org inferred later. */
 type ApiKeyAuthResult = {
@@ -35,6 +32,7 @@ type ApiKeyPipelineResult<P> = {
   pipeline: P;
 };
 
+/** `withRole` changes nothing: every result has the role. */
 type AuthOptions = { write?: boolean; withRole?: boolean; apiKey?: boolean };
 
 /**
@@ -58,18 +56,18 @@ async function verifyApiKey(reqHeaders: Headers): Promise<ApiKeyAuthResult | nul
 }
 
 /**
- * Gets the authenticated session with an active organization.
+ * Gets the authenticated session with an active organization, and the user's
+ * role in it. It asks the member table each time, because a session keeps its
+ * active organization after an owner removes the user from it. Someone who
+ * isn't a member gets a 403.
  *
- * Without options: fast path — session + org check only, no DB query.
- * With `{ write: true }`: queries member table, blocks guests with 403.
- * With `{ withRole: true }`: queries member table, returns role.
+ * With `{ write: true }`: blocks guests with 403.
  * With `{ apiKey: true }`: also accepts x-api-key header (org inferred later by caller).
  */
-export async function requireAuth(): Promise<AuthError | AuthSuccessBase>;
 export async function requireAuth(
   options: AuthOptions & { apiKey: true },
-): Promise<AuthError | AuthSuccessFull | ApiKeyAuthResult>;
-export async function requireAuth(options: AuthOptions): Promise<AuthError | AuthSuccessFull>;
+): Promise<AuthError | AuthSuccess | ApiKeyAuthResult>;
+export async function requireAuth(options?: AuthOptions): Promise<AuthError | AuthSuccess>;
 export async function requireAuth(
   options?: AuthOptions,
 ): Promise<AuthError | AuthSuccess | ApiKeyAuthResult> {
@@ -102,14 +100,6 @@ export async function requireAuth(
     };
   }
 
-  const base: AuthSuccessBase = {
-    session,
-    userId: session.user.id,
-    organizationId,
-  };
-
-  if (!options) return base;
-
   const membership = await db.query.member.findFirst({
     where: and(eq(member.userId, session.user.id), eq(member.organizationId, organizationId)),
   });
@@ -120,13 +110,13 @@ export async function requireAuth(
     };
   }
 
-  if (options.write && membership.role === "guest") {
+  if (options?.write && membership.role === "guest") {
     return {
       error: NextResponse.json({ error: "Insufficient permissions" }, { status: 403 }),
     };
   }
 
-  return { ...base, role: membership.role };
+  return { session, userId: session.user.id, organizationId, role: membership.role };
 }
 
 /**
@@ -180,7 +170,6 @@ type PipelineOptions = {
  * scoped to the user's active organization.
  * Pass `{ withGraph: true }` to include nodes and edges.
  * Pass `{ write: true }` to block guest users.
- * Pass `{ withRole: true }` to include role in the result.
  * Also accepts `true` as shorthand for `{ withGraph: true }` (backward compat).
  */
 // Overloads with `apiKey: true` include ApiKeyPipelineResult (no session).
@@ -197,32 +186,23 @@ export async function requirePipeline(
   },
 ): Promise<
   | AuthError
-  | (AuthSuccessFull & { pipeline: PipelineWithGraph })
+  | (AuthSuccess & { pipeline: PipelineWithGraph })
   | ApiKeyPipelineResult<PipelineWithGraph>
 >;
 export async function requirePipeline(
   pipelineId: string,
   options: true | { withGraph: true; write?: boolean; withRole?: boolean; apiKey?: false },
-): Promise<AuthError | (AuthSuccessFull & { pipeline: PipelineWithGraph })>;
+): Promise<AuthError | (AuthSuccess & { pipeline: PipelineWithGraph })>;
 export async function requirePipeline(
   pipelineId: string,
-  options: { withGraph?: false; write?: boolean; withRole: true; apiKey: true },
+  options: { withGraph?: false; write?: boolean; withRole?: boolean; apiKey: true },
 ): Promise<
-  AuthError | (AuthSuccessFull & { pipeline: PipelineRow }) | ApiKeyPipelineResult<PipelineRow>
+  AuthError | (AuthSuccess & { pipeline: PipelineRow }) | ApiKeyPipelineResult<PipelineRow>
 >;
 export async function requirePipeline(
   pipelineId: string,
-  options: {
-    withGraph?: false;
-    write?: boolean;
-    withRole: true;
-    apiKey?: false;
-  },
-): Promise<AuthError | (AuthSuccessFull & { pipeline: PipelineRow })>;
-export async function requirePipeline(
-  pipelineId: string,
-  options?: false | { withGraph?: false; write?: boolean; withRole?: false; apiKey?: false },
-): Promise<AuthError | (AuthSuccessBase & { pipeline: PipelineRow })>;
+  options?: false | { withGraph?: false; write?: boolean; withRole?: boolean; apiKey?: false },
+): Promise<AuthError | (AuthSuccess & { pipeline: PipelineRow })>;
 export async function requirePipeline(
   pipelineId: string,
   options?: boolean | PipelineOptions,
@@ -234,16 +214,9 @@ export async function requirePipeline(
   const opts: PipelineOptions =
     typeof options === "boolean" ? { withGraph: options } : (options ?? {});
 
-  const needsMember = opts.write || opts.withRole;
   const authResult = opts.apiKey
-    ? await requireAuth({
-        write: opts.write,
-        withRole: opts.withRole,
-        apiKey: true,
-      })
-    : needsMember
-      ? await requireAuth({ write: opts.write, withRole: opts.withRole })
-      : await requireAuth();
+    ? await requireAuth({ write: opts.write, apiKey: true })
+    : await requireAuth({ write: opts.write });
   if ("error" in authResult) return authResult;
 
   // API key path: look up pipeline by ID, then verify membership in its org.
@@ -324,7 +297,7 @@ export async function requireDataset(
   datasetId: string,
   options?: AuthOptions,
 ): Promise<AuthError | (AuthSuccess & { dataset: DatasetRow })> {
-  const authResult = options?.write ? await requireAuth({ write: true }) : await requireAuth();
+  const authResult = await requireAuth({ write: options?.write });
   if ("error" in authResult) return authResult;
 
   const where = and(

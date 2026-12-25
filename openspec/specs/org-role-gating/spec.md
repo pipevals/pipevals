@@ -6,7 +6,7 @@ Enforce organization roles on the server so guests can read but not change pipel
 ## Requirements
 
 ### Requirement: Auth helpers return member role
-`requireAuth()` SHALL query the `member` table using the session's `userId` and `activeOrganizationId` and include the member's `role` in its return value.
+`requireAuth()` SHALL query the `member` table using the session's `userId` and `activeOrganizationId` and include the member's `role` in its return value. It SHALL do so on every request, reads included, because a session keeps its active organization after an owner removes the user from it.
 
 #### Scenario: Authenticated user gets role in auth result
 - **WHEN** an authenticated user with an active organization calls any API endpoint
@@ -15,6 +15,11 @@ Enforce organization roles on the server so guests can read but not change pipel
 #### Scenario: No member record found
 - **WHEN** an authenticated user has an active organization but no matching member record exists
 - **THEN** the auth helper SHALL return a 403 response
+
+#### Scenario: Removed member reads
+- **WHEN** an owner removes a member who stays signed in with the organization still active in their session
+- **THEN** each API route that reads the organization's data returns 403 with body `{ error: "Not a member of this organization" }`
+- **AND** each page that shows the organization's data redirects instead of rendering
 
 ### Requirement: Write option blocks guest role
 `requireAuth({ write: true })`, `requirePipeline(id, { write: true })`, and `requireDataset(id, { write: true })` SHALL return a 403 response with `{ error: "Insufficient permissions" }` when the member's role is `"guest"`.
