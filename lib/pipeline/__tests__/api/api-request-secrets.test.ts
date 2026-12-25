@@ -17,6 +17,8 @@ const local = { allowLocalhost: true };
 let owner: TestContext;
 let server: ReturnType<typeof Bun.serve>;
 const received: { auth: string | null; body: string }[] = [];
+/** What /reply answers with, given the sent key read as JSON. A test sets it. */
+let reply: (key: Record<string, unknown>) => Record<string, unknown>;
 
 beforeAll(async () => {
   owner = await createAuthenticatedUser();
@@ -48,6 +50,10 @@ beforeAll(async () => {
       }
       if (url.pathname === "/as-number") {
         return Response.json({ pin: Number(JSON.parse(body).key) });
+      }
+      if (url.pathname === "/reply") {
+        const status = Number(url.searchParams.get("status") ?? 200);
+        return Response.json(reply(JSON.parse(JSON.parse(body).key)), { status });
       }
       if (url.pathname === "/reject-parsed") {
         // The sent key read as JSON, across the 500-character cut.
@@ -231,8 +237,27 @@ describe("API request secrets", () => {
       local,
     ).catch((e) => e)) as Error;
     expect(error).toBeInstanceOf(FatalError);
-    expect(error.message).toContain('"key":[secret CREDENTIALS]');
+    expect(error.message).toContain('"key":"[secret CREDENTIALS]"');
     expect(error.message).not.toContain("scorer");
+  });
+
+  test("an error cut short keeps no part of a secret spread over several values", async () => {
+    await createSecret(owner.organizationId, "PINS", "471108,808000", owner.userId);
+    // The first number starts at 494 of the body's text, so the second is past 500.
+    reply = (pins) => ({ pad: "x".repeat(476), pins });
+    const error = (await runApiRequest(
+      config({
+        url: `http://localhost:${server.port}/reply?status=400`,
+        headers: {},
+        bodyTemplate: { key: "[{{secrets.PINS}}]" },
+      }),
+      { steps: {}, trigger: {} },
+      attempt,
+      local,
+    ).catch((e) => e)) as Error;
+    expect(error).toBeInstanceOf(FatalError);
+    expect(error.message).toContain('"pins":[');
+    expect(error.message).not.toContain("471");
   });
 
   test("redacts a secret the API returns as a number", async () => {
@@ -299,6 +324,56 @@ describe("API request secrets", () => {
       local,
     );
     expect(result).toEqual({ status: 403, body: { pin: "[secret PIN]" } });
+  });
+
+  describe("a JSON secret that comes back parsed", () => {
+    const label = "[secret SERVICE_KEY]";
+    beforeAll(async () => {
+      const value = '{"user":"scorer","password":"placeholder-pass-1","scopes":["run"]}';
+      await createSecret(owner.organizationId, "SERVICE_KEY", value, owner.userId);
+      await createSecret(owner.organizationId, "KEY_LIST", '["placeholder-1", 2]', owner.userId);
+      await createSecret(owner.organizationId, "QUOTED_KEY", '"placeholder-pass-2"', owner.userId);
+    });
+
+    test.each<[string, string, typeof reply, unknown]>([
+      ["SERVICE_KEY", "alone", (key) => key, label],
+      [
+        "SERVICE_KEY",
+        "nested, its keys in another order",
+        ({ user, ...rest }) => ({ data: [{ ...rest, user }], n: 1 }),
+        { data: [label], n: 1 },
+      ],
+      [
+        "SERVICE_KEY",
+        "with more entries",
+        (key) => ({ ...key, valid: true }),
+        { user: label, password: label, scopes: label, valid: true },
+      ],
+      [
+        "SERVICE_KEY",
+        "in part",
+        ({ user, scopes }) => ({ user, scopes }),
+        { user: "scorer", scopes: ["run"] },
+      ],
+      ["KEY_LIST", "as an array", (keys) => ({ keys }), { keys: "[secret KEY_LIST]" }],
+      ["QUOTED_KEY", "as a string", (key) => ({ key }), { key: "[secret QUOTED_KEY]" }],
+    ])("is redacted from the output: %s %s", async (name, _where, returned, saved) => {
+      reply = returned;
+      for (const status of [200, 422]) {
+        const result = await runApiRequest(
+          config({
+            url: `http://localhost:${server.port}/reply?status=${status}`,
+            headers: {},
+            bodyTemplate: { key: `{{secrets.${name}}}` },
+            failOnErrorStatus: false,
+          }),
+          { steps: {}, trigger: {} },
+          attempt,
+          local,
+        );
+        expect(result).toEqual({ status, body: saved });
+      }
+    });
   });
 
   test("redacts a secret the API returns as a key", async () => {

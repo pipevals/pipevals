@@ -208,11 +208,11 @@ export async function runSandbox(
       } catch {
         throw new FatalError("The code's result isn't valid JSON");
       }
-      const output =
-        result !== null && typeof result === "object" && !Array.isArray(result)
-          ? (result as Record<string, unknown>)
-          : { value: result };
-      return redactSecrets(output, secrets);
+      // Redact before wrapping: an object that is a whole secret becomes text.
+      const output = redactSecrets(result, secrets);
+      return output !== null && typeof output === "object" && !Array.isArray(output)
+        ? (output as Record<string, unknown>)
+        : { value: output };
     } finally {
       await sandbox.stop().catch(() => {});
     }

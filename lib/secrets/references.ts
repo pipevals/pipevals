@@ -78,20 +78,41 @@ function sentForms(secret: string): string[] {
   return [...forms];
 }
 
-const labelOf = (name: string) => `[secret ${name}]`;
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  value !== null && typeof value === "object";
+
+function parseJson(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+}
+
+/** What to look for, each with the label that replaces it. */
+type Labelled<T> = [value: T, label: string][];
+
+/** The secrets' texts: each value and, for a quoted JSON string, what the quotes hold. */
+function labelledTexts(resolved: ResolvedSecrets): Labelled<string> {
+  const texts: Labelled<string> = [];
+  for (const [name, value] of resolved) texts.push([value, `[secret ${name}]`]);
+  for (const [text, label] of texts) {
+    const quoted = parseJson(text);
+    if (typeof quoted === "string") texts.push([quoted, label]);
+  }
+  return texts.filter(([text]) => text.length >= MIN_REDACTED_LENGTH);
+}
 
 /**
- * The forms to look for, each with the label that replaces it. Longest first,
- * so a value that contains another is replaced whole. Secrets that share a
- * value get the first one's label. A label stands for itself, so redacting
- * text again keeps its labels, even when a secret's value is part of one.
+ * The texts in each form they are sent in. Longest first, so a value that
+ * contains another is replaced whole. Secrets that share a value get the first
+ * one's label. A label stands for itself, so redacting text again keeps its
+ * labels, even when a secret's value is part of one.
  */
-function labelledForms(resolved: ResolvedSecrets): [form: string, label: string][] {
+function labelledForms(texts: Labelled<string>): Labelled<string> {
   const labels = new Map<string, string>();
-  for (const [name, value] of resolved) {
-    if (value.length < MIN_REDACTED_LENGTH) continue;
-    const label = labelOf(name);
-    for (const form of [...sentForms(value), label]) {
+  for (const [text, label] of texts) {
+    for (const form of [...sentForms(text), label]) {
       if (!labels.has(form)) labels.set(form, label);
     }
   }
@@ -102,21 +123,48 @@ function labelledForms(resolved: ResolvedSecrets): [form: string, label: string]
 const DECIMAL_NUMBER = /^\s*[+-]?(\d+(\.\d*)?|\.\d+)(e[+-]?\d+)?\s*$/i;
 
 /**
- * The numbers that are a secret, each with its label. An API that returns a
- * secret as a JSON number drops its leading zeros, and JSON.parse the digits
- * past 2^53. Number drops the same ones here, so the two compare equal.
+ * The numbers that are a secret. An API that returns a secret as a JSON number
+ * drops its leading zeros, and JSON.parse the digits past 2^53. Number drops
+ * the same ones here, so the two compare equal.
  *
  * As for text, only the length of the secret itself counts: with a secret like
  * "0001", every number 1 becomes its label.
  */
-function labelledNumbers(resolved: ResolvedSecrets): Map<number, string> {
+function labelledNumbers(texts: Labelled<string>): Map<number, string> {
   const labels = new Map<number, string>();
-  for (const [name, value] of resolved) {
-    if (value.length < MIN_REDACTED_LENGTH || !DECIMAL_NUMBER.test(value)) continue;
-    const number = Number(value);
-    if (!labels.has(number)) labels.set(number, labelOf(name));
+  for (const [text, label] of texts) {
+    if (!DECIMAL_NUMBER.test(text)) continue;
+    const number = Number(text);
+    if (!labels.has(number)) labels.set(number, label);
   }
   return labels;
+}
+
+/**
+ * The objects and arrays that are a secret read as JSON. Empty ones don't
+ * count, so a secret like "[  ]" doesn't hide every [].
+ */
+function labelledObjects(texts: Labelled<string>): Labelled<Record<string, unknown>> {
+  const objects: Labelled<Record<string, unknown>> = [];
+  for (const [text, label] of texts) {
+    const object = parseJson(text);
+    if (isObject(object) && Object.keys(object).length > 0) objects.push([object, label]);
+  }
+  return objects;
+}
+
+/**
+ * Whether a JSON value has everything a secret one has. An object may have more
+ * entries, in any order. An array needs as many items, and as every object has
+ * the entries of an empty one, only an empty object does for that.
+ */
+function holds(value: unknown, secret: unknown): boolean {
+  if (!isObject(value) || !isObject(secret)) return value === secret;
+  if (Array.isArray(value) !== Array.isArray(secret)) return false;
+  if (Array.isArray(secret) && value.length !== secret.length) return false;
+  const keys = Object.keys(secret);
+  if (keys.length === 0) return Object.keys(value).length === 0;
+  return keys.every((key) => Object.hasOwn(value, key) && holds(value[key], secret[key]));
 }
 
 /**
@@ -126,7 +174,7 @@ function labelledNumbers(resolved: ResolvedSecrets): Map<number, string> {
  * It splits rather than match one pattern of all the forms, because V8 refuses
  * a pattern as long as a large secret's encoded form, in an error that quotes it.
  */
-function redactString(s: string, forms: [form: string, label: string][]): string {
+function redactString(s: string, forms: Labelled<string>): string {
   const next = forms.findIndex(([form]) => s.includes(form));
   if (next === -1) return s;
   const [form, label] = forms[next];
@@ -139,24 +187,35 @@ function redactString(s: string, forms: [form: string, label: string][]): string
 
 /**
  * Replaces every resolved secret value with `[secret NAME]`: wherever it occurs
- * in a value's strings and object keys, and a number that is the whole secret.
+ * in a value's strings and object keys, a number that is the whole secret, and
+ * the object or array that a JSON secret reads as. When an object has more
+ * entries than the secret's, each of the secret's becomes the label.
+ *
  * A number that only contains the digits is another number, such as a time or a
- * score, and stays one.
+ * score, and stays one. An object that has only some of the secret's entries
+ * stays too, because a region or a model's name occurs in honest answers.
  */
 export function redactSecrets<T>(value: T, resolved: ResolvedSecrets): T {
   if (resolved.size === 0) return value;
-  const forms = labelledForms(resolved);
-  const numbers = labelledNumbers(resolved);
+  const texts = labelledTexts(resolved);
+  const forms = labelledForms(texts);
+  const numbers = labelledNumbers(texts);
+  const objects = labelledObjects(texts);
   const redact = (v: unknown): unknown => {
     if (typeof v === "string") return redactString(v, forms);
     if (typeof v === "number") return numbers.get(v) ?? v;
+    if (!isObject(v)) return v;
+    const held = objects.filter(([secret]) => holds(v, secret));
+    const whole = held.find(([secret]) => Object.keys(secret).length === Object.keys(v).length);
+    if (whole) return whole[1];
     if (Array.isArray(v)) return v.map(redact);
-    if (v !== null && typeof v === "object") {
-      return Object.fromEntries(
-        Object.entries(v).map(([key, child]) => [redactString(key, forms), redact(child)]),
-      );
-    }
-    return v;
+    const labelAt = (key: string) => held.find(([secret]) => Object.hasOwn(secret, key))?.[1];
+    return Object.fromEntries(
+      Object.entries(v).map(([key, child]) => [
+        redactString(key, forms),
+        labelAt(key) ?? redact(child),
+      ]),
+    );
   };
   return redact(value) as T;
 }
@@ -165,7 +224,7 @@ export function redactSecrets<T>(value: T, resolved: ResolvedSecrets): T {
 export function redactError(error: unknown, resolved: ResolvedSecrets): unknown {
   if (resolved.size === 0) return error;
   if (error instanceof Error) {
-    const forms = labelledForms(resolved);
+    const forms = labelledForms(labelledTexts(resolved));
     error.message = redactString(error.message, forms);
     if (error.stack) error.stack = redactString(error.stack, forms);
     if (error.cause !== undefined) error.cause = redactError(error.cause, resolved);

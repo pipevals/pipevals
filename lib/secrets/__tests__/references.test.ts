@@ -158,6 +158,93 @@ describe("redaction", () => {
     expect(redactSecrets(number, new Map([["PIN", secret]]))).toBe(number);
   });
 
+  describe("a secret that is JSON and comes back parsed", () => {
+    const client = { id: "scorer", key: "placeholder-pass-1" };
+    const secret = { client, scopes: ["read", "run"], ttl: 60 };
+    const resolved = new Map([["CREDS", JSON.stringify(secret, null, 2)]]);
+    const label = "[secret CREDS]";
+
+    test.each<[string, unknown, unknown]>([
+      ["alone", secret, label],
+      [
+        "nested, its keys in another order",
+        { data: [{ ttl: 60, scopes: ["read", "run"], client: { key: client.key, id: "scorer" } }] },
+        { data: [label] },
+      ],
+      [
+        "with more entries",
+        { ...secret, region: "eu", tries: 60 },
+        { client: label, scopes: label, ttl: label, region: "eu", tries: 60 },
+      ],
+      [
+        "with more entries in an object inside it",
+        { ok: true, ...secret, client: { ...client, name: "Scorer" } },
+        { ok: true, client: label, scopes: label, ttl: label },
+      ],
+    ])("becomes its label %s", (_where, returned, saved) => {
+      const once = redactSecrets(returned, resolved);
+      expect(once).toEqual(saved);
+      expect(redactSecrets(once, resolved)).toEqual(saved);
+    });
+
+    test.each<[string, unknown]>([
+      ["only some of its entries", { client, ttl: 60 }],
+      ["another value in one entry", { ...secret, ttl: 61 }],
+      ["another value in an object inside it", { ...secret, client: { ...client, key: "other" } }],
+      ["another order in a list", { ...secret, scopes: ["run", "read"] }],
+      ["a longer list", { ...secret, scopes: ["read", "run", "write"] }],
+    ])("stays as it is with %s", (_what, returned) => {
+      expect(redactSecrets(returned, resolved)).toEqual(returned);
+    });
+
+    test("as an array, becomes its label only when the arrays are equal", () => {
+      const keys = new Map([["KEYS", '["placeholder-1", {"key": "placeholder-2"}]']]);
+      const parsed = JSON.parse(keys.get("KEYS")!);
+      expect(redactSecrets({ keys: parsed }, keys)).toEqual({ keys: "[secret KEYS]" });
+      const others = [[...parsed].reverse(), [...parsed, 1], parsed.slice(0, 1), { ...parsed }];
+      expect(redactSecrets(others, keys)).toEqual(others);
+    });
+
+    test("as a quoted string, is also the text inside the quotes", () => {
+      const quoted = new Map([
+        ["QUOTED", JSON.stringify('pw"q-7788')],
+        ["SHORT", '"abc"'],
+      ]);
+      const returned = { key: 'Bearer pw"q-7788', short: "abc", quoted: '"abc"' };
+      expect(redactSecrets(returned, quoted)).toEqual({
+        key: "Bearer [secret QUOTED]",
+        short: "abc",
+        quoted: "[secret SHORT]",
+      });
+    });
+
+    test.each(["true", "null", "false", "{  }", "[  ]", "[{}]"])("hides nothing as %s", (text) => {
+      const returned = [true, null, false, {}, [], { a: {} }, [{ a: 1 }]];
+      expect(redactSecrets(returned, new Map([["S", text]]))).toEqual(returned);
+    });
+
+    test("two of them in one object each hide their entries", () => {
+      const two = new Map([
+        ["LOGIN", '{"user":"scorer","password":"placeholder-1"}'],
+        ["HOST", '{"user":"scorer","host":"placeholder-2"}'],
+      ]);
+      const returned = { host: "placeholder-2", password: "placeholder-1", user: "scorer", n: 1 };
+      expect(redactSecrets<unknown>(returned, two)).toEqual({
+        host: "[secret HOST]",
+        password: "[secret LOGIN]",
+        user: "[secret LOGIN]",
+        n: 1,
+      });
+    });
+
+    test("is found in a body of 1 MB", () => {
+      const row = { id: 1, client: { id: "scorer", key: "other" }, scopes: ["read"], text: "x" };
+      const body = { rows: Array.from({ length: 13_000 }, () => row), last: secret };
+      expect(JSON.stringify(body).length).toBeGreaterThan(1_000_000);
+      expect(redactSecrets<unknown>(body, resolved)).toEqual({ rows: body.rows, last: label });
+    });
+  });
+
   test("redacts an error's message, stack and cause in place", () => {
     class CustomError extends Error {}
     const cause = new Error("upstream said sk-live-123456");

@@ -53,9 +53,9 @@ export function parseRetryAfter(value: string | undefined, now = Date.now()): nu
 
 function describeBody(body: unknown, secrets: ResolvedSecrets): string {
   // Redact the parsed body, where an echoed secret looks as it was sent, then
-  // the serialized text, where one that is itself JSON and came back as an
-  // object shows whole, and only then shorten it: a secret cut in half no
-  // longer matches.
+  // the serialized text, where one that came back as several values, such as a
+  // list of numbers, shows whole, and only then shorten it: a secret cut in
+  // half no longer matches.
   const redacted = redactSecrets(body, secrets);
   const text = redactSecrets(
     typeof redacted === "string" ? redacted : JSON.stringify(redacted),

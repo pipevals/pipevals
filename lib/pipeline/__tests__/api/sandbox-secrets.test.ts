@@ -12,6 +12,7 @@ type SandboxConfig = import("@/lib/pipeline/types").SandboxConfig;
 type CreateSandbox = import("@/lib/pipeline/sandbox-runner").CreateSandbox;
 
 const VALUE = "scorer-key-0123456789";
+const SERVICE_KEY = '{"user":"scorer","password":"placeholder-pass-1"}';
 let owner: TestContext;
 let seenEnv: Record<string, string> = {};
 
@@ -36,6 +37,7 @@ beforeAll(async () => {
   owner = await createAuthenticatedUser();
   await createSecret(owner.organizationId, "SCORER_KEY", VALUE, owner.userId);
   await createSecret(owner.organizationId, "PIN", "987654321", owner.userId);
+  await createSecret(owner.organizationId, "SERVICE_KEY", SERVICE_KEY, owner.userId);
 });
 afterAll(() => {
   delete process.env.SANDBOX_STEPS;
@@ -97,6 +99,29 @@ describe("sandbox secrets", () => {
     );
     expect(seenEnv).toEqual({ PIN: secret });
     expect(result).toEqual({ pin: saved });
+  });
+
+  test.each([
+    ["alone", SERVICE_KEY, { value: "[secret SERVICE_KEY]" }],
+    [
+      "nested, its keys in another order",
+      '{"used":{"password":"placeholder-pass-1","user":"scorer"},"score":1}',
+      { used: "[secret SERVICE_KEY]", score: 1 },
+    ],
+    [
+      "with more entries",
+      '{"user":"scorer","password":"placeholder-pass-1","score":1}',
+      { user: "[secret SERVICE_KEY]", password: "[secret SERVICE_KEY]", score: 1 },
+    ],
+    ["in part", '{"user":"scorer","score":1}', { user: "scorer", score: 1 }],
+  ])("a JSON secret the code returns parsed is redacted: %s", async (_where, returned, saved) => {
+    const result = await runSandbox(
+      { ...config(), env: { KEY: "{{secrets.SERVICE_KEY}}" } },
+      { steps: {}, trigger: {} },
+      fake({ exitCode: 0, stdout: "", result: returned }),
+    );
+    expect(seenEnv).toEqual({ KEY: SERVICE_KEY });
+    expect(result).toEqual(saved);
   });
 
   test("redacts a printed secret from the failure message", async () => {
