@@ -192,6 +192,8 @@ Equality (`==`, `!=`) SHALL be strict, with no type coercion. Ordering compariso
 
 The API request step SHALL only connect to public addresses over HTTPS. Plain HTTP MUST be allowed only for `localhost` outside production. A hostname that resolves to any loopback, private, link-local, carrier-grade NAT, multicast or metadata address MUST be refused without retrying, and the connection MUST use the address that was checked. Each redirect target, at most 5, MUST be checked the same way.
 
+What the author writes is meant for the server in the step's URL. A redirect to another origin MUST carry only the `Accept`, `Accept-Language`, `Accept-Encoding` and `User-Agent` headers, and the others MUST NOT come back when a later redirect leads home. A redirect that would send the body to another origin MUST be refused without retrying, with an error that says where it leads and to use that address in the step.
+
 #### Scenario: Metadata address
 - **WHEN** the URL is `http://169.254.169.254/latest/meta-data`
 - **THEN** the step fails without sending a request, naming the refused address
@@ -199,6 +201,15 @@ The API request step SHALL only connect to public addresses over HTTPS. Plain HT
 #### Scenario: Redirect to a private address
 - **WHEN** a public URL answers with a redirect to `https://10.0.0.5/admin`
 - **THEN** the step fails without following the redirect
+
+#### Scenario: Redirect to another site
+- **WHEN** a GET with the header `X-Api-Key` is answered with a redirect to another origin
+- **THEN** that origin is asked without the header
+- **AND** if its answer is an error status, the step's error names that origin and says that the step's headers were not sent there
+
+#### Scenario: Redirect to another site with a body
+- **WHEN** a POST with a body is answered with a 307 or 308 to `https://files.example.com/upload`
+- **THEN** the step fails once, nothing is sent to `files.example.com`, and the error names that address
 
 ### Requirement: API request limits and retries
 

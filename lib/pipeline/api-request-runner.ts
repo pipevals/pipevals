@@ -163,9 +163,12 @@ export async function runApiRequest(
     } catch {
       responseBody = response.text;
     }
-    const { status } = response;
+    const { status, headersWithheldFrom } = response;
     const failOnErrorStatus = config.failOnErrorStatus !== false;
-    const message = `API request failed with status ${status}: ${describeBody(responseBody, secrets)}`;
+    const source = headersWithheldFrom
+      ? `. The answer came from ${headersWithheldFrom}, where a redirect led and the step's headers were not sent`
+      : "";
+    const message = `API request failed with status ${status}${source}: ${describeBody(responseBody, secrets)}`;
 
     if (status === 429 || status >= 500) {
       const lastAttempt = attempt.attempt >= attempt.maxAttempts;

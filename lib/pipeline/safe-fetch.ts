@@ -44,6 +44,8 @@ export interface SafeResponse {
   status: number;
   headers: Record<string, string>;
   text: string;
+  /** The origin that answered, when a redirect to another site left headers behind. */
+  headersWithheldFrom?: string;
 }
 
 const BLOCKED = new BlockList();
@@ -200,7 +202,8 @@ export async function checkDestination(
 }
 
 const REDIRECTS = new Set([301, 302, 303, 307, 308]);
-const CREDENTIAL_HEADERS = new Set(["authorization", "cookie", "proxy-authorization"]);
+/** All that a redirect to another origin takes along: any other header can hold a key. */
+const SHARED_HEADERS = new Set(["accept", "accept-language", "accept-encoding", "user-agent"]);
 
 function send(
   url: URL,
@@ -210,7 +213,7 @@ function send(
   addresses: ResolvedAddress[],
   maxBytes: number,
   signal: AbortSignal,
-): Promise<{ status: number; headers: Record<string, string>; text: string }> {
+): Promise<SafeResponse> {
   return new Promise((resolve, reject) => {
     const request = (url.protocol === "https:" ? https : http).request(
       url,
@@ -256,6 +259,9 @@ function send(
  * Sends an HTTP request only to public addresses over HTTPS, pinned to the
  * addresses it checked, following at most `maxRedirects` checked redirects,
  * and giving up after `timeoutMs` or `maxBytes` of body.
+ *
+ * The headers and the body are meant for the server in `input`. A redirect to
+ * another origin gets only SHARED_HEADERS, and is refused if it wants the body.
  */
 export async function safeFetch(
   input: string,
@@ -271,6 +277,7 @@ export async function safeFetch(
   let method = init.method.toUpperCase();
   let headers = { ...init.headers };
   let body = init.body;
+  let withheld = false;
   const signal = AbortSignal.timeout(options.timeoutMs);
 
   try {
@@ -278,17 +285,14 @@ export async function safeFetch(
       const addresses = await checkDestination(url, options);
       const response = await send(url, method, headers, body, addresses, options.maxBytes, signal);
       const location = response.headers.location;
-      if (!REDIRECTS.has(response.status) || !location) return response;
+      if (!REDIRECTS.has(response.status) || !location) {
+        return withheld ? { ...response, headersWithheldFrom: url.origin } : response;
+      }
 
       if (redirects >= options.maxRedirects) {
         throw new DestinationError(`Stopped after ${options.maxRedirects} redirects`);
       }
       const next = new URL(location, url);
-      if (next.origin !== url.origin) {
-        headers = Object.fromEntries(
-          Object.entries(headers).filter(([k]) => !CREDENTIAL_HEADERS.has(k.toLowerCase())),
-        );
-      }
       if (
         response.status === 303 ||
         ((response.status === 301 || response.status === 302) && method === "POST")
@@ -298,6 +302,19 @@ export async function safeFetch(
         headers = Object.fromEntries(
           Object.entries(headers).filter(([k]) => k.toLowerCase() !== "content-type"),
         );
+      }
+      if (next.origin !== url.origin) {
+        if (body !== undefined) {
+          // A query can hold a token of the server's, so the message leaves it out.
+          const address = `${next.protocol}//${next.host}${next.pathname}${next.search && "?…"}`;
+          throw new DestinationError(
+            `Refused a redirect to ${address}: it would send the body to another site. If the body belongs there, make that address the step's URL`,
+          );
+        }
+        const sent = Object.entries(headers);
+        const shared = sent.filter(([k]) => SHARED_HEADERS.has(k.toLowerCase()));
+        withheld ||= shared.length < sent.length;
+        headers = Object.fromEntries(shared);
       }
       url = next;
     }

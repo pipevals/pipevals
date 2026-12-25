@@ -225,6 +225,83 @@ describe("runApiRequest", () => {
   });
 });
 
+describe("runApiRequest after a redirect to another site", () => {
+  // /307/401 is a 307 to the other site, which answers 401.
+  let other: ReturnType<typeof Bun.serve>;
+  let home: ReturnType<typeof Bun.serve>;
+  const asked: Request[] = [];
+
+  beforeAll(() => {
+    other = Bun.serve({
+      port: 0,
+      fetch(req) {
+        asked.push(req);
+        return Response.json(
+          { error: "no key" },
+          { status: Number(new URL(req.url).pathname.slice(1)) },
+        );
+      },
+    });
+    home = Bun.serve({
+      port: 0,
+      fetch(req) {
+        const [, status, answer] = new URL(req.url).pathname.split("/");
+        const location = `http://localhost:${other.port}/${answer}`;
+        return new Response(null, { status: Number(status), headers: { location } });
+      },
+    });
+  });
+
+  afterAll(() => {
+    other.stop(true);
+    home.stop(true);
+  });
+
+  const run = (path: string, overrides: Partial<ApiRequestConfig> = {}) =>
+    runApiRequest(
+      config({
+        url: `http://localhost:${home.port}${path}`,
+        headers: { "X-Api-Key": "placeholder-key" },
+        ...overrides,
+      }),
+      emptyInput,
+      lastAttempt,
+      local,
+    );
+  const withoutHeaders = (status: number) =>
+    `API request failed with status ${status}. The answer came from http://localhost:${other.port}, where a redirect led and the step's headers were not sent: {"error":"no key"}`;
+
+  test.each([
+    [401, FatalError],
+    [503, RetryableError],
+  ])("a %i says that the headers were not sent there", async (status, kind) => {
+    const error = await run(`/302/${status}`).catch((e) => e as Error);
+    expect(error).toBeInstanceOf(kind);
+    expect((error as Error).message).toBe(withoutHeaders(status));
+    expect(asked.at(-1)?.headers.has("x-api-key")).toBe(false);
+  });
+
+  test("a step without headers gets the plain error", async () => {
+    const error = await run("/302/401", { headers: {} }).catch((e) => e as Error);
+    expect((error as Error).message).toBe('API request failed with status 401: {"error":"no key"}');
+  });
+
+  test("with failOnErrorStatus off, the output is the answer alone", async () => {
+    expect(await run("/302/401", { failOnErrorStatus: false })).toEqual({
+      status: 401,
+      body: { error: "no key" },
+    });
+  });
+
+  test("a body fails once without retrying, and says which address to use", async () => {
+    asked.length = 0;
+    const post = run("/307/200", { method: "POST", bodyTemplate: { a: 1 } });
+    await expect(post).rejects.toBeInstanceOf(FatalError);
+    await expect(post).rejects.toThrow(`http://localhost:${other.port}/200`);
+    expect(asked).toEqual([]);
+  });
+});
+
 describe("parseRetryAfter", () => {
   const now = Date.parse("2026-11-28T12:00:00Z");
 

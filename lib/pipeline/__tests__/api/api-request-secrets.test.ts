@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { randomBytes } from "node:crypto";
 import { FatalError } from "workflow";
 import { setupMocks, createAuthenticatedUser, type TestContext } from "./setup";
@@ -448,6 +448,88 @@ describe("API request secrets", () => {
       local,
     );
     expect(result.body).toEqual({ "Bearer [secret SEARCH_KEY]": "seen" });
+  });
+
+  describe("a redirect to another site", () => {
+    const asked: string[] = [];
+    let other: ReturnType<typeof Bun.serve>;
+    let home: ReturnType<typeof Bun.serve>;
+
+    beforeAll(() => {
+      other = Bun.serve({
+        port: 0,
+        async fetch(req) {
+          const headers = JSON.stringify(req.headers.toJSON());
+          asked.push(`${req.method} ${req.url} ${headers} ${await req.text()}`);
+          return Response.json({ ok: true });
+        },
+      });
+      // Redirects with the status in the path, to the rest of the path.
+      home = Bun.serve({
+        port: 0,
+        fetch(req) {
+          const [, status, ...rest] = new URL(req.url).pathname.split("/");
+          const location = `http://localhost:${other.port}/${rest.join("/")}`;
+          return new Response(null, { status: Number(status), headers: { location } });
+        },
+      });
+    });
+
+    afterAll(() => {
+      other.stop(true);
+      home.stop(true);
+    });
+
+    beforeEach(() => {
+      asked.length = 0;
+    });
+
+    const run = (path: string, overrides: Partial<ApiRequestConfig>) =>
+      runApiRequest(
+        config({
+          url: `http://localhost:${home.port}${path}`,
+          headers: { "X-Api-Key": "{{secrets.SEARCH_KEY}}", accept: "application/json" },
+          ...overrides,
+        }),
+        { steps: {}, trigger: {} },
+        attempt,
+        local,
+      );
+
+    test.each([301, 302, 303, 307, 308])(
+      "%i: gives it no secret from a header or the address",
+      async (status) => {
+        await run(`/${status}/items?key={{secrets.SEARCH_KEY}}`, { method: "GET" });
+        expect(asked).toHaveLength(1);
+        expect(asked[0]).toStartWith(`GET http://localhost:${other.port}/items {`);
+        expect(asked[0]).toContain('"accept":"application/json"');
+        expect(asked[0]).not.toContain(TOKEN);
+      },
+    );
+
+    test.each([
+      [301, "POST", true],
+      [302, "PUT", false],
+      [303, "PUT", true],
+      [307, "POST", false],
+      [308, "DELETE", false],
+    ] as const)("%i after a %s: gives it no secret from the body", async (...c) => {
+      const [status, method, follows] = c;
+      const sent = run(`/${status}/items/{{secrets.SEARCH_KEY}}`, {
+        method,
+        bodyTemplate: { key: "{{secrets.SEARCH_KEY}}" },
+      });
+      if (follows) {
+        expect((await sent).status).toBe(200);
+        // The home site chose to put the secret into the new address.
+        expect(asked[0].split(" ").slice(2).join(" ")).not.toContain(TOKEN);
+      } else {
+        const error = await sent.catch((e) => e as Error);
+        expect(error).toBeInstanceOf(FatalError);
+        expect((error as Error).message).toContain("/items/[secret SEARCH_KEY]");
+        expect(asked).toEqual([]);
+      }
+    });
   });
 
   test("an unknown secret fails once with the spec's message", async () => {

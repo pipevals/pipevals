@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import {
   checkDestination,
   DestinationError,
@@ -302,5 +302,168 @@ describe("safeFetch against a local server", () => {
     await expect(
       safeFetch(at("/ok"), { method: "GET" }, { ...options, allowLocalhost: false }),
     ).rejects.toThrow("only HTTPS is allowed outside local development");
+  });
+});
+
+describe("safeFetch following a redirect", () => {
+  // Two servers. The path says what they answer, one segment per request:
+  // /307-other/401 is a 307 to the other server, which then answers 401.
+  type Site = "home" | "other";
+  const servers = {} as Record<Site, ReturnType<typeof Bun.serve>>;
+  const at = (site: Site, path: string) => `http://localhost:${servers[site].port}${path}`;
+  const asked: { site: Site; method: string; headers: Record<string, string>; body: string }[] = [];
+  const byTheClient = new Set(["host", "connection", "content-length", "transfer-encoding"]);
+
+  beforeAll(() => {
+    for (const site of ["home", "other"] as const) {
+      servers[site] = Bun.serve({
+        port: 0,
+        async fetch(req) {
+          const { pathname, search } = new URL(req.url);
+          const [, step, ...rest] = pathname.split("/");
+          const headers = [...req.headers].filter(([name]) => !byTheClient.has(name));
+          asked.push({
+            site,
+            method: req.method,
+            headers: Object.fromEntries(headers),
+            body: await req.text(),
+          });
+          const [status, next] = step.split("-");
+          const location = next && at(next as Site, `/${rest.join("/")}${search}`);
+          return new Response(null, {
+            status: Number(status),
+            headers: location ? { location } : {},
+          });
+        },
+      });
+    }
+  });
+
+  beforeEach(() => {
+    asked.length = 0;
+  });
+
+  afterAll(() => {
+    servers.home.stop(true);
+    servers.other.stop(true);
+  });
+
+  const body = '{"key":"placeholder-key"}';
+  const harmless = {
+    aCCEPT: "text/plain",
+    "Accept-LANGUAGE": "it",
+    "accept-encoding": "identity",
+    "USER-agent": "pipevals",
+  };
+  const headers = {
+    ...harmless,
+    "X-API-Key": "placeholder-key",
+    aUTHORIZATION: "Bearer placeholder-key",
+    COOKIE: "session=placeholder-key",
+    "proxy-Authorization": "Basic placeholder-key",
+    "x-acme-SIGNATURE": "placeholder-key",
+    "Idempotency-Key": "placeholder-key",
+    "Content-Type": "application/json",
+  };
+  const lowerCase = (sent: Record<string, string>) =>
+    Object.fromEntries(Object.entries(sent).map(([name, value]) => [name.toLowerCase(), value]));
+
+  const follow = (path: string, init: Partial<Parameters<typeof safeFetch>[1]> = {}) =>
+    safeFetch(
+      at("home", path),
+      { method: "GET", headers, ...init },
+      { timeoutMs: 5000, maxBytes: 1024, maxRedirects: 3, allowLocalhost: true },
+    );
+
+  // The method after each redirect. When it stays the same, so does the body.
+  const methods = ["GET", "POST", "PUT", "DELETE"];
+  const cases = [
+    { status: 301, after: ["GET", "GET", "PUT", "DELETE"] },
+    { status: 302, after: ["GET", "GET", "PUT", "DELETE"] },
+    { status: 303, after: ["GET", "GET", "GET", "GET"] },
+    { status: 307, after: methods },
+    { status: 308, after: methods },
+  ].flatMap(({ status, after }) =>
+    methods.map((method, i): [number, string, string] => [status, method, after[i]]),
+  );
+  const withBody = cases.filter(([, method]) => method !== "GET");
+
+  test.each(cases)("%i after a %s: another site gets a %s without the key", async (...c) => {
+    const [status, method, after] = c;
+    expect((await follow(`/${status}-other/200`, { method })).status).toBe(200);
+    expect(asked[0]).toMatchObject({ site: "home", method, headers: lowerCase(headers) });
+    expect(asked.slice(1)).toEqual([
+      { site: "other", method: after, headers: lowerCase(harmless), body: "" },
+    ]);
+  });
+
+  test.each(withBody)("%i after a %s with a body: another site never gets it", async (...c) => {
+    const [status, method, after] = c;
+    const response = follow(`/${status}-other/200`, { method, body });
+    if (after === method) {
+      await expect(response).rejects.toBeInstanceOf(DestinationError);
+      expect(asked).toHaveLength(1);
+    } else {
+      expect((await response).status).toBe(200);
+      expect(asked[1]).toEqual({
+        site: "other",
+        method: after,
+        headers: lowerCase(harmless),
+        body: "",
+      });
+    }
+    expect(asked[0]).toMatchObject({ site: "home", method, headers: lowerCase(headers) });
+  });
+
+  test.each(cases)("%i after a %s: the same site gets a %s with everything", async (...c) => {
+    const [status, method, after] = c;
+    // A DELETE's body is sent without its length, so the server doesn't see it.
+    const sent = method === "POST" || method === "PUT" ? body : undefined;
+    expect((await follow(`/${status}-home/200`, { method, body: sent })).status).toBe(200);
+    const { "content-type": contentType, ...rest } = lowerCase(headers);
+    const same = status !== 303 && after === method;
+    expect(asked[1]).toEqual({
+      site: "home",
+      method: after,
+      headers: same ? { "content-type": contentType, ...rest } : rest,
+      body: (same && sent) || "",
+    });
+  });
+
+  test("headers left behind don't come back when a second redirect leads home", async () => {
+    await follow("/302-other/302-home/200");
+    expect(asked.map((a) => [a.site, "x-api-key" in a.headers, "accept" in a.headers])).toEqual([
+      ["home", true, true],
+      ["other", false, true],
+      ["home", false, true],
+    ]);
+  });
+
+  test("a body goes on at the same site, and stops where the next redirect leaves it", async () => {
+    await expect(
+      follow("/307-home/308-other/200", { method: "POST", body }),
+    ).rejects.toBeInstanceOf(DestinationError);
+    expect(asked.map((a) => [a.site, a.body])).toEqual([
+      ["home", body],
+      ["home", body],
+    ]);
+  });
+
+  test("refusing a body says where the redirect leads, without the query", async () => {
+    const refused = follow("/307-other/200?token=placeholder-token", { method: "POST", body });
+    const error = (await refused.catch((e) => e)) as Error;
+    expect(error.message).toContain(`a redirect to ${at("other", "/200?…")}: `);
+    expect(error.message).not.toContain("placeholder");
+  });
+
+  test("the answer names the site that didn't get the headers", async () => {
+    const withheldFrom = async (...args: Parameters<typeof follow>) =>
+      (await follow(...args)).headersWithheldFrom;
+    expect(await withheldFrom("/302-other/401")).toBe(at("other", ""));
+    expect(await withheldFrom("/302-other/302-home/401")).toBe(at("home", ""));
+    expect(await withheldFrom("/302-other/401", { headers: harmless })).toBeUndefined();
+    expect(await withheldFrom("/302-other/401", { headers: undefined })).toBeUndefined();
+    expect(await withheldFrom("/302-home/401")).toBeUndefined();
+    expect(await withheldFrom("/401")).toBeUndefined();
   });
 });
