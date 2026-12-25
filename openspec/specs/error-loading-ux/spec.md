@@ -35,7 +35,7 @@ The system SHALL provide `loading.tsx` files for pipeline routes (`app/pipelines
 - **THEN** a loading skeleton is displayed until the page component loads
 
 ### Requirement: Application metadata
-The system SHALL set the root layout metadata to reflect the application name ("Pipevals") and description. Dynamic routes (`/pipelines/[id]`) SHALL use `generateMetadata` to include the pipeline name in the page title.
+The system SHALL set the root layout metadata to reflect the application name ("Pipevals") and description. Dynamic routes (`/pipelines/[id]`, `/datasets/[id]`) SHALL use `generateMetadata` to include the pipeline's or dataset's name in the page title. The name MUST go only to a member of its organization, by the same check as the page itself.
 
 #### Scenario: Root page title
 - **WHEN** a user opens any page
@@ -44,3 +44,7 @@ The system SHALL set the root layout metadata to reflect the application name ("
 #### Scenario: Pipeline editor page title
 - **WHEN** a user opens a pipeline editor for a pipeline named "GPT-4o Eval"
 - **THEN** the browser tab displays "GPT-4o Eval - Pipevals"
+
+#### Scenario: Title without access
+- **WHEN** someone who isn't signed in, or isn't a member of its organization, requests the page of a pipeline or a dataset
+- **THEN** the title is "Pipeline - Pipevals" or "Dataset - Pipevals", as for an id that doesn't exist

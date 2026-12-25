@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
+import { cache } from "react";
 import { redirect } from "next/navigation";
-import { eq } from "drizzle-orm";
-import { db } from "@/lib/db";
-import { pipelines } from "@/lib/db/pipeline-schema";
 import { requirePipeline } from "@/lib/api/auth";
 import { AppHeader } from "@/components/app-header";
 import { PipelineSubNav } from "@/components/pipeline/pipeline-sub-nav";
@@ -13,19 +11,19 @@ import { sandboxStepsEnabled } from "@/lib/pipeline/sandbox-limits";
 
 type Props = { params: Promise<{ id: string }> };
 
+/** One lookup for the page and its title, so the name goes only to the pipeline's organization. */
+const loadPipeline = cache((id: string) => requirePipeline(id, { withRole: true }));
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
-  const pipeline = await db.query.pipelines.findFirst({
-    where: eq(pipelines.id, id),
-    columns: { name: true },
-  });
-  return { title: pipeline?.name ?? "Pipeline" };
+  const result = await loadPipeline(id);
+  return { title: "error" in result ? "Pipeline" : result.pipeline.name };
 }
 
 export default async function PipelineEditorPage({ params }: Props) {
   const { id } = await params;
 
-  const result = await requirePipeline(id, { withRole: true });
+  const result = await loadPipeline(id);
   if ("error" in result) redirect("/pipelines");
 
   const { pipeline, session, role } = result;
