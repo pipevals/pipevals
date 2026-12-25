@@ -8,7 +8,14 @@ import { formatDuration } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { formatPath, type PathSegment } from "./dot-path";
 import { JsonTree } from "./json-tree";
-import { CopyAnnouncer, isPlainObject, PathKey, useCopy, type CopyState } from "./json-value";
+import {
+  CopyAnnouncer,
+  isContainer,
+  isPlainObject,
+  PathKey,
+  useCopy,
+  type CopyState,
+} from "./json-value";
 
 export interface TokenUsage {
   inputTokens?: number;
@@ -55,6 +62,20 @@ function keysWithin(value: Record<string, unknown>, allowed: string[]) {
 }
 
 const optionalNumber = (value: unknown) => value === undefined || typeof value === "number";
+
+// Scores and metrics show as text, and a nested value may not convert to any.
+function isScalarRecord(value: unknown): value is Record<string, unknown> {
+  return isPlainObject(value) && !Object.values(value).some(isContainer);
+}
+
+function isReview(value: unknown): value is Review {
+  return (
+    isPlainObject(value) &&
+    (value.reviewerId === undefined || typeof value.reviewerId === "string") &&
+    optionalNumber(value.reviewerIndex) &&
+    (value.scores === undefined || isScalarRecord(value.scores))
+  );
+}
 
 // A shape matches only when the object has no keys beyond it, so the summary
 // never hides data. Errors are the exception: extra keys show as details.
@@ -109,20 +130,16 @@ export function detectShape(value: unknown): Shape {
   ) {
     return { kind: "api-request", status: v.status, body: v.body };
   }
-  if (isPlainObject(v.metrics) && keysWithin(v, ["metrics"])) {
+  if (isScalarRecord(v.metrics) && keysWithin(v, ["metrics"])) {
     return { kind: "metrics", metrics: v.metrics };
   }
   if (
     Array.isArray(v.reviews) &&
-    v.reviews.every(isPlainObject) &&
-    isPlainObject(v.scores) &&
+    v.reviews.every(isReview) &&
+    isScalarRecord(v.scores) &&
     keysWithin(v, ["reviews", "scores"])
   ) {
-    return {
-      kind: "human-review",
-      reviews: v.reviews as Review[],
-      scores: v.scores,
-    };
+    return { kind: "human-review", reviews: v.reviews, scores: v.scores };
   }
   if (typeof v.branch === "string" && keysWithin(v, ["branch"])) {
     return { kind: "condition", branch: v.branch };

@@ -6,11 +6,15 @@ Show step inputs, outputs, errors and review data as readable summaries of the s
 ## Requirements
 
 ### Requirement: Shape detection
-The system SHALL provide a JSON viewer that recognises the values pipevals' steps produce. A shape other than an error MUST match only when the object has no keys beyond the ones it names. Any other value MUST render as the JSON tree. A null or missing value MUST render as "No <label>".
+The system SHALL provide a JSON viewer that recognises the values pipevals' steps produce. A shape other than an error MUST match only when the object has no keys beyond the ones it names, and its fields have the types its summary shows: a review's id is text, and each score and metric is a single value. Any other value MUST render as the JSON tree. A null or missing value MUST render as "No <label>".
 
 #### Scenario: Extra key falls back to the tree
 - **WHEN** the viewer gets `{ "text": "Hi", "usage": {}, "model": "mistral-small" }`
 - **THEN** it shows the JSON tree, so the `model` key stays visible
+
+#### Scenario: Look-alike falls back to the tree
+- **WHEN** the viewer gets `{ "reviews": [{ "reviewerId": 7 }], "scores": {} }`
+- **THEN** it shows the JSON tree
 
 ### Requirement: Text and AI result summaries
 The JSON viewer SHALL render a string as formatted prose, an AI text result (`text`, `usage`, optional `latencyMs`) as prose with token and latency chips, and an AI structured result (`object`, `usage`, optional `latencyMs`) as a field list with the same chips.

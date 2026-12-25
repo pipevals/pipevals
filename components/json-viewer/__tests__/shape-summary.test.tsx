@@ -51,6 +51,12 @@ describe("detectShape", () => {
     ["metrics beside other keys", { metrics: { a: 1 }, other: true }],
     ["a status without a body", { status: 200 }],
     ["reviews that aren't objects", { reviews: [1, 2], scores: {} }],
+    ["a reviewer id that isn't text", { reviews: [{ reviewerId: 7 }], scores: {} }],
+    ["a reviewer index that isn't a number", { reviews: [{ reviewerIndex: "1" }], scores: {} }],
+    ["review scores that aren't an object", { reviews: [{ scores: [4] }], scores: {} }],
+    ["a nested review score", { reviews: [{ scores: { tone: { a: 1 } } }], scores: {} }],
+    ["a nested mean score", { reviews: [], scores: { tone: { a: 1 } } }],
+    ["a nested metric", { metrics: { tone: { a: 1 } } }],
   ])("falls back for %s", (_name, value) => {
     expect(detectShape(value).kind).toBe("unknown");
   });
@@ -157,6 +163,18 @@ describe("ShapeSummary", () => {
 
     expect(screen.getByRole("list", { name: "Output" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Raw/ })).toBeNull();
+  });
+
+  test.each([
+    ["a review", '{"reviews":[{"reviewerId":7,"scores":{}}],"scores":{}}'],
+    ["scores", '{"reviews":[],"scores":{"tone":{"toString":1}}}'],
+    ["metrics", '{"metrics":{"tone":{"toString":1}}}'],
+  ])("shows a payload that only looks like %s as the tree", (_name, payload) => {
+    renderWithProviders(
+      <ShapeSummary value={JSON.parse(payload)} label="Trigger payload" rootPath="trigger" />,
+    );
+
+    expect(screen.getByRole("list", { name: "Trigger payload" })).toBeInTheDocument();
   });
 
   test("says when there's no value", () => {
