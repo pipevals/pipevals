@@ -38,11 +38,13 @@ The system SHALL implement the `human_review` suspension logic via a `HookAdapte
 Pipevals' `HookAdapter` implementation SHALL:
 1. Return `true` from `shouldSuspend()` for nodes with `type === "human_review"`
 2. Implement `executeSuspendable()` with the existing three-phase logic:
-   - Phase 1 (`"use step"`): Resolve display data, create task records in the `tasks` table, record step as `awaiting_review`, update run status to `awaiting_review`
+   - Phase 1 (`"use step"`): Record step as `awaiting_review`, check the rubric, resolve display data, create task records in the `tasks` table, update run status to `awaiting_review`
    - Phase 2 (workflow level): Create N hooks via `defineHook().create()`, await all with `Promise.all` (workflow suspends)
    - Phase 3 (`"use step"`): Aggregate reviewer scores, record step as `completed`, update run status to `running`
 
 The step output SHALL remain identical: `{ reviews: [...], scores: { ... } }` with mean aggregation for rating fields.
+
+A rubric with a value of a kind that the review page can't show MUST fail the step before it creates a task, because nobody could send the review and the run would never end. The step MUST NOT be retried then, and its error MUST say how to correct the rubric. A rubric MUST NOT be refused only because it differs from `RubricField`.
 
 #### Scenario: Single reviewer completes review
 
@@ -58,6 +60,11 @@ The step output SHALL remain identical: `{ reviews: [...], scores: { ... } }` wi
 
 - **WHEN** a `human_review` step creates its hooks and no reviewer has submitted yet
 - **THEN** the workflow remains suspended inside `executeSuspendable` and no downstream nodes execute
+
+#### Scenario: Rubric that can't be shown
+
+- **WHEN** a `human_review` step is reached whose stored `rubric` is a text, or has a select field whose `options` are not a list
+- **THEN** no task is created, the step and the run fail, and the step's error says to correct the rubric in the editor and deploy the pipeline again
 
 ### Requirement: Human review hook adapter is pipevals-specific
 

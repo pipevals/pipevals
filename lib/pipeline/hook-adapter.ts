@@ -1,8 +1,10 @@
 import { eq, and, ne } from "drizzle-orm";
+import { FatalError } from "workflow";
 import { db } from "@/lib/db";
 import { pipelineRuns, stepResults, tasks } from "@/lib/db/pipeline-schema";
 import type { HookAdapter, StepInput, WalkerNode } from "@pipevals/workflow-walker";
 import type { HumanReviewConfig } from "./types";
+import { isRubric } from "./read-config";
 import { recordStepAwaitingReview } from "./walker/step-recorder";
 import { reviewHook, type ReviewHookPayload } from "./walker/review-hook";
 import { aggregateReviews, resolveDisplayData } from "./walker/human-review";
@@ -48,14 +50,23 @@ async function createReviewTasks(
 ): Promise<string[]> {
   "use step";
 
-  const displayData = resolveDisplayData(config.display, input);
-
   const run = await db.query.pipelineRuns.findFirst({
     where: eq(pipelineRuns.id, runId),
     columns: { pipelineId: true },
   });
   if (!run) throw new Error(`Run "${runId}" not found`);
 
+  // First, because a failure is recorded in the step result that this creates.
+  await recordStepAwaitingReview(runId, nodeId, inputSnapshot);
+
+  // The review page would break, and the run would wait for a review for ever.
+  if (!isRubric(config.rubric)) {
+    throw new FatalError(
+      "This review step's rubric can't be shown to a reviewer. Open the step in the editor, correct its rubric and deploy the pipeline again.",
+    );
+  }
+
+  const displayData = resolveDisplayData(config.display, input);
   const n = config.requiredReviewers ?? 1;
   const hookTokens = Array.from({ length: n }, (_, i) => `review:${runId}:${nodeId}:${i}`);
 
@@ -74,8 +85,6 @@ async function createReviewTasks(
       })),
     )
     .onConflictDoNothing({ target: [tasks.hookToken] });
-
-  await recordStepAwaitingReview(runId, nodeId, inputSnapshot);
 
   await db
     .update(pipelineRuns)

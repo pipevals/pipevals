@@ -69,6 +69,15 @@ describe("ApiRequestFields", () => {
     expect(current().headers?.Authorization).toBe("Bearer {{secrets.SEARCH_KEY}}");
   });
 
+  test("headers that are one reference show no rows and stay until one is added", async () => {
+    const headers = "trigger.headers" as unknown as ApiRequestConfig["headers"];
+    const { current, onUpdate } = setup({ headers });
+    expect(screen.queryByLabelText("Header 1 name")).not.toBeInTheDocument();
+    expect(onUpdate).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "+ Add header" }));
+    expect(current().headers).toEqual({ "": "" });
+  });
+
   test("guests get no secret menu", async () => {
     installSecrets(403);
     setup();

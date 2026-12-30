@@ -140,6 +140,8 @@ The system SHALL display a configuration panel when a node is selected. The pane
 ### Requirement: Pipeline save and load
 The system SHALL persist the full graph state (all nodes with positions and configs, all edges) to the database when the user saves. The system MUST load the persisted state when the user opens a pipeline.
 
+A stored config can be any JSON object. Where a pipeline or a run is opened, a config field whose value is of a kind that its step can't use MUST get the value that a new step of this type has. In a rubric this applies to each part of each rubric field, so that one broken field doesn't cost the others. Every other field MUST come through unchanged: the values of an unfinished step, values that a run accepts but the panel never writes, and fields that the step doesn't know. Opening MUST NOT mark the pipeline as changed or save it.
+
 #### Scenario: Save pipeline
 - **WHEN** a user clicks save (or triggers auto-save)
 - **THEN** all nodes and edges are persisted to the database, including position and config changes
@@ -147,6 +149,14 @@ The system SHALL persist the full graph state (all nodes with positions and conf
 #### Scenario: Reload preserves layout
 - **WHEN** a user closes and reopens a pipeline
 - **THEN** all nodes appear at their previously saved positions with their configs intact
+
+#### Scenario: Open a step whose stored settings can't be used
+- **WHEN** a user opens a pipeline or a run with a condition step whose stored config is `{ "expression": "trigger.ok", "handles": 5 }`
+- **THEN** the step has the branches `true` and `false`, its expression is as stored, and nothing is marked as changed
+
+#### Scenario: Open a step with values that only a run accepts
+- **WHEN** a user opens a pipeline with an API request step that has a header value stored as a number and no URL yet
+- **THEN** the step's config is as stored
 
 ### Requirement: Delete nodes and edges
 The system SHALL allow users to select and delete nodes and edges from the canvas. Deleting a node MUST also remove all edges connected to it.

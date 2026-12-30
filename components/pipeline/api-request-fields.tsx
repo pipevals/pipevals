@@ -113,7 +113,8 @@ export function ApiRequestFields({
 
       <Field label="Headers">
         <KeyValueRows
-          rows={config.headers ?? {}}
+          // A text is one reference to all headers, so there are no rows to show.
+          rows={typeof config.headers === "string" ? {} : (config.headers ?? {})}
           onChange={(headers) => onUpdate({ headers })}
           itemLabel="header"
           namePlaceholder="Authorization"

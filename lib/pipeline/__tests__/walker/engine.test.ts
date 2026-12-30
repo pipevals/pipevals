@@ -5,8 +5,10 @@
  * (`reviewHook.create`) is faked, since it needs the Workflow runtime.
  */
 import { describe, expect, test, beforeAll, beforeEach, mock } from "bun:test";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
+import { FatalError } from "workflow";
 import { setupMocks, createAuthenticatedUser, type TestContext } from "../api/setup";
+import { endOf } from "../end-of";
 import type { ReviewHookPayload } from "@/lib/pipeline/walker/review-hook";
 
 const { db: testDb } = await setupMocks();
@@ -615,6 +617,111 @@ describe("human review (hookAdapter)", () => {
       .from(tasks)
       .where(and(eq(tasks.runId, runId), eq(tasks.nodeId, "review")));
     expect(taskRows).toHaveLength(1);
+  });
+
+  /** A run with one review step, and a step after it. */
+  const seedReview = (config: Record<string, unknown>) =>
+    seedRun({
+      nodes: [
+        node("review", "human_review", { ...reviewConfig, requiredReviewers: 1, ...config }),
+        node("after", "metric_capture", { metrics: {} }),
+      ],
+      edges: [edge("review", "after")],
+    });
+  const tasksOf = (runId: string) => testDb.select().from(tasks).where(eq(tasks.runId, runId));
+  const stepsOf = (runId: string) =>
+    testDb.select().from(stepResults).where(eq(stepResults.runId, runId));
+
+  // Nobody could send a review from a page that breaks, so the run would wait for ever.
+  test.each([
+    [5],
+    [{}],
+    ["text"],
+    [null],
+    [[null]],
+    [[{ name: "verdict", type: "select" }]],
+    [[{ name: "verdict", type: "select", options: "good, bad" }]],
+    [[{ name: { a: 5 }, type: "rating", min: 1, max: 5 }]],
+  ])("fails before it asks for a review with a rubric that can't be shown: %j", async (rubric) => {
+    const runId = await seedReview({ rubric });
+
+    const end = await endOf(orchestrate(runId));
+
+    const message =
+      "This review step's rubric can't be shown to a reviewer. Open the step in the editor, correct its rubric and deploy the pipeline again.";
+    expect(end).toBeInstanceOf(FatalError);
+    expect(end).toHaveProperty("message", message);
+    expect(createdHooks).toHaveLength(0);
+    expect(await tasksOf(runId)).toHaveLength(0);
+    const run = await getRun(runId);
+    expect(run.status).toBe("failed");
+    expect(run.completedAt).toBeInstanceOf(Date);
+    expect(await stepsOf(runId)).toMatchObject([
+      { nodeId: "review", status: "failed", error: { message } },
+    ]);
+  });
+
+  test.each([
+    [[]],
+    [[{ name: "clarity", type: "rating" }]],
+    [[{ name: "clarity", type: "rating", min: "1", max: "5" }]],
+    [[{ name: "clarity", type: "stars" }]],
+    [[{ name: { a: 5 }, type: "rating", min: 1, max: 5, label: "Clarity" }]],
+    [["a"]],
+    [[{}]],
+  ])("asks for a review with any rubric that can be shown: %j", async (rubric) => {
+    const runId = await seedReview({ rubric });
+
+    const done = orchestrate(runId);
+    await waitForHooks(1);
+    expect(await tasksOf(runId)).toMatchObject([{ status: "pending", rubric }]);
+
+    createdHooks[0].resolve({ reviewerId: "u1", reviewerIndex: 0, scores: {} });
+    await done;
+    expect((await getRun(runId)).status).toBe("completed");
+  });
+
+  test("a failure while the tasks are created is recorded in the step", async () => {
+    const runId = await seedReview({ display: null });
+
+    await expect(orchestrate(runId)).rejects.toThrow();
+
+    expect((await getRun(runId)).status).toBe("failed");
+    const [step, ...others] = await stepsOf(runId);
+    expect(others).toEqual([]);
+    expect(step).toMatchObject({ nodeId: "review", status: "failed" });
+    expect(step.error).toHaveProperty("message", expect.any(String));
+    expect(step.completedAt).toBeInstanceOf(Date);
+  });
+
+  test("a retry of the task step keeps its one result and its start time", async () => {
+    const runId = await seedReview({});
+    const { nodes } = (await getRun(runId)).graphSnapshot as { nodes: SnapNode[] };
+    const attempt = () =>
+      hookAdapter.executeSuspendable(runId, nodes[0], { steps: {}, trigger: {} });
+
+    // The first attempt fails half way: the database doesn't take the tasks.
+    await testDb.execute(sql`ALTER TABLE ${tasks} RENAME TO task_away`);
+    try {
+      await expect(attempt()).rejects.toThrow();
+    } finally {
+      await testDb.execute(sql`ALTER TABLE task_away RENAME TO ${tasks}`);
+    }
+    const [first] = await stepsOf(runId);
+    expect(first.startedAt).toBeInstanceOf(Date);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+
+    const second = attempt();
+    await waitForHooks(1);
+    const [step, ...others] = await stepsOf(runId);
+    expect(others).toEqual([]);
+    expect(step).toMatchObject({ id: first.id, status: "awaiting_review" });
+    expect(step.startedAt).toEqual(first.startedAt);
+    expect(await tasksOf(runId)).toHaveLength(1);
+    expect((await getRun(runId)).status).toBe("awaiting_review");
+
+    createdHooks[0].resolve({ reviewerId: "u1", reviewerIndex: 0, scores: { accuracy: 3 } });
+    await second;
   });
 
   test("keeps a run cancelled while its review suspends and resumes", async () => {

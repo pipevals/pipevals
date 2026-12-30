@@ -110,16 +110,21 @@ The system SHALL provide a `POST /api/tasks/[id]/submit` endpoint that accepts a
 
 ### Requirement: Awaiting review status
 
-The system SHALL add `"awaiting_review"` to both the `stepResultStatusEnum` and the run status enum. The step result status MUST transition to `awaiting_review` when the `human_review` step has created tasks and is waiting for reviewers. The run status MUST transition to `awaiting_review` when any step in the run is awaiting review. The run status MUST transition back to `running` when the last reviewer submits and the workflow resumes.
+The system SHALL add `"awaiting_review"` to both the `stepResultStatusEnum` and the run status enum. A `human_review` step MUST record its result as `awaiting_review` before it creates its tasks, so that an error on the way is recorded there. The run status MUST transition to `awaiting_review` when a step in the run has created its tasks and is waiting for reviewers. The run status MUST transition back to `running` when the last reviewer submits and the workflow resumes.
 
 #### Scenario: Step enters awaiting review
 
 - **WHEN** a `human_review` step creates its tasks and hooks
 - **THEN** the step result status is `awaiting_review`
 
+#### Scenario: Creating the tasks fails
+
+- **WHEN** the tasks of a `human_review` step can't be created
+- **THEN** the step result and the run become `failed`, and the step result has the error
+
 #### Scenario: Run enters awaiting review
 
-- **WHEN** a step in the run transitions to `awaiting_review`
+- **WHEN** a step in the run has created its tasks
 - **THEN** the run status transitions from `running` to `awaiting_review`
 
 #### Scenario: Run resumes after all reviews

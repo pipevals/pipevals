@@ -4,6 +4,7 @@ import type { Node, Edge } from "@xyflow/react";
 import { BranchResolver, loadGraph } from "@pipevals/workflow-walker";
 import type { PipelineNodeData } from "./pipeline-builder";
 import { runStatusEnum, stepResultStatusEnum } from "@/lib/db/pipeline-schema";
+import { readConfig } from "@/lib/pipeline/read-config";
 
 export type RunNode = Node<PipelineNodeData>;
 export type RunEdge = Edge;
@@ -207,7 +208,7 @@ export function snapshotToFlow(
     data: {
       label: n.label,
       slug: n.slug ?? null,
-      config: n.config,
+      config: readConfig(n.type, n.config),
       stepStatus: statusMap[n.id] ?? ("pending" as StepResultStatus),
     },
     draggable: false,

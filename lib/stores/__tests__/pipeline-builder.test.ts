@@ -347,7 +347,11 @@ describe("load", () => {
       type: "trigger",
       data: { label: "Trigger", slug: null, config: {} },
     });
-    const mockNodes = [triggerNode, makeNode({ id: "n1" })];
+    const config = { ...defaultConfigs.api_request };
+    const mockNodes = [
+      triggerNode,
+      makeNode({ id: "n1", data: { label: "Test", slug: "test", config } }),
+    ];
     const mockEdges = [makeEdge({ id: "e1", source: "n1", target: "n2" })];
 
     const fetchMock = mockFetch(() =>

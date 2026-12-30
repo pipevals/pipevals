@@ -132,7 +132,7 @@ The system SHALL validate a pipeline graph before allowing saves. Trigger nodes 
 - **THEN** A, B and D are entry nodes and the save is accepted
 
 ### Requirement: Condition expression validation
-Saving a pipeline SHALL be rejected when a condition node's expression does not parse, with an error naming the node and the parse error. Every outgoing edge of a condition node MUST use one of the node's two branch labels as its `source_handle`.
+Saving a pipeline SHALL be rejected when a condition node's expression does not parse, with an error naming the node and the parse error. Every outgoing edge of a condition node MUST use one of the node's two branch labels as its `source_handle`. The two labels MUST be different texts, or the save is rejected with a validation error.
 
 #### Scenario: Unparsable expression
 - **WHEN** a pipeline is saved with a condition node whose expression is `steps.a.score >`
@@ -141,3 +141,7 @@ Saving a pipeline SHALL be rejected when a condition node's expression does not 
 #### Scenario: Edge from a stale label
 - **WHEN** a condition node's labels are `pass` and `fail` and one of its edges has `source_handle` `true`
 - **THEN** the save is rejected with a validation error naming the edge
+
+#### Scenario: Labels that are not a list
+- **WHEN** a pipeline is saved with a condition node whose config has `handles: 5`
+- **THEN** the save is rejected with a validation error saying that the node needs two different branch labels

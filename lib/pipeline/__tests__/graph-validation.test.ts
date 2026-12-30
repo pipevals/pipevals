@@ -185,6 +185,25 @@ describe("validateGraph", () => {
     expect(result.errors.map((e) => e.code)).toContain("CONDITION_DUPLICATE_LABELS");
   });
 
+  // Settings can hold any JSON, and a branch is only followed by a text.
+  test.each([
+    [5],
+    [true],
+    ["ab"],
+    [{}],
+    [{ length: 2 }],
+    [[]],
+    [[5, 6]],
+    [["a"]],
+    [[["a"], ["b"]]],
+  ])("a condition whose labels are stored as %j is invalid", (handles) => {
+    const nodes = [conditionNode("cond", { handles }), node("a"), node("b")];
+    const edges = [edge("cond", "a", "a"), edge("cond", "b", "b")];
+    const result = validateGraph(nodes, edges);
+    expect(result.valid).toBe(false);
+    expect(result.errors.map((e) => e.code)).toContain("CONDITION_DUPLICATE_LABELS");
+  });
+
   //  (empty)
   test("accepts an empty graph", () => {
     const result = validateGraph([], []);

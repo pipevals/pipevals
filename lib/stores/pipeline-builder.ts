@@ -12,6 +12,7 @@ import {
 import type { StepType, PipelineNodeType, NodeConfig } from "@/lib/pipeline/types";
 import { defaultConfigs } from "@/lib/pipeline/types";
 import { autoWireInputs } from "@/lib/pipeline/auto-wire";
+import { readConfig } from "@/lib/pipeline/read-config";
 import { stepSlugify } from "@/lib/slugify";
 import { handleApiError } from "@/lib/handle-api-error";
 
@@ -601,7 +602,10 @@ export const usePipelineBuilderStore = create<PipelineBuilderState>((set, get) =
       if (!res.ok) throw new Error("Failed to load pipeline");
       const data = await res.json();
 
-      const loadedNodes = data.nodes as PipelineNode[];
+      const loadedNodes = (data.nodes as PipelineNode[]).map((n) => ({
+        ...n,
+        data: { ...n.data, config: readConfig(n.type, n.data.config) },
+      }));
       const hasTriggerNode = loadedNodes.some((n) => n.type === "trigger");
       const nodes = hasTriggerNode ? loadedNodes : [makeTriggerNode(), ...loadedNodes];
 

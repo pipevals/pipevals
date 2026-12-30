@@ -7,7 +7,7 @@ export interface GraphNode {
   id: string;
   type: string;
   label?: string;
-  config?: { handles?: string[] } & Record<string, unknown>;
+  config?: Record<string, unknown>;
 }
 
 export interface GraphEdge {
@@ -132,7 +132,11 @@ export function validateGraph(nodes: GraphNode[], edges: GraphEdge[]): Validatio
       });
     }
 
-    const branches = (node.config?.handles ?? []).slice(0, 2);
+    // A run only follows a branch whose label is a text.
+    const labels = node.config?.handles;
+    const branches = (Array.isArray(labels) ? labels : [])
+      .slice(0, 2)
+      .filter((label): label is string => typeof label === "string");
     if (new Set(branches).size < 2) {
       errors.push({
         code: "CONDITION_DUPLICATE_LABELS",

@@ -334,6 +334,42 @@ describe("pipeline CRUD (PGlite integration)", () => {
       ]);
     });
 
+    test("400 on a condition whose branch labels aren't a list", async () => {
+      const pipelineId = await seedPipeline();
+      const [cond, a, b] = [1, 2, 3].map(() => crypto.randomUUID());
+      const step = (id: string, type: string, config: Record<string, unknown>) => ({
+        id,
+        type,
+        position: { x: 0, y: 0 },
+        data: { label: "Gate", config },
+      });
+      const branch = (target: string, sourceHandle: string) => ({
+        id: crypto.randomUUID(),
+        source: cond,
+        target,
+        sourceHandle,
+      });
+
+      const res = await updatePipeline(
+        putJson({
+          nodes: [
+            step(cond, "condition", { expression: "trigger.ok", handles: 5 }),
+            step(a, "transform", { mapping: {} }),
+            step(b, "transform", { mapping: {} }),
+          ],
+          edges: [branch(a, "true"), branch(b, "false")],
+        }),
+        makeParams(pipelineId),
+      );
+      expect(res.status).toBe(400);
+      const { details } = await res.json();
+      expect(details[0]).toEqual({
+        code: "CONDITION_DUPLICATE_LABELS",
+        message: 'Condition "Gate" needs two different branch labels',
+        nodeId: cond,
+      });
+    });
+
     test("400 on oversized graph", async () => {
       const pipelineId = await seedPipeline();
       const nodes = Array.from({ length: 51 }, (_, i) => ({
