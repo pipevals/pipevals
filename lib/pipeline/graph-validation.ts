@@ -1,5 +1,6 @@
 import { Graph, alg } from "@dagrejs/graphlib";
 import { formatExpressionError, parse } from "./expression";
+import { MAX_REVIEWERS, reviewerCount } from "./human-review-limits";
 
 const MAX_NODES = 50;
 
@@ -152,6 +153,16 @@ export function validateGraph(nodes: GraphNode[], edges: GraphEdge[]): Validatio
         nodeId: node.id,
       });
     }
+  }
+
+  for (const node of executableNodes) {
+    if (node.type !== "human_review") continue;
+    if (reviewerCount(node.config?.requiredReviewers) <= MAX_REVIEWERS) continue;
+    errors.push({
+      code: "MAX_REVIEWERS_EXCEEDED",
+      message: `Human review "${node.label || node.id}" can have at most ${MAX_REVIEWERS} reviewers`,
+      nodeId: node.id,
+    });
   }
 
   return { valid: errors.length === 0, errors };

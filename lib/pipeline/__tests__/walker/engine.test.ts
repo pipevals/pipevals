@@ -632,6 +632,24 @@ describe("human review (hookAdapter)", () => {
   const stepsOf = (runId: string) =>
     testDb.select().from(stepResults).where(eq(stepResults.runId, runId));
 
+  /** The step fails once, with this message, and asks nobody for a review. */
+  async function expectRefusal(config: Record<string, unknown>, message: string) {
+    const runId = await seedReview(config);
+
+    const end = await endOf(orchestrate(runId));
+
+    expect(end).toBeInstanceOf(FatalError);
+    expect(end).toHaveProperty("message", message);
+    expect(createdHooks).toHaveLength(0);
+    expect(await tasksOf(runId)).toHaveLength(0);
+    const run = await getRun(runId);
+    expect(run.status).toBe("failed");
+    expect(run.completedAt).toBeInstanceOf(Date);
+    expect(await stepsOf(runId)).toMatchObject([
+      { nodeId: "review", status: "failed", error: { message } },
+    ]);
+  }
+
   // Nobody could send a review from a page that breaks, so the run would wait for ever.
   test.each([
     [5],
@@ -643,22 +661,10 @@ describe("human review (hookAdapter)", () => {
     [[{ name: "verdict", type: "select", options: "good, bad" }]],
     [[{ name: { a: 5 }, type: "rating", min: 1, max: 5 }]],
   ])("fails before it asks for a review with a rubric that can't be shown: %j", async (rubric) => {
-    const runId = await seedReview({ rubric });
-
-    const end = await endOf(orchestrate(runId));
-
-    const message =
-      "This review step's rubric can't be shown to a reviewer. Open the step in the editor, correct its rubric and deploy the pipeline again.";
-    expect(end).toBeInstanceOf(FatalError);
-    expect(end).toHaveProperty("message", message);
-    expect(createdHooks).toHaveLength(0);
-    expect(await tasksOf(runId)).toHaveLength(0);
-    const run = await getRun(runId);
-    expect(run.status).toBe("failed");
-    expect(run.completedAt).toBeInstanceOf(Date);
-    expect(await stepsOf(runId)).toMatchObject([
-      { nodeId: "review", status: "failed", error: { message } },
-    ]);
+    await expectRefusal(
+      { rubric },
+      "This review step's rubric can't be shown to a reviewer. Open the step in the editor, correct its rubric and deploy the pipeline again.",
+    );
   });
 
   test.each([
@@ -677,6 +683,37 @@ describe("human review (hookAdapter)", () => {
     expect(await tasksOf(runId)).toMatchObject([{ status: "pending", rubric }]);
 
     createdHooks[0].resolve({ reviewerId: "u1", reviewerIndex: 0, scores: {} });
+    await done;
+    expect((await getRun(runId)).status).toBe("completed");
+  });
+
+  // No list can be 1e21 long, so that one also shows that the check comes first.
+  test.each([[101], ["101"], [1e21]])(
+    "fails before it asks more than 100 reviewers: %j",
+    async (requiredReviewers) => {
+      await expectRefusal(
+        { requiredReviewers },
+        "This review step asks for more than 100 reviewers. Open the step in the editor, lower the number and deploy the pipeline again.",
+      );
+    },
+  );
+
+  test.each([
+    [100, 100],
+    [100.9, 100],
+    ["3", 3],
+    [undefined, 1],
+  ])("asks as many reviewers as are required: %j", async (requiredReviewers, count) => {
+    const runId = await seedReview({ requiredReviewers });
+
+    const done = orchestrate(runId);
+    await waitForHooks(count);
+    const indexes = (await tasksOf(runId)).map((task) => task.reviewerIndex);
+    expect(indexes.sort((a, b) => a - b)).toEqual(Array.from({ length: count }, (_, i) => i));
+
+    createdHooks.forEach(({ resolve }, reviewerIndex) =>
+      resolve({ reviewerId: "u1", reviewerIndex, scores: { accuracy: 3 } }),
+    );
     await done;
     expect((await getRun(runId)).status).toBe("completed");
   });

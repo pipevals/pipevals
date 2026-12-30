@@ -109,7 +109,7 @@ The system SHALL store step results with an id, run_id (foreign key to pipeline_
 - **THEN** the `awaiting_review` step result becomes `failed` with completed_at set, and the `completed` one is unchanged
 
 ### Requirement: Graph validation
-The system SHALL validate a pipeline graph before allowing saves. Trigger nodes and the edges connected to them MUST be excluded from validation. The remaining graph MUST NOT contain cycles, MUST NOT exceed 50 nodes, and MUST NOT contain edges that reference a node missing from the graph. Every condition node MUST have outgoing edges with at least two distinct non-null source_handles. Any node without incoming edges (after trigger edges are excluded) is an entry node; a node MUST NOT be rejected for having no incoming edges. Any violation MUST reject the save.
+The system SHALL validate a pipeline graph before allowing saves. Trigger nodes and the edges connected to them MUST be excluded from validation. The remaining graph MUST NOT contain cycles, MUST NOT exceed 50 nodes, and MUST NOT contain edges that reference a node missing from the graph. Every condition node MUST have outgoing edges with at least two distinct non-null source_handles. A human_review node MUST NOT ask for more than 100 reviewers. Any node without incoming edges (after trigger edges are excluded) is an entry node; a node MUST NOT be rejected for having no incoming edges. Any violation MUST reject the save.
 
 #### Scenario: Reject cycle
 - **WHEN** a user adds an edge that creates a cycle (A → B → C → A)
@@ -118,6 +118,10 @@ The system SHALL validate a pipeline graph before allowing saves. Trigger nodes 
 #### Scenario: Condition node with single output
 - **WHEN** a condition node has only one outgoing edge, or several edges that share one source_handle
 - **THEN** the system rejects the save with a validation error stating that the condition node needs at least 2 distinct output handles
+
+#### Scenario: Too many reviewers
+- **WHEN** a human_review node's config has `requiredReviewers: 101`
+- **THEN** the system rejects the save with a validation error naming the node and the limit of 100
 
 #### Scenario: Edge to a missing node
 - **WHEN** an edge references a target node id that is not in the graph

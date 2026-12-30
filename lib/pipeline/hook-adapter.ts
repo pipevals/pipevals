@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { pipelineRuns, stepResults, tasks } from "@/lib/db/pipeline-schema";
 import type { HookAdapter, StepInput, WalkerNode } from "@pipevals/workflow-walker";
 import type { HumanReviewConfig } from "./types";
+import { MAX_REVIEWERS, reviewerCount } from "./human-review-limits";
 import { isRubric } from "./read-config";
 import { recordStepAwaitingReview } from "./walker/step-recorder";
 import { reviewHook, type ReviewHookPayload } from "./walker/review-hook";
@@ -65,10 +66,15 @@ async function createReviewTasks(
       "This review step's rubric can't be shown to a reviewer. Open the step in the editor, correct its rubric and deploy the pipeline again.",
     );
   }
+  const reviewers = reviewerCount(config.requiredReviewers);
+  if (reviewers > MAX_REVIEWERS) {
+    throw new FatalError(
+      `This review step asks for more than ${MAX_REVIEWERS} reviewers. Open the step in the editor, lower the number and deploy the pipeline again.`,
+    );
+  }
 
   const displayData = resolveDisplayData(config.display, input);
-  const n = config.requiredReviewers ?? 1;
-  const hookTokens = Array.from({ length: n }, (_, i) => `review:${runId}:${nodeId}:${i}`);
+  const hookTokens = Array.from({ length: reviewers }, (_, i) => `review:${runId}:${nodeId}:${i}`);
 
   await db
     .insert(tasks)

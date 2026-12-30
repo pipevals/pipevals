@@ -204,6 +204,32 @@ describe("validateGraph", () => {
     expect(result.errors.map((e) => e.code)).toContain("CONDITION_DUPLICATE_LABELS");
   });
 
+  test.each([[101], ["101"], [[101]], [1e21]])(
+    "a review step that asks %j reviewers is invalid",
+    (requiredReviewers) => {
+      const review = { ...node("review", "human_review"), config: { requiredReviewers } };
+      expect(validateGraph([review], [])).toEqual({
+        valid: false,
+        errors: [
+          {
+            code: "MAX_REVIEWERS_EXCEEDED",
+            message: 'Human review "review" can have at most 100 reviewers',
+            nodeId: "review",
+          },
+        ],
+      });
+    },
+  );
+
+  test.each([[undefined], [null], [0], [-1], [2.5], ["3"], [100], ["many"], [{ toString: 5 }]])(
+    "a review step that asks %j reviewers can be saved",
+    (requiredReviewers) => {
+      const review = { ...node("review", "human_review"), config: { requiredReviewers } };
+      const other = { ...node("other"), config: { requiredReviewers: 101 } };
+      expect(validateGraph([review, other], [])).toEqual({ valid: true, errors: [] });
+    },
+  );
+
   //  (empty)
   test("accepts an empty graph", () => {
     const result = validateGraph([], []);

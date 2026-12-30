@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAX_REVIEWERS } from "./human-review-limits";
 
 export const apiRequestConfigSchema = z.object({
   type: z.literal("api_request"),
@@ -71,7 +72,7 @@ export const humanReviewConfigSchema = z.object({
   type: z.literal("human_review"),
   display: z.record(z.string(), z.string()),
   rubric: z.array(rubricFieldSchema),
-  requiredReviewers: z.number().int().positive(),
+  requiredReviewers: z.number().int().positive().max(MAX_REVIEWERS),
 });
 
 export const nodeConfigSchema = z.discriminatedUnion("type", [

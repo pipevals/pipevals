@@ -9,6 +9,7 @@ import { ApiRequestFields } from "./api-request-fields";
 import { SandboxFields } from "./sandbox-fields";
 import { portRegistry } from "@/lib/pipeline/steps/ports";
 import { formatExpressionError, parse } from "@/lib/pipeline/expression";
+import { MAX_REVIEWERS } from "@/lib/pipeline/human-review-limits";
 import type { StepType } from "@/lib/pipeline/types";
 import type { GatewayModel } from "@/lib/pipeline/types";
 import type {
@@ -472,8 +473,14 @@ function HumanReviewFields({
       <Field label="Required Reviewers">
         <Input
           type="number"
+          min={1}
+          max={MAX_REVIEWERS}
           value={config.requiredReviewers ?? 1}
-          onChange={(v) => onUpdate({ requiredReviewers: Math.max(1, parseInt(v) || 1) })}
+          onChange={(v) =>
+            onUpdate({
+              requiredReviewers: Math.min(Math.max(1, parseInt(v) || 1), MAX_REVIEWERS),
+            })
+          }
         />
       </Field>
     </>

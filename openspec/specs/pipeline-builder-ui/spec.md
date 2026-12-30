@@ -224,7 +224,7 @@ The system SHALL render a config panel for `human_review` nodes with three secti
 
 Users MUST be able to add new rubric fields and remove existing ones.
 
-**Reviewers section**: A number input for `requiredReviewers` with a minimum value of 1.
+**Reviewers section**: A number input for `requiredReviewers` that takes 1 to 100. A higher number that is already stored MUST show as it is until the user changes it.
 
 #### Scenario: Add a rating rubric field
 
@@ -240,6 +240,11 @@ Users MUST be able to add new rubric fields and remove existing ones.
 
 - **WHEN** a user sets the required reviewers field to 3
 - **THEN** the node's `requiredReviewers` config is updated to 3
+
+#### Scenario: Set too many reviewers
+
+- **WHEN** a user enters 250 in the required reviewers field
+- **THEN** the node's `requiredReviewers` config is updated to 100
 
 ### Requirement: Undo and redo
 The builder SHALL keep an undo history of up to 50 snapshots of the nodes, edges, and trigger schema. A snapshot MUST be recorded before each edit: adding, connecting, or deleting nodes and edges, editing a node's config, label, or slug, editing the trigger schema, and pasting. Selecting or deselecting nodes or edges is not an edit: it MUST NOT record a snapshot, clear the redo stack, or mark the pipeline dirty. Undo and redo MUST mark the pipeline dirty. Loading a pipeline MUST clear the history. A new edit after an undo MUST clear the redo stack.

@@ -370,6 +370,32 @@ describe("pipeline CRUD (PGlite integration)", () => {
       });
     });
 
+    test("400 on a review step with more than 100 reviewers", async () => {
+      const pipelineId = await seedPipeline();
+      const id = crypto.randomUUID();
+      const save = (requiredReviewers: number) => {
+        const config = { display: {}, rubric: [], requiredReviewers };
+        const node = { id, type: "human_review", position: { x: 0, y: 0 } };
+        return updatePipeline(
+          putJson({ nodes: [{ ...node, data: { label: "Check", config } }], edges: [] }),
+          makeParams(pipelineId),
+        );
+      };
+
+      expect((await save(100)).status).toBe(200);
+      const res = await save(101);
+      expect(res.status).toBe(400);
+      expect((await res.json()).details).toEqual([
+        {
+          code: "MAX_REVIEWERS_EXCEEDED",
+          message: 'Human review "Check" can have at most 100 reviewers',
+          nodeId: id,
+        },
+      ]);
+      const [stored] = await testDb.select().from(pipelineNodes).where(eq(pipelineNodes.id, id));
+      expect(stored.config).toHaveProperty("requiredReviewers", 100);
+    });
+
     test("400 on oversized graph", async () => {
       const pipelineId = await seedPipeline();
       const nodes = Array.from({ length: 51 }, (_, i) => ({

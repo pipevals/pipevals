@@ -11,7 +11,7 @@ The system SHALL define a `HumanReviewConfig` type with the following fields:
 - `type`: literal `"human_review"`
 - `display`: a `Record<string, string>` mapping display labels to dot-path expressions referencing upstream step outputs or trigger values
 - `rubric`: an array of `RubricField` objects defining the scoring form
-- `requiredReviewers`: a positive integer (default 1) specifying how many reviewers must submit before the step completes
+- `requiredReviewers`: a positive integer up to 100 (default 1) specifying how many reviewers must submit before the step completes
 
 `RubricField` SHALL be a discriminated union with four variants:
 - `{ name: string; type: "rating"; min: number; max: number; label?: string }` — numeric rating scale
@@ -38,13 +38,15 @@ The system SHALL implement the `human_review` suspension logic via a `HookAdapte
 Pipevals' `HookAdapter` implementation SHALL:
 1. Return `true` from `shouldSuspend()` for nodes with `type === "human_review"`
 2. Implement `executeSuspendable()` with the existing three-phase logic:
-   - Phase 1 (`"use step"`): Record step as `awaiting_review`, check the rubric, resolve display data, create task records in the `tasks` table, update run status to `awaiting_review`
+   - Phase 1 (`"use step"`): Record step as `awaiting_review`, check the rubric and the number of reviewers, resolve display data, create task records in the `tasks` table, update run status to `awaiting_review`
    - Phase 2 (workflow level): Create N hooks via `defineHook().create()`, await all with `Promise.all` (workflow suspends)
    - Phase 3 (`"use step"`): Aggregate reviewer scores, record step as `completed`, update run status to `running`
 
 The step output SHALL remain identical: `{ reviews: [...], scores: { ... } }` with mean aggregation for rating fields.
 
 A rubric with a value of a kind that the review page can't show MUST fail the step before it creates a task, because nobody could send the review and the run would never end. The step MUST NOT be retried then, and its error MUST say how to correct the rubric. A rubric MUST NOT be refused only because it differs from `RubricField`.
+
+A step that asks for more than 100 reviewers MUST fail in the same way, before it makes a list of them, and its error MUST say how to lower the number.
 
 #### Scenario: Single reviewer completes review
 
@@ -65,6 +67,11 @@ A rubric with a value of a kind that the review page can't show MUST fail the st
 
 - **WHEN** a `human_review` step is reached whose stored `rubric` is a text, or has a select field whose `options` are not a list
 - **THEN** no task is created, the step and the run fail, and the step's error says to correct the rubric in the editor and deploy the pipeline again
+
+#### Scenario: More than 100 reviewers
+
+- **WHEN** a `human_review` step is reached whose stored `requiredReviewers` is 101, or the text `"101"`
+- **THEN** no task is created, the step and the run fail, and the step's error says to lower the number in the editor and deploy the pipeline again
 
 ### Requirement: Human review hook adapter is pipevals-specific
 
