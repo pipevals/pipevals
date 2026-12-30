@@ -1,7 +1,7 @@
 # auth-hardening Specification
 
 ## Purpose
-Harden the Better Auth setup with rate limiting, secret length validation, organization plugin limits and tree-shaken plugin imports.
+Harden the Better Auth setup with rate limiting, secret length validation, organization plugin limits and tree-shaken plugin imports, and keep the values of a failed query, such as a session token, out of the log.
 
 ## Requirements
 
@@ -48,3 +48,14 @@ The system SHALL import Better Auth plugins from their dedicated sub-paths (e.g.
 #### Scenario: Production bundle excludes unused plugin code
 - **WHEN** the application is built for production
 - **THEN** only the code for configured plugins is included in the server bundle
+
+### Requirement: A failed query's values stay out of the log
+When a query fails, the server's log SHALL name the statement with its placeholders, and Postgres's code, constraint and sentence. It SHALL hold neither the values that the statement was sent with nor the row that Postgres repeats when it refuses one. Next.js and Better Auth log an error without asking the app, so the error itself MUST leave the values out.
+
+#### Scenario: The database is away while a visitor is signed in
+- **WHEN** a signed-in visitor opens a page and the database cannot be reached
+- **THEN** the log names the session lookup and why it failed, but not the session token
+
+#### Scenario: Postgres refuses a secret's row
+- **WHEN** a constraint refuses a row that holds an encrypted secret
+- **THEN** the log names the code and the statement, and none of the row's values
