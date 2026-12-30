@@ -217,7 +217,7 @@ The system SHALL render a config panel for `human_review` nodes with three secti
 **Display Data section**: A key-value editor where keys are display labels (strings) and values are dot-path expressions. Users MUST be able to add and remove display entries.
 
 **Rubric section**: A list editor for rubric fields. Each field row MUST show the field name, type selector (rating, boolean, text, select), and type-specific options:
-- For `rating`: min and max number inputs
+- For `rating`: min and max number inputs, both marked as invalid with a message while the rating has more than 10,000 scores
 - For `boolean`: the label text
 - For `text`: optional placeholder
 - For `select`: a comma-separated list of options
@@ -230,6 +230,16 @@ Users MUST be able to add new rubric fields and remove existing ones.
 
 - **WHEN** a user clicks "Add field" in the rubric section and configures it as name: "accuracy", type: "rating", min: 1, max: 5
 - **THEN** the rubric array in the node's config is updated with the new field
+
+#### Scenario: Set too wide a rating
+
+- **WHEN** a user enters 50100 as the max of a rating whose min is 1
+- **THEN** the max stays 50100, and both inputs are marked as invalid with a message that a rating can have at most 10,000 scores
+
+#### Scenario: Move a rating's range
+
+- **WHEN** the user then enters 50000 as the min
+- **THEN** both inputs are valid and the message is gone
 
 #### Scenario: Edit display mapping
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
+import { scoreCount } from "@/lib/pipeline/human-review-limits";
 import type { RubricField } from "@/lib/pipeline/types";
 
 function RatingInput({
@@ -12,8 +13,7 @@ function RatingInput({
   value: number | undefined;
   onChange: (v: number) => void;
 }) {
-  const count = field.max - field.min + 1;
-  const scores = Array.from({ length: count }, (_, i) => field.min + i);
+  const scores = Array.from({ length: scoreCount(field) }, (_, i) => field.min + i);
   const pct = value != null ? ((value - field.min) / (field.max - field.min)) * 100 : 0;
 
   return (

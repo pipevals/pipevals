@@ -6,11 +6,11 @@ import { usePipelineBuilderStore } from "@/lib/stores/pipeline-builder";
 
 const originalFetch = globalThis.fetch;
 const state = () => usePipelineBuilderStore.getState();
-const stored = () => state().nodes.find((n) => n.id === "review")!.data.config.requiredReviewers;
+const stored = () => state().nodes.find((n) => n.id === "review")!.data.config;
 
 /** Opens a stored pipeline with one review step, and that step's panel. */
-async function open(requiredReviewers: unknown) {
-  const config = { type: "human_review", display: {}, rubric: [], requiredReviewers };
+async function open(settings: Record<string, unknown>) {
+  const config = { type: "human_review", display: {}, rubric: [], ...settings };
   const node = { id: "review", type: "human_review", position: { x: 0, y: 0 } };
   const data = { label: "Review", slug: "review", config };
   globalThis.fetch = mock(async () =>
@@ -19,7 +19,16 @@ async function open(requiredReviewers: unknown) {
   await act(() => state().load("p1"));
   usePipelineBuilderStore.setState({ selectedNodeId: "review" });
   renderWithProviders(<ConfigPanel />);
+}
+
+async function openReviewers(requiredReviewers: unknown) {
+  await open({ requiredReviewers });
   return screen.getByRole("spinbutton");
+}
+
+async function openRating(min: unknown, max: unknown) {
+  await open({ rubric: [{ name: "score", type: "rating", min, max }] });
+  return [screen.getByPlaceholderText("Min"), screen.getByPlaceholderText("Max")];
 }
 
 const type = (field: HTMLElement, value: string) => fireEvent.change(field, { target: { value } });
@@ -33,7 +42,7 @@ afterEach(() => {
 
 describe("the number of reviewers", () => {
   test("goes from 1 to 100", async () => {
-    const field = await open(2);
+    const field = await openReviewers(2);
     expect(field).toHaveAttribute("min", "1");
     expect(field).toHaveAttribute("max", "100");
     for (const [typed, becomes] of [
@@ -46,18 +55,66 @@ describe("the number of reviewers", () => {
       ["", 1],
     ] as const) {
       type(field, typed);
-      expect(stored()).toBe(becomes);
+      expect(stored().requiredReviewers).toBe(becomes);
     }
   });
 
   test("that is stored above the limit stays as it is until someone changes it", async () => {
-    const field = await open(5000);
+    const field = await openReviewers(5000);
     expect(field).toHaveValue(5000);
     expect(state().dirty).toBe(false);
 
     type(field, "50");
-    expect(stored()).toBe(50);
+    expect(stored().requiredReviewers).toBe(50);
     expect(field).toHaveValue(50);
     expect(state().dirty).toBe(true);
+  });
+});
+
+describe("a rating's range", () => {
+  const LIMIT = "A rating can have at most 10,000 scores";
+
+  function expectRefused(fields: HTMLElement[]) {
+    for (const field of fields) {
+      expect(field).toHaveAttribute("aria-invalid", "true");
+      expect(field).toHaveAccessibleDescription(LIMIT);
+    }
+  }
+
+  function expectFine(fields: HTMLElement[]) {
+    for (const field of fields) expect(field).not.toHaveAttribute("aria-invalid");
+    expect(screen.queryByText(LIMIT)).toBeNull();
+  }
+
+  test("is marked while it has more than 10,000 scores", async () => {
+    const [min, max] = await openRating(1, 5);
+    expectFine([min, max]);
+
+    type(max, "10000");
+    expectFine([min, max]);
+    type(max, "10001");
+    expectRefused([min, max]);
+    type(min, "2");
+    expectFine([min, max]);
+    type(min, "-5");
+    expectRefused([min, max]);
+  });
+
+  // Either end can come first, so a number that is too far off mustn't be changed.
+  test("keeps what is typed, so that a scale can start anywhere", async () => {
+    const [min, max] = await openRating(1, 5);
+    type(max, "50100");
+    expect(max).toHaveValue(50_100);
+    expectRefused([min, max]);
+    type(min, "50000");
+    expectFine([min, max]);
+    expect(stored().rubric).toEqual([{ name: "score", type: "rating", min: 50_000, max: 50_100 }]);
+  });
+
+  test("that is stored above the limit opens unchanged", async () => {
+    const fields = await openRating("1", 20_000);
+    expectRefused(fields);
+    expect(state().dirty).toBe(false);
+    expect(stored().rubric).toEqual([{ name: "score", type: "rating", min: "1", max: 20_000 }]);
   });
 });

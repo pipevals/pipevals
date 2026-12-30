@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { humanReviewConfigSchema } from "../config-schemas";
-import { MAX_REVIEWERS, reviewerCount } from "../human-review-limits";
+import { humanReviewConfigSchema, rubricFieldSchema } from "../config-schemas";
+import { MAX_REVIEWERS, MAX_SCORES, reviewerCount, scoreCount } from "../human-review-limits";
 
 describe("reviewerCount", () => {
   // The step creates as many tasks as this says, and any JSON can be stored.
@@ -59,6 +59,51 @@ describe("reviewerCount", () => {
     expect(reviewerCount({ toString: 5 })).toBe(0);
     expect(reviewerCount([{ toString: 5 }])).toBe(0);
   });
+});
+
+describe("scoreCount", () => {
+  // The review page shows a button for each score, and any JSON can be stored.
+  test.each([
+    [1, 5, 5],
+    [0, 10, 11],
+    [-2, 2, 5],
+    [3, 3, 1],
+    [5, 1, 0],
+    [1, 2.9, 2],
+    [0.5, 1.5, 2],
+    [1, 10_000, 10_000],
+    ["1", "5", 5],
+    [[1], ["5"], 5],
+    [null, 5, 6],
+    [undefined, 5, 0],
+    [1, undefined, 0],
+    [1, "many", 0],
+    [1, true, 1],
+    [{}, 5, 0],
+    [{ toString: 5 }, 5, 0],
+    [1, [{ toString: 5 }], 0],
+  ])("from %j to %j is %i", (min, max, count) => {
+    expect(scoreCount({ min, max })).toBe(count);
+  });
+
+  test.each([
+    [0, 10_000],
+    [1, 10_001],
+    ["1", "10001"],
+    [1, [10_001]],
+    [-1e21, 1e21],
+    [1, 2 ** 32],
+    [1, Infinity],
+    [-Infinity, 5],
+  ])("is over the limit from %j to %j", (min, max) => {
+    expect(scoreCount({ min, max })).toBeGreaterThan(MAX_SCORES);
+  });
+});
+
+test("a finished rating has at most 10,000 scores", () => {
+  const accepts = (min: number, max: number) =>
+    rubricFieldSchema.safeParse({ name: "score", type: "rating", min, max }).success;
+  expect([accepts(1, 5), accepts(1, 10_000), accepts(0, 10_000)]).toEqual([true, true, false]);
 });
 
 test("a finished review step has from 1 to 100 reviewers", () => {

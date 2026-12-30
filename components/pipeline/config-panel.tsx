@@ -9,7 +9,7 @@ import { ApiRequestFields } from "./api-request-fields";
 import { SandboxFields } from "./sandbox-fields";
 import { portRegistry } from "@/lib/pipeline/steps/ports";
 import { formatExpressionError, parse } from "@/lib/pipeline/expression";
-import { MAX_REVIEWERS } from "@/lib/pipeline/human-review-limits";
+import { MAX_REVIEWERS, MAX_SCORES, scoreCount } from "@/lib/pipeline/human-review-limits";
 import type { StepType } from "@/lib/pipeline/types";
 import type { GatewayModel } from "@/lib/pipeline/types";
 import type {
@@ -294,6 +294,49 @@ function MetricCaptureFields({
   );
 }
 
+type Rating = Extract<RubricField, { type: "rating" }>;
+
+function RatingRange({
+  rating,
+  onUpdate,
+}: {
+  rating: Rating;
+  onUpdate: (r: Partial<Rating>) => void;
+}) {
+  const id = useId();
+  const error =
+    scoreCount(rating) > MAX_SCORES
+      ? `A rating can have at most ${MAX_SCORES.toLocaleString("en-US")} scores`
+      : null;
+  const validity = { invalid: !!error, describedBy: error ? `${id}-error` : undefined };
+
+  return (
+    <>
+      <div className="flex gap-1">
+        <Input
+          type="number"
+          value={rating.min}
+          onChange={(v) => onUpdate({ min: parseInt(v) || 1 })}
+          placeholder="Min"
+          {...validity}
+        />
+        <Input
+          type="number"
+          value={rating.max}
+          onChange={(v) => onUpdate({ max: parseInt(v) || 5 })}
+          placeholder="Max"
+          {...validity}
+        />
+      </div>
+      {error && (
+        <p id={`${id}-error`} className="text-[11px] text-destructive">
+          {error}
+        </p>
+      )}
+    </>
+  );
+}
+
 function HumanReviewFields({
   config,
   onUpdate,
@@ -414,20 +457,7 @@ function HumanReviewFields({
                 </button>
               </div>
               {field.type === "rating" && (
-                <div className="flex gap-1">
-                  <Input
-                    type="number"
-                    value={field.min}
-                    onChange={(v) => updateRubricField(i, { min: parseInt(v) || 1 })}
-                    placeholder="Min"
-                  />
-                  <Input
-                    type="number"
-                    value={field.max}
-                    onChange={(v) => updateRubricField(i, { max: parseInt(v) || 5 })}
-                    placeholder="Max"
-                  />
-                </div>
+                <RatingRange rating={field} onUpdate={(patch) => updateRubricField(i, patch)} />
               )}
               {field.type === "select" && (
                 <Input

@@ -230,6 +230,44 @@ describe("validateGraph", () => {
     },
   );
 
+  test.each([
+    [0, 10_000],
+    [1, 10_001],
+    ["1", "10001"],
+    [1, 2 ** 32],
+    [1, 1e21],
+  ])("a review step with a rating from %j to %j is invalid", (min, max) => {
+    const fine = { name: "tone", type: "rating", min: 1, max: 5 };
+    const rubric = [fine, { ...fine, name: "score", min, max }];
+    const review = { ...node("review", "human_review"), config: { rubric } };
+    expect(validateGraph([review], [])).toEqual({
+      valid: false,
+      errors: [
+        {
+          code: "MAX_SCORES_EXCEEDED",
+          message: 'Human review "review" has a rating with more than 10,000 scores',
+          nodeId: "review",
+        },
+      ],
+    });
+  });
+
+  test.each([
+    [undefined],
+    [null],
+    ["text"],
+    [{ type: "rating", min: 1, max: 1e21 }],
+    [[null, 5, "text"]],
+    [[{ type: "rating" }]],
+    [[{ type: "rating", min: 1, max: 10_000 }]],
+    [[{ type: "rating", min: { toString: 5 }, max: 5 }]],
+    [[{ type: "text", min: 1, max: 1e21 }]],
+  ])("a review step with the rubric %j can be saved", (rubric) => {
+    const review = { ...node("review", "human_review"), config: { rubric } };
+    const other = { ...node("other"), config: { rubric: [{ type: "rating", min: 1, max: 1e21 }] } };
+    expect(validateGraph([review, other], [])).toEqual({ valid: true, errors: [] });
+  });
+
   //  (empty)
   test("accepts an empty graph", () => {
     const result = validateGraph([], []);

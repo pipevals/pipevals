@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { pipelineRuns, stepResults, tasks } from "@/lib/db/pipeline-schema";
 import type { HookAdapter, StepInput, WalkerNode } from "@pipevals/workflow-walker";
 import type { HumanReviewConfig } from "./types";
-import { MAX_REVIEWERS, reviewerCount } from "./human-review-limits";
+import { hasTooManyScores, MAX_REVIEWERS, MAX_SCORES, reviewerCount } from "./human-review-limits";
 import { isRubric } from "./read-config";
 import { recordStepAwaitingReview } from "./walker/step-recorder";
 import { reviewHook, type ReviewHookPayload } from "./walker/review-hook";
@@ -64,6 +64,12 @@ async function createReviewTasks(
   if (!isRubric(config.rubric)) {
     throw new FatalError(
       "This review step's rubric can't be shown to a reviewer. Open the step in the editor, correct its rubric and deploy the pipeline again.",
+    );
+  }
+  // The page has a button for each score, and stops answering with too many.
+  if (hasTooManyScores(config.rubric)) {
+    throw new FatalError(
+      `This review step has a rating with more than ${MAX_SCORES.toLocaleString("en-US")} scores. Open the step in the editor, narrow the rating's range and deploy the pipeline again.`,
     );
   }
   const reviewers = reviewerCount(config.requiredReviewers);

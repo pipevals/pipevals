@@ -1,16 +1,39 @@
-/** Human review step limits, shared by the step, the check at save and the editor. */
+/**
+ * Human review step limits, shared by the step, the check at save, the editor
+ * and the review page.
+ */
 export const MAX_REVIEWERS = 100;
+/** For one rating. */
+export const MAX_SCORES = 10_000;
 
 /**
- * How many reviewers a stored value asks for, counted as `Array.from` counts a
- * length: the text "3" is 3, and what isn't a number is 0. No value at all is 1.
+ * How long `Array.from` makes a list of this length: the text "3" is 3, and
+ * what isn't a number is 0.
  */
-export function reviewerCount(stored: unknown): number {
+function listLength(read: () => number): number {
   try {
-    const count = Math.trunc(Number(stored ?? 1));
-    return count > 0 ? count : 0;
+    const length = Math.trunc(read());
+    return length > 0 ? length : 0;
   } catch {
     // An object that can't be made a number.
     return 0;
   }
+}
+
+/** How many reviewers a stored value asks for. No value at all is 1. */
+export function reviewerCount(stored: unknown): number {
+  return listLength(() => Number(stored ?? 1));
+}
+
+/** How many scores a rating has. Its two ends are stored values, so they can be anything. */
+export function scoreCount({ min, max }: { min?: unknown; max?: unknown }): number {
+  return listLength(() => Number(max) - Number(min) + 1);
+}
+
+/** Whether a stored rubric has a rating with more scores than a page should show. */
+export function hasTooManyScores(rubric: unknown): boolean {
+  return (
+    Array.isArray(rubric) &&
+    rubric.some((field) => field?.type === "rating" && scoreCount(field) > MAX_SCORES)
+  );
 }

@@ -2,8 +2,10 @@ import { afterEach, beforeEach, describe, expect, spyOn, test, type Mock } from 
 import { cleanup } from "@testing-library/react";
 import { SWRConfig } from "swr";
 import { TaskReviewPanel } from "../task-review-panel";
+import { TaskScoringForm } from "../task-scoring-form";
 import { renderWithProviders } from "@/components/__tests__/render-with-providers";
 import { isRubric } from "@/lib/pipeline/read-config";
+import type { RubricField } from "@/lib/pipeline/types";
 import { useTaskReviewStore } from "@/lib/stores/task-review";
 
 /** What stored JSON can hold in any place. */
@@ -83,6 +85,23 @@ beforeEach(() => {
 });
 
 afterEach(() => errors.mockRestore());
+
+// The limit for a rating counts its scores as the page does.
+test.each([
+  [1, 5, 5],
+  [3, 3, 1],
+  [5, 1, 0],
+  [1, 2.9, 2],
+  ["1", "5", 5],
+  [null, 5, 6],
+  [undefined, 5, 0],
+  [1, 300, 300],
+])("a rating from %j to %j has a button for each of its %i scores", (min, max, count) => {
+  const field = { name: "r", type: "rating" as const, min, max } as RubricField;
+  const form = <TaskScoringForm rubric={[field]} values={{}} onChange={() => {}} />;
+  const { container } = renderWithProviders(form);
+  expect(container.querySelectorAll("button")).toHaveLength(count);
+});
 
 // The review step refuses what isn't a rubric, so it has to agree with the page.
 describe("isRubric tells whether the review page opens, whatever it finds as", () => {

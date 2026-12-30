@@ -1,6 +1,6 @@
 import { Graph, alg } from "@dagrejs/graphlib";
 import { formatExpressionError, parse } from "./expression";
-import { MAX_REVIEWERS, reviewerCount } from "./human-review-limits";
+import { hasTooManyScores, MAX_REVIEWERS, MAX_SCORES, reviewerCount } from "./human-review-limits";
 
 const MAX_NODES = 50;
 
@@ -157,12 +157,21 @@ export function validateGraph(nodes: GraphNode[], edges: GraphEdge[]): Validatio
 
   for (const node of executableNodes) {
     if (node.type !== "human_review") continue;
-    if (reviewerCount(node.config?.requiredReviewers) <= MAX_REVIEWERS) continue;
-    errors.push({
-      code: "MAX_REVIEWERS_EXCEEDED",
-      message: `Human review "${node.label || node.id}" can have at most ${MAX_REVIEWERS} reviewers`,
-      nodeId: node.id,
-    });
+    const name = node.label || node.id;
+    if (reviewerCount(node.config?.requiredReviewers) > MAX_REVIEWERS) {
+      errors.push({
+        code: "MAX_REVIEWERS_EXCEEDED",
+        message: `Human review "${name}" can have at most ${MAX_REVIEWERS} reviewers`,
+        nodeId: node.id,
+      });
+    }
+    if (hasTooManyScores(node.config?.rubric)) {
+      errors.push({
+        code: "MAX_SCORES_EXCEEDED",
+        message: `Human review "${name}" has a rating with more than ${MAX_SCORES.toLocaleString("en-US")} scores`,
+        nodeId: node.id,
+      });
+    }
   }
 
   return { valid: errors.length === 0, errors };

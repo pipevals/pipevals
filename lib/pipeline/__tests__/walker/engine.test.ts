@@ -718,6 +718,31 @@ describe("human review (hookAdapter)", () => {
     expect((await getRun(runId)).status).toBe("completed");
   });
 
+  test.each([
+    [0, 10_000],
+    ["1", "10001"],
+    [1, 2 ** 32],
+  ])("fails before it asks for a review with a rating from %j to %j", async (min, max) => {
+    const fine = { name: "tone", type: "rating", min: 1, max: 5 };
+    await expectRefusal(
+      { rubric: [fine, { name: "score", type: "rating", min, max }] },
+      "This review step has a rating with more than 10,000 scores. Open the step in the editor, narrow the rating's range and deploy the pipeline again.",
+    );
+  });
+
+  test("asks for a review with a rating of 10,000 scores", async () => {
+    const rubric = [{ name: "score", type: "rating", min: 1, max: 10_000 }];
+    const runId = await seedReview({ rubric });
+
+    const done = orchestrate(runId);
+    await waitForHooks(1);
+    expect(await tasksOf(runId)).toMatchObject([{ rubric }]);
+
+    createdHooks[0].resolve({ reviewerId: "u1", reviewerIndex: 0, scores: { score: 9_999 } });
+    await done;
+    expect((await getRun(runId)).status).toBe("completed");
+  });
+
   test("a failure while the tasks are created is recorded in the step", async () => {
     const runId = await seedReview({ display: null });
 

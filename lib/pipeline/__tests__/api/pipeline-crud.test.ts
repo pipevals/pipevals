@@ -396,6 +396,33 @@ describe("pipeline CRUD (PGlite integration)", () => {
       expect(stored.config).toHaveProperty("requiredReviewers", 100);
     });
 
+    test("400 on a rating with more than 10,000 scores", async () => {
+      const pipelineId = await seedPipeline();
+      const id = crypto.randomUUID();
+      const rubricWith = (max: number) => [{ name: "score", type: "rating", min: 1, max }];
+      const save = (max: number) => {
+        const config = { display: {}, rubric: rubricWith(max), requiredReviewers: 1 };
+        const node = { id, type: "human_review", position: { x: 0, y: 0 } };
+        return updatePipeline(
+          putJson({ nodes: [{ ...node, data: { label: "Check", config } }], edges: [] }),
+          makeParams(pipelineId),
+        );
+      };
+
+      expect((await save(10_000)).status).toBe(200);
+      const res = await save(10_001);
+      expect(res.status).toBe(400);
+      expect((await res.json()).details).toEqual([
+        {
+          code: "MAX_SCORES_EXCEEDED",
+          message: 'Human review "Check" has a rating with more than 10,000 scores',
+          nodeId: id,
+        },
+      ]);
+      const [stored] = await testDb.select().from(pipelineNodes).where(eq(pipelineNodes.id, id));
+      expect(stored.config).toHaveProperty("rubric", rubricWith(10_000));
+    });
+
     test("400 on oversized graph", async () => {
       const pipelineId = await seedPipeline();
       const nodes = Array.from({ length: 51 }, (_, i) => ({
