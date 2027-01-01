@@ -65,11 +65,15 @@ The heatmap MUST be reachable with the keyboard, arrow keys MUST move between ce
 - **THEN** focus moves to the next run and the readout shows that run's id, time and value
 
 ### Requirement: Metric distributions
-The page SHALL show a histogram per numeric metric of how many runs fall in each value range. When a shift in level is detected across metrics, each histogram MUST stack the runs before the shift and the runs after it in two distinct fills, with a legend. Otherwise it MUST show the median and the run count.
+The page SHALL show a histogram per numeric metric of how many runs fall in each value range. When a shift in level is detected across metrics, each histogram MUST stack the runs before the shift and the runs after it in two distinct fills, with a legend. Otherwise it MUST show the median and the run count. A histogram MUST have at most 10 ranges, and MUST draw any finite numbers; where no round ranges can be worked out, one range covers all values.
 
 #### Scenario: Quality improved on a date
 - **WHEN** accuracy runs moved from around 0.64 to around 0.78 on Nov 14
 - **THEN** the accuracy histogram shows the earlier runs in the "Before the shift" fill at lower values and the later runs in the "After the shift" fill at higher values, labelled "Shift on Nov 14"
+
+#### Scenario: Extreme numbers
+- **WHEN** two runs captured the scores -1e308 and 1e308
+- **THEN** the page opens, and the histogram shows both runs in one range
 
 ### Requirement: Step durations
 The page SHALL show a "Step durations" table with a row per step label across completed steps: the median duration, a whisker to the 95th percentile, both values, and the step's share of the summed average step times.

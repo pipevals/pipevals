@@ -85,6 +85,35 @@ describe("histogram", () => {
     expect(bins.reduce((n, b) => n + b.after, 0)).toBe(2);
   });
 
+  // An API can answer any number, and the sums go wrong near the two ends of
+  // what a number can hold.
+  const { MAX_VALUE, MIN_VALUE } = Number;
+  const next = (value: number) => value * (1 + Number.EPSILON);
+  test.each([
+    [[-1e308, 1e308]],
+    [[-MAX_VALUE, MAX_VALUE]],
+    [[MAX_VALUE, MAX_VALUE]],
+    [[-MAX_VALUE]],
+    [[MIN_VALUE, MIN_VALUE]],
+    [[0, MIN_VALUE]],
+    [[-MIN_VALUE, MIN_VALUE]],
+    [[0, 1e-320, 2e-320]],
+    [[1e300, next(1e300)]],
+    [[-1e300, -next(1e300)]],
+    [[1e16, 1e16 + 2]],
+    [[1, 1e308]],
+    [[1e-300, 1e300]],
+  ])("counts all of %j in at most 10 bins", (values) => {
+    const bins = histogram(
+      values.map((value, t) => ({ t, value })),
+      1,
+    );
+    expect(bins.length).toBeGreaterThan(0);
+    expect(bins.length).toBeLessThanOrEqual(10);
+    expect(bins.reduce((n, b) => n + b.before + b.after, 0)).toBe(values.length);
+    expect(bins.some((b) => Number.isNaN(b.x0) || Number.isNaN(b.x1))).toBe(false);
+  });
+
   test("is empty without values", () => {
     expect(histogram([], null)).toEqual([]);
   });
@@ -166,6 +195,15 @@ describe("summarizeRuns", () => {
 });
 
 describe("AnalystGrid", () => {
+  test.each([
+    [-1e308, 1e308],
+    [5e-324, 5e-324],
+  ])("draws runs that captured %d and %d", (...scores) => {
+    const runs = scores.map((accuracy, i) => ({ ...metricRuns[i], metrics: { accuracy } }));
+    render(<AnalystGrid runs={runs} metricNames={["accuracy"]} evalRuns={[]} />);
+    expect(screen.getByRole("heading", { name: "Distributions" })).toBeInTheDocument();
+  });
+
   test("shows the empty state without runs", () => {
     render(<AnalystGrid runs={[]} metricNames={metricNames} evalRuns={[]} />);
     expect(screen.getByText("No metrics yet")).toBeInTheDocument();

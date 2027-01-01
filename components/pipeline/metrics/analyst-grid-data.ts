@@ -154,15 +154,19 @@ export function histogram(
   const max = Math.max(...values);
   const step = niceStep((max - min) / binCount || Math.abs(max) || 1);
   const first = Math.floor(min / step) * step;
-  const count = Math.max(1, Math.floor((max - first) / step + 1e-9) + 1);
-  const bins: HistogramBin[] = Array.from({ length: count }, (_, i) => ({
-    x0: round(first + i * step),
-    x1: round(first + (i + 1) * step),
-    before: 0,
-    after: 0,
-  }));
+  const count = Math.floor((max - first) / step + 1e-9) + 1;
+  // Near the two ends of what a number can hold, these sums go wrong, and one
+  // bin takes all values. A round step makes at most two more than asked for.
+  const sound = count >= 1 && count <= binCount + 2;
+  const edges = sound
+    ? Array.from({ length: count + 1 }, (_, i) => round(first + i * step))
+    : [min, max];
+  const bins: HistogramBin[] = edges
+    .slice(1)
+    .map((x1, i) => ({ x0: edges[i], x1, before: 0, after: 0 }));
   for (const p of points) {
-    const i = Math.min(count - 1, Math.floor((p.value - first) / step + 1e-9));
+    const at = sound ? Math.floor((p.value - first) / step + 1e-9) : 0;
+    const i = Math.max(0, Math.min(bins.length - 1, at));
     if (splitAt != null && p.t >= splitAt) bins[i].after++;
     else bins[i].before++;
   }
