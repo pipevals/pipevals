@@ -1,5 +1,5 @@
-import { describe, expect, test, beforeAll } from "bun:test";
-import { setupMocks, setActiveHeaders, createAuthenticatedUser, type TestContext } from "./setup";
+import { beforeAll, describe, expect, spyOn, test } from "bun:test";
+import { createAuthenticatedUser, setActiveHeaders, setupMocks, type TestContext } from "./setup";
 import { eq } from "drizzle-orm";
 
 const { db: testDb, mockResumeHook } = await setupMocks();
@@ -174,5 +174,80 @@ describe("POST /api/tasks/:id/submit", () => {
 
     const res = await submitReview(req, submitParams(crypto.randomUUID()));
     expect(res.status).toBe(404);
+  });
+});
+
+const review = { accuracy: 4, notes: "Good output" };
+
+const submit = (taskId: string, body: object = review) =>
+  submitReview(
+    new Request("http://localhost/submit", { method: "POST", body: JSON.stringify(body) }),
+    submitParams(taskId),
+  );
+
+async function storedTask(taskId: string) {
+  const [task] = await testDb.select().from(tasks).where(eq(tasks.id, taskId));
+  return task;
+}
+
+test("only what the rubric asks for is stored and passed on", async () => {
+  const { taskId } = await seedTask();
+
+  expect((await submit(taskId, { ...review, somethingElse: 99 })).status).toBe(200);
+
+  expect((await storedTask(taskId)).response).toEqual(review);
+  expect(mockResumeHook).toHaveBeenLastCalledWith(
+    (await storedTask(taskId)).hookToken,
+    expect.objectContaining({ scores: review }),
+  );
+});
+
+describe("a review that doesn't reach its run", () => {
+  const openTask = { status: "pending", response: null, reviewedBy: null, completedAt: null };
+
+  /** Nothing of it is stored, and it can be sent again. */
+  async function expectStillOpen(res: Response, taskId: string) {
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({
+      error:
+        "The review couldn't be saved. Try again in a moment. If it keeps failing, cancel the run.",
+    });
+    expect(await storedTask(taskId)).toMatchObject(openTask);
+
+    expect((await submit(taskId)).status).toBe(200);
+    expect(await storedTask(taskId)).toMatchObject({ status: "completed", response: review });
+  }
+
+  test("can be sent again", async () => {
+    const { taskId } = await seedTask();
+    const logged = spyOn(console, "error").mockImplementation(() => {});
+    try {
+      mockResumeHook.mockImplementationOnce(() => Promise.reject(new Error("service unavailable")));
+      await expectStillOpen(await submit(taskId), taskId);
+      expect(logged).toHaveBeenCalledTimes(1);
+    } finally {
+      logged.mockRestore();
+    }
+  });
+
+  test("is given up after ten seconds", async () => {
+    const { taskId } = await seedTask();
+    const logged = spyOn(console, "error").mockImplementation(() => {});
+    const limits: number[] = [];
+    const real = AbortSignal.timeout.bind(AbortSignal);
+    const clock = spyOn(AbortSignal, "timeout").mockImplementation((ms) => {
+      limits.push(ms);
+      return real(5);
+    });
+    try {
+      mockResumeHook.mockImplementationOnce(() => new Promise<never>(() => {}));
+      const res = await submit(taskId);
+      clock.mockRestore();
+      expect(limits).toEqual([10_000]);
+      await expectStillOpen(res, taskId);
+    } finally {
+      clock.mockRestore();
+      logged.mockRestore();
+    }
   });
 });

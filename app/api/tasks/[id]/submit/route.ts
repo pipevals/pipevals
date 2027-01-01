@@ -1,16 +1,20 @@
 import { NextResponse } from "next/server";
 import { eq, and } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { tasks, pipelines } from "@/lib/db/pipeline-schema";
+import { pipelineRuns, pipelines, tasks } from "@/lib/db/pipeline-schema";
 import { requireAuth } from "@/lib/api/auth";
 import { readJson } from "@/lib/api/body";
 import { MAX_REVIEW_LENGTH } from "@/lib/pipeline/human-review-limits";
 import { validateRubricResponse } from "@/lib/pipeline/rubric-validation";
 import { jsonSize } from "@/lib/pipeline/step-size";
 import type { RubricField } from "@/lib/pipeline/types";
+import { silence } from "@/lib/silence";
 import { resumeHook } from "workflow/api";
 
 type RouteParams = { params: Promise<{ id: string }> };
+
+/** For passing a review on to its run, whose row stays locked meanwhile. */
+const PASS_ON_WITHIN_MS = 10_000;
 
 export async function POST(request: Request, { params }: RouteParams) {
   const { id } = await params;
@@ -45,50 +49,56 @@ export async function POST(request: Request, { params }: RouteParams) {
 
   // Validate the submission against the rubric
   const rubric = task.task.rubric as unknown as RubricField[];
-  const errors = validateRubricResponse(rubric, body as Record<string, unknown>);
+  const answers = body as Record<string, unknown>;
+  const errors = validateRubricResponse(rubric, answers);
   if (errors.length > 0) {
     return NextResponse.json({ error: "Validation failed", details: errors }, { status: 400 });
   }
+  const scores = Object.fromEntries(rubric.map(({ name }) => [name, answers[name]]));
 
-  // Atomic conditional update — only succeeds if task is still pending.
-  // Eliminates the TOCTOU race between two concurrent submissions.
-  const now = new Date();
-  const [updated] = await db
-    .update(tasks)
-    .set({
-      status: "completed",
-      response: body as Record<string, unknown>,
-      reviewedBy: authResult.userId,
-      completedAt: now,
-    })
-    .where(and(eq(tasks.id, id), eq(tasks.status, "pending")))
-    .returning({ id: tasks.id });
+  const { runId, hookToken, reviewerIndex } = task.task;
+  const reviewedBy = authResult.userId;
+  const completedAt = new Date();
 
-  if (!updated) {
-    // Re-read: the task may have been cancelled after the lookup above.
-    const current = await db.query.tasks.findFirst({
-      where: eq(tasks.id, id),
-      columns: { status: true },
+  let refusal: string | undefined;
+  try {
+    refusal = await db.transaction(async (tx) => {
+      // Other reviews of this run, and a cancel, wait here until this one is stored.
+      await tx
+        .select({ id: pipelineRuns.id })
+        .from(pipelineRuns)
+        .where(eq(pipelineRuns.id, runId))
+        .for("no key update");
+      const [current] = await tx
+        .select({ status: tasks.status })
+        .from(tasks)
+        .where(eq(tasks.id, id));
+      if (current?.status === "cancelled") return "Task was cancelled";
+      if (current?.status !== "pending") return "Task already completed";
+
+      await tx
+        .update(tasks)
+        .set({ status: "completed", response: scores, reviewedBy, completedAt })
+        .where(eq(tasks.id, id));
+      // Before the commit, so that a review that doesn't reach its run isn't
+      // stored either. Nobody could send it again, and the run would wait for
+      // it for ever.
+      await Promise.race([
+        resumeHook(hookToken, { reviewerId: reviewedBy, reviewerIndex, scores }),
+        silence(PASS_ON_WITHIN_MS),
+      ]);
     });
+  } catch (error) {
+    console.error("A review couldn't be saved and passed on to its run:", error);
     return NextResponse.json(
       {
-        error: current?.status === "cancelled" ? "Task was cancelled" : "Task already completed",
+        error:
+          "The review couldn't be saved. Try again in a moment. If it keeps failing, cancel the run.",
       },
-      { status: 409 },
+      { status: 503 },
     );
   }
+  if (refusal) return NextResponse.json({ error: refusal }, { status: 409 });
 
-  // Resume the workflow hook with the reviewer's data
-  await resumeHook(task.task.hookToken, {
-    reviewerId: authResult.userId,
-    reviewerIndex: task.task.reviewerIndex,
-    scores: body as Record<string, unknown>,
-  });
-
-  return NextResponse.json({
-    id: task.task.id,
-    status: "completed",
-    reviewedBy: authResult.userId,
-    completedAt: now,
-  });
+  return NextResponse.json({ id, status: "completed", reviewedBy, completedAt });
 }

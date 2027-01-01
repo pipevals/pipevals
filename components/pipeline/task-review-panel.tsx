@@ -4,6 +4,7 @@ import { useState, useCallback, useMemo } from "react";
 import useSWR from "swr";
 import { cn } from "@/lib/utils";
 import { formatDateTime } from "@/lib/format";
+import { apiErrorText } from "@/lib/handle-api-error";
 import type { RubricField } from "@/lib/pipeline/types";
 import { useTaskReviewStore } from "@/lib/stores/task-review";
 import { useOrgRoleStore, selectReadOnly } from "@/lib/stores/org-role";
@@ -26,6 +27,8 @@ interface TaskDetail {
   reviewerName: string | null;
 }
 
+const FAILED = "Submission failed. Try again.";
+
 function isComplete(rubric: RubricField[], values: Record<string, unknown>): boolean {
   return rubric.every((field) => {
     const v = values[field.name];
@@ -45,11 +48,13 @@ export function TaskReviewPanel({ onSubmitted }: { onSubmitted: () => void }) {
 
   const [values, setValues] = useState<Record<string, unknown>>({});
   const [submitting, setSubmitting] = useState(false);
-  const [submitResult, setSubmitResult] = useState<"success" | "error" | null>(null);
+  const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const handleChange = useCallback((name: string, value: unknown) => {
     setValues((prev) => ({ ...prev, [name]: value }));
-    setSubmitResult(null);
+    setSubmitted(false);
+    setError(null);
   }, []);
 
   const rubric = task?.rubric ?? [];
@@ -72,7 +77,8 @@ export function TaskReviewPanel({ onSubmitted }: { onSubmitted: () => void }) {
   async function handleSubmit() {
     if (!canSubmit) return;
     setSubmitting(true);
-    setSubmitResult(null);
+    setSubmitted(false);
+    setError(null);
 
     try {
       const res = await fetch(`/api/tasks/${taskId}/submit`, {
@@ -82,16 +88,16 @@ export function TaskReviewPanel({ onSubmitted }: { onSubmitted: () => void }) {
       });
 
       if (!res.ok) {
-        setSubmitResult("error");
+        setError(apiErrorText(await res.json().catch(() => null), FAILED));
         return;
       }
 
-      setSubmitResult("success");
+      setSubmitted(true);
       setValues({});
       mutate();
       onSubmitted();
     } catch {
-      setSubmitResult("error");
+      setError(FAILED);
     } finally {
       setSubmitting(false);
     }
@@ -148,14 +154,10 @@ export function TaskReviewPanel({ onSubmitted }: { onSubmitted: () => void }) {
                 {submitting ? "Submitting..." : "Submit Review"}
               </button>
 
-              {submitResult === "success" && (
+              {submitted && (
                 <span className="text-xs font-medium text-emerald-600">Review submitted!</span>
               )}
-              {submitResult === "error" && (
-                <span className="text-xs font-medium text-destructive">
-                  Submission failed. Try again.
-                </span>
-              )}
+              {error && <span className="text-xs font-medium text-destructive">{error}</span>}
             </div>
           </>
         )}

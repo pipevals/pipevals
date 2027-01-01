@@ -7,7 +7,12 @@
 import { describe, expect, test, beforeAll, beforeEach, mock } from "bun:test";
 import { and, eq, sql } from "drizzle-orm";
 import { FatalError } from "workflow";
-import { setupMocks, createAuthenticatedUser, type TestContext } from "../api/setup";
+import {
+  createAuthenticatedUser,
+  createMemberInOrg,
+  setupMocks,
+  type TestContext,
+} from "../api/setup";
 import { endOf } from "../end-of";
 import type { ReviewHookPayload } from "@/lib/pipeline/walker/review-hook";
 
@@ -995,6 +1000,58 @@ describe("human review (hookAdapter)", () => {
       expect(createdHooks).toHaveLength(0);
       expect(await tasksOf(runId)).toEqual([]);
       expect((await getRun(runId)).status).toBe("cancelled");
+    });
+  });
+
+  // A review is given back to be written again when passing it on seems to fail.
+  // It can have arrived all the same.
+  describe("the record of a review", () => {
+    const used = { accuracy: 3, notes: "first" };
+
+    /** Ends the review of a run with `used`, whose task holds `record` by then. */
+    async function endWith(record: Partial<typeof tasks.$inferInsert>, reviewerId = ctx.userId) {
+      const runId = await seedReview({});
+      const done = orchestrate(runId);
+      await waitForHooks(1);
+      if (record.status) await testDb.update(tasks).set(record).where(eq(tasks.runId, runId));
+      createdHooks.pop()!.resolve({ reviewerId, reviewerIndex: 0, scores: used });
+      const results = await done;
+      expect(results.review).toMatchObject({ reviews: [{ reviewerId, scores: used }] });
+      const [task] = await tasksOf(runId);
+      return task;
+    }
+
+    test("is filled in if it was given back", async () => {
+      const task = await endWith({});
+      expect(task).toMatchObject({
+        status: "completed",
+        response: used,
+        reviewedBy: ctx.userId,
+        completedAt: expect.any(Date),
+      });
+    });
+
+    test("shows the answer that the run used, not one that was written later", async () => {
+      const { userId: colleague } = await createMemberInOrg(ctx.organizationId);
+      for (const later of [
+        { response: { accuracy: 5, notes: "second" }, reviewedBy: ctx.userId },
+        { response: used, reviewedBy: colleague },
+      ]) {
+        const task = await endWith({ status: "completed", completedAt: new Date(), ...later });
+        expect(task).toMatchObject({ status: "completed", response: used, reviewedBy: ctx.userId });
+      }
+    });
+
+    test("stays as it is if it is right", async () => {
+      const completedAt = new Date("2026-12-31T10:00:00Z");
+      const record = { status: "completed", response: used, completedAt } as const;
+      const task = await endWith({ ...record, reviewedBy: ctx.userId });
+      expect(task).toMatchObject({ ...record, reviewedBy: ctx.userId });
+    });
+
+    test("doesn't keep the run from going on if its reviewer is gone", async () => {
+      const task = await endWith({}, "someone-deleted");
+      expect(task).toMatchObject({ status: "completed", response: used, reviewedBy: null });
     });
   });
 

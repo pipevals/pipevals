@@ -1,6 +1,7 @@
-import { eq, and, ne } from "drizzle-orm";
+import { eq, and, ne, or, sql } from "drizzle-orm";
 import { FatalError } from "workflow";
 import { db } from "@/lib/db";
+import { user } from "@/lib/db/auth-schema";
 import { pipelineRuns, stepResults, tasks } from "@/lib/db/pipeline-schema";
 import type { HookAdapter, StepInput, WalkerNode } from "@pipevals/workflow-walker";
 import type { HumanReviewConfig } from "./types";
@@ -39,7 +40,7 @@ export const hookAdapter: HookAdapter = {
     // Phase 3 ("use step"): Aggregate and record completion
     const durationMs = Date.now() - start;
     const output = aggregateReviews(reviews, config);
-    await recordHumanReviewCompleted(runId, node.id, inputSnapshot, output, durationMs);
+    await recordHumanReviewCompleted(runId, node.id, hookTokens, inputSnapshot, output, durationMs);
 
     return output;
   },
@@ -128,8 +129,9 @@ async function createReviewTasks(
 async function recordHumanReviewCompleted(
   runId: string,
   nodeId: string,
+  hookTokens: string[],
   inputSnapshot: Record<string, unknown>,
-  output: Record<string, unknown>,
+  output: ReturnType<typeof aggregateReviews>,
   durationMs: number,
 ): Promise<void> {
   "use step";
@@ -149,5 +151,28 @@ async function recordHumanReviewCompleted(
       .update(pipelineRuns)
       .set({ status: "running" })
       .where(and(eq(pipelineRuns.id, runId), ne(pipelineRuns.status, "cancelled"))),
+    // A review can arrive although its submission failed. Its task is still
+    // open then, or somebody has answered it again. It shows what the run used.
+    ...output.reviews.map(({ reviewerId, scores }, i) =>
+      db
+        .update(tasks)
+        .set({
+          status: "completed",
+          response: scores,
+          // Null for somebody who was deleted in the meantime.
+          reviewedBy: sql`(select ${user.id} from ${user} where ${user.id} = ${reviewerId})`,
+          completedAt: new Date(),
+        })
+        .where(
+          and(
+            eq(tasks.hookToken, hookTokens[i]),
+            or(
+              eq(tasks.status, "pending"),
+              ne(tasks.response, scores),
+              ne(tasks.reviewedBy, reviewerId),
+            ),
+          ),
+        ),
+    ),
   ]);
 }

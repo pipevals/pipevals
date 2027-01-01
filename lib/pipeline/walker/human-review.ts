@@ -31,7 +31,7 @@ export function resolveDisplayData(
 export function aggregateReviews(
   reviews: ReviewHookPayload[],
   config: HumanReviewConfig,
-): Record<string, unknown> {
+): { reviews: ReviewHookPayload[]; scores: Record<string, number> } {
   const ratingFields = config.rubric.filter((f) => f.type === "rating").map((f) => f.name);
 
   const scores: Record<string, number> = {};

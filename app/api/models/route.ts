@@ -2,19 +2,12 @@ import { NextResponse } from "next/server";
 import { gateway } from "ai";
 import { requireAuth } from "@/lib/api/auth";
 import type { GatewayModel } from "@/lib/pipeline/types";
+import { silence } from "@/lib/silence";
 
 const GATEWAY_MODELS_URL = "https://ai-gateway.vercel.sh/v1/models";
 
 /** For each of the two lists: the editor works without one. */
 const ANSWER_WITHIN_MS = 10_000;
-
-/** Rejects when the time for a list is over. The gateway's own call takes no signal. */
-function silence(): Promise<never> {
-  const limit = AbortSignal.timeout(ANSWER_WITHIN_MS);
-  return new Promise((_, reject) => {
-    limit.addEventListener("abort", () => reject(limit.reason));
-  });
-}
 
 async function fetchPublicModels(): Promise<GatewayModel[]> {
   const res = await fetch(GATEWAY_MODELS_URL, { signal: AbortSignal.timeout(ANSWER_WITHIN_MS) });
@@ -39,7 +32,10 @@ export async function GET() {
 
   if (hasGatewayKey) {
     try {
-      const { models: raw } = await Promise.race([gateway.getAvailableModels(), silence()]);
+      const { models: raw } = await Promise.race([
+        gateway.getAvailableModels(),
+        silence(ANSWER_WITHIN_MS),
+      ]);
       const models: GatewayModel[] = raw
         .filter((m) => m.modelType === "language")
         .map((m) => ({

@@ -40,7 +40,7 @@ Pipevals' `HookAdapter` implementation SHALL:
 2. Implement `executeSuspendable()` with the existing three-phase logic:
    - Phase 1 (`"use step"`): Record step as `awaiting_review`, check the rubric and the number of reviewers, resolve display data, create task records in the `tasks` table, update run status to `awaiting_review`
    - Phase 2 (workflow level): Create N hooks via `defineHook().create()`, await all with `Promise.all` (workflow suspends)
-   - Phase 3 (`"use step"`): Aggregate reviewer scores, record step as `completed`, update run status to `running`
+   - Phase 3 (`"use step"`): Aggregate reviewer scores, record step as `completed`, update run status to `running`, and make each task show the review that the run used
 
 The step output SHALL remain identical: `{ reviews: [...], scores: { ... } }` with mean aggregation for rating fields.
 
@@ -57,6 +57,11 @@ A step that asks for more than 100 reviewers MUST fail in the same way, before i
 
 - **WHEN** a `human_review` step with `requiredReviewers: 3` is reached and three reviewers submit accuracy scores of 4, 5, and 3
 - **THEN** `executeSuspendable` returns only after all three submit, with `scores: { accuracy: 4 }` (mean)
+
+#### Scenario: A review arrives although its submission failed
+
+- **WHEN** a review resumes the workflow, but its submission was answered with an error, so its task is still `pending` or has another answer by the time the step ends
+- **THEN** the step's output has the review that arrived, and its task is `completed` with that review's response and reviewer
 
 #### Scenario: Workflow suspends until reviews arrive
 

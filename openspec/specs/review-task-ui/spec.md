@@ -106,6 +106,8 @@ The system SHALL render an interactive scoring form based on the task's rubric d
 
 All rubric fields MUST be required. The form MUST NOT be submittable until all fields have values. The submit button MUST be labeled "Submit Review". A task with status `cancelled` MUST NOT show the form; the panel MUST say that the review was cancelled because its run was cancelled.
 
+When a submission is refused or fails, the panel MUST show the API's reason, and MUST keep the values so that they can be sent again.
+
 #### Scenario: Fill out rating field
 
 - **WHEN** a reviewer clicks score "4" on the "Accuracy" rating field (min: 1, max: 5)
@@ -125,6 +127,11 @@ All rubric fields MUST be required. The form MUST NOT be submittable until all f
 
 - **WHEN** a reviewer selects a task whose run was cancelled
 - **THEN** the panel shows "Review cancelled" and an explanation, with no scoring form and no "Submit Review" button
+
+#### Scenario: Submission fails
+
+- **WHEN** a reviewer submits a review and the API answers 503 with an error message
+- **THEN** the panel shows that message, the form keeps its values, and "Submit Review" sends them again
 
 ### Requirement: Submitted reviews display
 

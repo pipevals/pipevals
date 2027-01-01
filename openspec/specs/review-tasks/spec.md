@@ -74,9 +74,11 @@ The system SHALL provide a `POST /api/tasks/[id]/submit` endpoint that accepts a
    - Text fields MUST have a string value
    - Select fields MUST have a value from the defined `options`
    - All rubric fields MUST be present in the submission
-4. Atomically update the task only if it is still `pending`: set `status` to `completed`, `response` to the submission, `reviewedBy` to the authenticated user's ID, and `completedAt` to now; if the task is no longer pending, return 409 with `{ "error": "Task was cancelled" }` when it is `cancelled` and `{ "error": "Task already completed" }` otherwise, without resuming the hook
-5. Call `resumeHook(task.hookToken, payload)` to resume the suspended workflow with the reviewer's data
+4. If the task is no longer `pending`, return 409 with `{ "error": "Task was cancelled" }` when it is `cancelled` and `{ "error": "Task already completed" }` otherwise, without resuming the hook
+5. Set `status` to `completed`, `response` to the submission's rubric fields, `reviewedBy` to the authenticated user's ID, and `completedAt` to now, and call `resumeHook(task.hookToken, payload)` to resume the suspended workflow with the same fields
 6. Return 200 with `{ id, status: "completed", reviewedBy, completedAt }`
+
+Steps 4 and 5 MUST be one transaction that other submissions for the same run, and its cancellation, wait for. When `resumeHook` fails, or hasn't ended after ten seconds, the task MUST stay `pending` and the endpoint MUST return 503, so that the review can be sent again.
 
 #### Scenario: Valid submission
 
@@ -97,6 +99,16 @@ The system SHALL provide a `POST /api/tasks/[id]/submit` endpoint that accepts a
 
 - **WHEN** two reviewers submit valid reviews for the same pending task at the same time
 - **THEN** exactly one submission succeeds with 200, the other receives 409, and the hook is resumed once
+
+#### Scenario: Review that doesn't reach its run
+
+- **WHEN** a user submits a valid review and the workflow service can't be reached
+- **THEN** the API returns 503, the task is `pending` without a response, and the same submission succeeds once the service is back
+
+#### Scenario: Field that the rubric doesn't have
+
+- **WHEN** a user submits `{ accuracy: 4, somethingElse: 99 }` for a task whose rubric has `accuracy` only
+- **THEN** the stored response and the hook's payload are `{ accuracy: 4 }`
 
 #### Scenario: Invalid score value
 
