@@ -1,4 +1,5 @@
-import { describe, expect, test, mock, beforeEach } from "bun:test";
+import { describe, expect, test, mock, beforeEach, spyOn } from "bun:test";
+import { FatalError } from "workflow";
 import type { AiSdkConfig, StepInput } from "../../types";
 
 const textUsage = { inputTokens: 10, outputTokens: 20, totalTokens: 30 };
@@ -91,5 +92,49 @@ describe("aiSdkHandler", () => {
 
     const calls = mockGenerateText.mock.calls as unknown as [Record<string, unknown>][];
     expect(calls[0][0].prompt).toBe("resolved prompt");
+  });
+
+  describe("a model that doesn't answer", () => {
+    const config: AiSdkConfig = {
+      type: "ai_sdk",
+      model: "anthropic/claude-sonnet-4.5",
+      promptTemplate: "Hello world",
+    };
+    const silent = (options: Record<string, unknown>) =>
+      new Promise<never>((_, reject) => {
+        const signal = options.abortSignal as AbortSignal | undefined;
+        signal?.addEventListener("abort", () => reject(signal.reason));
+      });
+
+    test.each([
+      ["a text", config],
+      ["an object", { ...config, responseFormat: { type: "object" } }],
+    ])(
+      "ends the step after five minutes, for good: %s",
+      async (_, asked) => {
+        const limits: number[] = [];
+        const timeout = AbortSignal.timeout.bind(AbortSignal);
+        using _clock = spyOn(AbortSignal, "timeout").mockImplementation((ms) => {
+          limits.push(ms);
+          return timeout(5);
+        });
+        mockGenerateText.mockImplementationOnce(silent);
+
+        const error = await aiSdkHandler(asked, emptyInput).catch((error: unknown) => error);
+
+        expect(limits).toEqual([300_000]);
+        // Workflow tries a step again after any other error, and each try is paid for.
+        expect(error).toBeInstanceOf(FatalError);
+        expect((error as Error).message).toBe("The model didn't answer within 5 minutes");
+      },
+      2_000,
+    );
+
+    test("leaves any other failure to be tried again", async () => {
+      mockGenerateText.mockImplementationOnce(() => Promise.reject(new Error("overloaded")));
+      const error = await aiSdkHandler(config, emptyInput).catch((error: unknown) => error);
+      expect(error).not.toBeInstanceOf(FatalError);
+      expect((error as Error).message).toBe("overloaded");
+    });
   });
 });

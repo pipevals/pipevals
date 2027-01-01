@@ -1,6 +1,10 @@
+import { FatalError } from "workflow";
 import { generateText, gateway, jsonSchema, Output } from "ai";
 import type { AiSdkConfig, StepHandler } from "../types";
 import { resolveTemplate } from "@pipevals/workflow-walker";
+
+/** Enough for a model that thinks for long. The SDK's own retries count in. */
+const MODEL_TIMEOUT_MS = 5 * 60_000;
 
 export const aiSdkHandler: StepHandler<AiSdkConfig> = async (config, input) => {
   "use step";
@@ -9,39 +13,48 @@ export const aiSdkHandler: StepHandler<AiSdkConfig> = async (config, input) => {
   const model = gateway(config.model);
 
   const start = Date.now();
+  const signal = AbortSignal.timeout(MODEL_TIMEOUT_MS);
 
-  if (config.responseFormat) {
-    const resolvedSchema = resolveTemplate(config.responseFormat, context) as Record<
-      string,
-      unknown
-    >;
+  try {
+    if (config.responseFormat) {
+      const resolvedSchema = resolveTemplate(config.responseFormat, context) as Record<
+        string,
+        unknown
+      >;
+      const result = await generateText({
+        model,
+        prompt,
+        output: Output.object({ schema: jsonSchema(resolvedSchema) }),
+        temperature: config.temperature,
+        maxOutputTokens: config.maxTokens,
+        abortSignal: signal,
+      });
+      const latencyMs = Math.round(Date.now() - start);
+
+      return {
+        object: result.output,
+        usage: result.usage,
+        latencyMs,
+      };
+    }
+
     const result = await generateText({
       model,
       prompt,
-      output: Output.object({ schema: jsonSchema(resolvedSchema) }),
       temperature: config.temperature,
       maxOutputTokens: config.maxTokens,
+      abortSignal: signal,
     });
     const latencyMs = Math.round(Date.now() - start);
 
     return {
-      object: result.output,
+      text: result.text,
       usage: result.usage,
       latencyMs,
     };
+  } catch (error) {
+    // Another try would take as long again, and the model is paid for each one.
+    if (signal.aborted) throw new FatalError("The model didn't answer within 5 minutes");
+    throw error;
   }
-
-  const result = await generateText({
-    model,
-    prompt,
-    temperature: config.temperature,
-    maxOutputTokens: config.maxTokens,
-  });
-  const latencyMs = Math.round(Date.now() - start);
-
-  return {
-    text: result.text,
-    usage: result.usage,
-    latencyMs,
-  };
 };

@@ -40,7 +40,7 @@ The system SHALL provide an `api_request` step type that makes an HTTP request. 
 
 ### Requirement: AI SDK step
 
-The system SHALL provide an `ai_sdk` step type that invokes an LLM via the AI SDK's Vercel AI Gateway. Config MUST include model (a gateway string in `provider/model` format, e.g. `"openai/gpt-4o"`), prompt template (with dot-path expressions), and optional parameters (temperature, maxTokens, responseFormat). The handler MUST call `generateText` and return the generated text or object, the AI SDK's token usage (`inputTokens`, `outputTokens`, `totalTokens` and their details), and the latency. When `responseFormat` is set, the handler MUST request structured output with `output: Output.object({ schema: jsonSchema(responseFormat) })` and return it under `object`.
+The system SHALL provide an `ai_sdk` step type that invokes an LLM via the AI SDK's Vercel AI Gateway. Config MUST include model (a gateway string in `provider/model` format, e.g. `"openai/gpt-4o"`), prompt template (with dot-path expressions), and optional parameters (temperature, maxTokens, responseFormat). The handler MUST call `generateText` and return the generated text or object, the AI SDK's token usage (`inputTokens`, `outputTokens`, `totalTokens` and their details), and the latency. When `responseFormat` is set, the handler MUST request structured output with `output: Output.object({ schema: jsonSchema(responseFormat) })` and return it under `object`. A model that hasn't answered after 5 minutes, the AI SDK's own retries included, MUST fail the step, and the step MUST NOT be retried, because each try is paid for.
 
 #### Scenario: Generate text
 
@@ -51,6 +51,11 @@ The system SHALL provide an `ai_sdk` step type that invokes an LLM via the AI SD
 
 - **WHEN** an ai_sdk step config includes a responseFormat (JSON schema)
 - **THEN** the handler calls generateText with an `Output.object` built from that schema and returns `{ "object": { ... }, "usage": { ... }, "latencyMs": N }`, where `object` is the validated structured output
+
+#### Scenario: Model stays silent
+
+- **WHEN** the model hasn't answered after 5 minutes
+- **THEN** the step fails with a message that says so, and isn't retried
 
 ### Requirement: Sandbox step
 

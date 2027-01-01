@@ -1,4 +1,4 @@
-import { describe, expect, test, mock, beforeAll } from "bun:test";
+import { describe, expect, test, mock, beforeAll, spyOn } from "bun:test";
 import { setupMocks, setActiveHeaders, createAuthenticatedUser } from "./setup";
 
 await setupMocks();
@@ -165,4 +165,28 @@ describe("GET /api/models", () => {
 
     globalThis.fetch = originalFetch;
   });
+
+  test("answers without a list when the gateway stays silent, twice", async () => {
+    process.env.AI_GATEWAY_API_KEY = "test";
+    const limits: number[] = [];
+    const timeout = AbortSignal.timeout.bind(AbortSignal);
+    using _clock = spyOn(AbortSignal, "timeout").mockImplementation((ms) => {
+      limits.push(ms);
+      return timeout(5);
+    });
+    getAvailableModels.mockImplementationOnce(() => new Promise(() => {}));
+    using _fetch = spyOn(globalThis, "fetch").mockImplementation(
+      ((_url: string, init?: RequestInit) =>
+        new Promise((_, reject) => {
+          init?.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+        })) as unknown as typeof fetch,
+    );
+
+    const res = await GET();
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ models: [] });
+    expect(limits).toEqual([10_000, 10_000]);
+    process.env.AI_GATEWAY_API_KEY = originalEnv;
+  }, 2_000);
 });
