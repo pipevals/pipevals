@@ -43,7 +43,7 @@ import {
   Search01Icon,
 } from "@hugeicons/core-free-icons";
 import type { PipelineSummary, TemplateSummary } from "@/lib/api/pipelines";
-import { handleApiError } from "@/lib/handle-api-error";
+import { apiErrorText, handleApiError } from "@/lib/handle-api-error";
 import { slugify } from "@/lib/slugify";
 import { useOrgRoleStore, selectReadOnly } from "@/lib/stores/org-role";
 
@@ -171,8 +171,7 @@ export function PipelineList({ initialPipelines, templates }: PipelineListProps)
         signal: controller.signal,
       });
       if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        const msg = data.error ?? "Failed to create pipeline";
+        const msg = apiErrorText(await res.json().catch(() => null), "Failed to create pipeline");
         setError(msg);
         await handleApiError(new Error(msg));
         return;

@@ -4,8 +4,7 @@ import { db } from "@/lib/db";
 import { pipelines, pipelineNodes, pipelineEdges } from "@/lib/db/pipeline-schema";
 import { requirePipeline } from "@/lib/api/auth";
 import { readJson } from "@/lib/api/body";
-import { validateGraph } from "@/lib/pipeline/graph-validation";
-import { validateNodeSlugs } from "@/lib/pipeline/validate-slugs";
+import { refuseGraph } from "@/lib/api/graph";
 import { normalizeTriggerSchema } from "@/lib/pipeline/utils/trigger-schema";
 import { eq, and, ne, notInArray, inArray, sql } from "drizzle-orm";
 
@@ -93,32 +92,17 @@ export async function PUT(request: Request, { params }: RouteParams) {
 
   const { name, description, triggerSchema, nodes, edges } = parsed.data;
 
-  const validationNodes = nodes.map((n) => ({
-    id: n.id,
-    type: n.type,
-    label: n.data.label ?? undefined,
-    config: n.data.config,
-  }));
-  const validationEdges = edges.map((e) => ({
-    id: e.id,
-    sourceNodeId: e.source,
-    sourceHandle: e.sourceHandle ?? null,
-    targetNodeId: e.target,
-    targetHandle: e.targetHandle ?? null,
-  }));
-
-  const validation = validateGraph(validationNodes, validationEdges);
-  if (!validation.valid) {
-    return NextResponse.json(
-      { error: "Invalid graph", details: validation.errors },
-      { status: 400 },
-    );
-  }
-
-  const slugErrors = validateNodeSlugs(nodes.map((n) => ({ id: n.id, slug: n.data.slug ?? null })));
-  if (slugErrors.length > 0) {
-    return NextResponse.json({ error: "Invalid node slugs", details: slugErrors }, { status: 400 });
-  }
+  const refusal = refuseGraph(
+    nodes.map(({ id, type, data }) => ({ id, type, ...data })),
+    edges.map(({ id, source, target, sourceHandle = null, targetHandle = null }) => ({
+      id,
+      sourceNodeId: source,
+      sourceHandle,
+      targetNodeId: target,
+      targetHandle,
+    })),
+  );
+  if (refusal) return refusal;
 
   const incomingNodeIds = nodes.map((n) => n.id);
   const incomingEdgeIds = edges.map((e) => e.id);

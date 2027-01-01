@@ -7,9 +7,9 @@ import {
   pipelineEdges,
   pipelineTemplates,
 } from "@/lib/db/pipeline-schema";
-import type { PipelineNodeType } from "@/lib/pipeline/types";
 import { requireAuth } from "@/lib/api/auth";
 import { readJson } from "@/lib/api/body";
+import { refuseGraph, templateGraphSchema } from "@/lib/api/graph";
 import { getPipelinesForOrg } from "@/lib/api/pipelines";
 import { eq, and, or, isNull } from "drizzle-orm";
 import { slugify } from "@/lib/slugify";
@@ -43,7 +43,10 @@ export async function POST(request: Request) {
   const baseSlug = slugify(name);
 
   // If templateId is provided, fetch and verify visibility
-  let template: typeof pipelineTemplates.$inferSelect | null = null;
+  let template: {
+    graph: z.infer<typeof templateGraphSchema>;
+    triggerSchema: typeof pipelineTemplates.$inferSelect.triggerSchema;
+  } | null = null;
   if (templateId) {
     const found = await db.query.pipelineTemplates.findFirst({
       where: and(
@@ -57,7 +60,19 @@ export async function POST(request: Request) {
     if (!found) {
       return NextResponse.json({ error: "Template not found" }, { status: 404 });
     }
-    template = found;
+    const graph = templateGraphSchema.safeParse(found.graphSnapshot);
+    if (!graph.success) {
+      return NextResponse.json(
+        { error: "This template doesn't hold a pipeline that can be used" },
+        { status: 400 },
+      );
+    }
+    const { edges } = graph.data;
+    // A template can have "" for a step without a name.
+    const nodes = graph.data.nodes.map((node) => ({ ...node, slug: node.slug || null }));
+    const refusal = refuseGraph(nodes, edges);
+    if (refusal) return refusal;
+    template = { graph: { nodes, edges }, triggerSchema: found.triggerSchema };
   }
 
   try {
@@ -75,27 +90,22 @@ export async function POST(request: Request) {
         .returning();
 
       if (template) {
-        const snapshot = template.graphSnapshot as {
-          nodes: Array<Record<string, unknown>>;
-          edges: Array<Record<string, unknown>>;
-        };
+        const snapshot = template.graph;
 
         // Build oldId → newId map for nodes
-        const idMap: Record<string, string> = Object.fromEntries(
-          snapshot.nodes.map((n) => [n.id as string, crypto.randomUUID()]),
-        );
+        const idMap = new Map(snapshot.nodes.map((n) => [n.id, crypto.randomUUID()]));
 
         if (snapshot.nodes.length > 0) {
           await tx.insert(pipelineNodes).values(
             snapshot.nodes.map((n) => ({
-              id: idMap[n.id as string],
+              id: idMap.get(n.id),
               pipelineId: pipeline.id,
-              type: n.type as PipelineNodeType,
-              label: (n.label as string) ?? null,
-              slug: typeof n.slug === "string" && n.slug.length > 0 ? n.slug : null,
-              config: (n.config as Record<string, unknown>) ?? {},
-              positionX: n.positionX as number,
-              positionY: n.positionY as number,
+              type: n.type,
+              label: n.label ?? null,
+              slug: n.slug,
+              config: n.config ?? {},
+              positionX: n.positionX,
+              positionY: n.positionY,
             })),
           );
         }
@@ -103,8 +113,8 @@ export async function POST(request: Request) {
         if (snapshot.edges.length > 0) {
           await tx.insert(pipelineEdges).values(
             snapshot.edges.map((e) => {
-              const sourceNodeId = idMap[e.sourceNodeId as string];
-              const targetNodeId = idMap[e.targetNodeId as string];
+              const sourceNodeId = idMap.get(e.sourceNodeId);
+              const targetNodeId = idMap.get(e.targetNodeId);
               if (!sourceNodeId || !targetNodeId) {
                 throw new Error("Template snapshot has dangling edge reference");
               }
@@ -112,9 +122,9 @@ export async function POST(request: Request) {
                 id: crypto.randomUUID(),
                 pipelineId: pipeline.id,
                 sourceNodeId,
-                sourceHandle: (e.sourceHandle as string) ?? null,
+                sourceHandle: e.sourceHandle ?? null,
                 targetNodeId,
-                targetHandle: (e.targetHandle as string) ?? null,
+                targetHandle: e.targetHandle ?? null,
               };
             }),
           );

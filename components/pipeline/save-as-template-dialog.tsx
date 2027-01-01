@@ -12,7 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { usePipelineBuilderStore } from "@/lib/stores/pipeline-builder";
 import { slugify } from "@/lib/slugify";
-import { handleApiError } from "@/lib/handle-api-error";
+import { apiErrorText, handleApiError } from "@/lib/handle-api-error";
 
 interface SaveAsTemplateDialogProps {
   open: boolean;
@@ -90,8 +90,7 @@ function TemplateForm({ onClose }: { onClose: () => void }) {
       });
 
       if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        setError(data.error ?? "Failed to save template");
+        setError(apiErrorText(await res.json().catch(() => null), "Failed to save template"));
         return;
       }
 

@@ -8,9 +8,10 @@ Expose REST endpoints to create, read, update and delete pipelines, and to trigg
 ### Requirement: Create pipeline
 The system SHALL expose `POST /api/pipelines` to create a new pipeline. The request body MUST include `name` and optional `description`. The request body MAY include an optional `templateId` (string). The server MUST generate a slug from the name using the `slugify` utility and enforce slug uniqueness per organization via a DB constraint. When `templateId` is provided, the system SHALL:
 1. Fetch the template and verify it is visible to the user (built-in or same org)
-2. Copy the template's `triggerSchema` into the new pipeline
-3. Generate fresh UUIDs for all nodes and edges from the template's `graphSnapshot`, remapping edge `sourceNodeId` and `targetNodeId` references to the new node UUIDs
-4. Insert the pipeline, nodes, and edges atomically in a single transaction
+2. Hold the template's `graphSnapshot` to the same checks as `PUT /api/pipelines/:id`, because a template can be older than a check
+3. Copy the template's `triggerSchema` into the new pipeline
+4. Generate fresh UUIDs for all nodes and edges from the template's `graphSnapshot`, remapping edge `sourceNodeId` and `targetNodeId` references to the new node UUIDs
+5. Insert the pipeline, nodes, and edges atomically in a single transaction
 
 The response MUST return the created pipeline with its id and slug. The pipeline MUST be scoped to the authenticated user's active organization. The endpoint SHALL require write permission and return 403 for guest users.
 
@@ -25,6 +26,10 @@ The response MUST return the created pipeline with its id and slug. The pipeline
 #### Scenario: Create pipeline with invalid template ID
 - **WHEN** an authenticated user sends `POST /api/pipelines` with a `templateId` that does not exist or is not visible to the user
 - **THEN** the system returns 404 with an error message
+
+#### Scenario: Create pipeline from a template that the editor would refuse
+- **WHEN** the `graphSnapshot` of template `abc-123` has edges that form a cycle, or isn't an object with `nodes` and `edges`
+- **THEN** the system returns 400 with the reason and no pipeline is created
 
 #### Scenario: Create pipeline without template
 - **WHEN** an authenticated user sends `POST /api/pipelines` with `{ "name": "GPT-4o Eval" }` and no `templateId`

@@ -13,11 +13,15 @@ The system SHALL render a `<Toaster>` component (from `sonner`) in the root layo
 - **THEN** the `<Toaster>` component is mounted and ready to display notifications
 
 ### Requirement: API error helper
-The system SHALL provide a `handleApiError` utility in `lib/handle-api-error.ts` that accepts a caught error or `Response`, extracts a human-readable message, and fires a `toast.error()` notification.
+The system SHALL provide a `handleApiError` utility in `lib/handle-api-error.ts` that accepts a caught error or `Response`, extracts a human-readable message, and fires a `toast.error()` notification. The message of a `Response` SHALL be the first of the reasons in its `details`, with how many more there are, or else its `error`.
 
 #### Scenario: Server error message surfaced
 - **WHEN** an API response returns a non-OK status with a JSON body containing an `error` field
 - **THEN** `handleApiError` fires a `toast.error` with that `error` message
+
+#### Scenario: Reasons surfaced
+- **WHEN** the JSON body is `{ error: "Invalid graph", details: [{ message: "A" }, { message: "B" }] }`
+- **THEN** `handleApiError` fires a `toast.error` with "A (and 1 more)"
 
 #### Scenario: Generic fallback message
 - **WHEN** the caught value is not a `Response` or the response body cannot be parsed

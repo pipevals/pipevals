@@ -23,6 +23,8 @@ The system SHALL expose `GET /api/templates` to list all templates visible to th
 ### Requirement: Create org-scoped template
 The system SHALL expose `POST /api/templates` to create a template scoped to the user's active organization. The request body MUST include `name` (string), `graphSnapshot` (object with `nodes` and `edges` arrays), and `triggerSchema` (object). `description` is optional. The system SHALL generate a `slug` from the name using the `slugify` utility. The `organizationId` SHALL be set from the authenticated session. The `createdBy` SHALL be set to the authenticated user's ID. The endpoint SHALL require write permission and return 403 for guest users.
 
+The system SHALL hold the graph to the same checks as `PUT /api/pipelines/:id`. It SHALL answer a graph that doesn't pass with 400 and, in `details`, the reasons, and store nothing.
+
 #### Scenario: Guest tries to create template
 - **WHEN** a guest user sends `POST /api/templates`
 - **THEN** the system returns 403 with `{ error: "Insufficient permissions" }`
@@ -38,6 +40,10 @@ The system SHALL expose `POST /api/templates` to create a template scoped to the
 #### Scenario: Missing required fields
 - **WHEN** `POST /api/templates` is sent without a `name` field
 - **THEN** the system returns 400 with a validation error
+
+#### Scenario: Graph that the editor refuses
+- **WHEN** `POST /api/templates` is sent with edges that form a cycle, with 51 nodes, or with two nodes that share a slug
+- **THEN** the system returns 400 with the reasons and no template is stored
 
 ### Requirement: Delete org-scoped template
 The system SHALL expose `DELETE /api/templates/:id` to delete a template. The system SHALL only allow deletion of templates where `organizationId` matches the user's active organization. Built-in templates (`organizationId = NULL`) SHALL NOT be deletable via this endpoint. A successful delete MUST respond `204 No Content` with an empty body. The endpoint SHALL require write permission and return 403 for guest users.

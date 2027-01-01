@@ -28,7 +28,7 @@ When the user clicks "Save as Template", a dialog SHALL appear with fields for t
 - **THEN** the slug preview updates to "my-standard-eval"
 
 ### Requirement: Save as template submission
-When the user submits the save-as-template dialog, the system SHALL capture the current pipeline's nodes, edges, and trigger schema from the Zustand store and POST them to `POST /api/templates`. On success, the dialog SHALL close. On error (e.g., duplicate slug), the error SHALL be displayed in the dialog.
+When the user submits the save-as-template dialog, the system SHALL capture the current pipeline's nodes, edges, and trigger schema from the Zustand store and POST them to `POST /api/templates`. On success, the dialog SHALL close. On error (e.g., duplicate slug), the error SHALL be displayed in the dialog; if the answer gives reasons, the dialog SHALL display the first one and how many more there are.
 
 #### Scenario: Successful template save
 - **WHEN** the user fills in the template name and clicks Save, and the API returns 201
@@ -37,3 +37,7 @@ When the user submits the save-as-template dialog, the system SHALL capture the 
 #### Scenario: Duplicate slug error
 - **WHEN** the user saves a template with a name whose slug already exists in their org
 - **THEN** the dialog displays the 409 error message without closing
+
+#### Scenario: Pipeline that can't be a template
+- **WHEN** the API answers 400 with `{ error: "Invalid graph", details: [{ message: "A" }, { message: "B" }] }`
+- **THEN** the dialog stays open and displays "A (and 1 more)"

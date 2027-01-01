@@ -16,6 +16,10 @@ The "New Pipeline" creation UI SHALL display a list of available templates (buil
 - **WHEN** a user clicks "New Pipeline", selects "Start from scratch", enters a name, and clicks Create
 - **THEN** the system creates an empty pipeline (no template applied)
 
+#### Scenario: Template that can't be used
+- **WHEN** the API refuses the selected template because of its graph
+- **THEN** the form stays open and displays the first reason, and how many more there are
+
 ### Requirement: Template empty state on pipelines page
 When the user has no pipelines, the empty state on `/pipelines` SHALL prominently display available templates with a call-to-action to create a pipeline from one. The empty state SHALL also offer a "Start from scratch" option.
 

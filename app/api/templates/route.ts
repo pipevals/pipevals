@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { pipelineTemplates } from "@/lib/db/pipeline-schema";
 import { requireAuth } from "@/lib/api/auth";
 import { readJson } from "@/lib/api/body";
+import { refuseGraph, templateGraphSchema } from "@/lib/api/graph";
 import { slugify } from "@/lib/slugify";
 import { getTemplatesForOrg } from "@/lib/api/pipelines";
 
@@ -18,26 +19,7 @@ export async function GET() {
 const createTemplateSchema = z.object({
   name: z.string().trim().min(1, "Name is required"),
   description: z.string().nullable().optional(),
-  graphSnapshot: z.object({
-    nodes: z.array(
-      z
-        .object({
-          id: z.string(),
-          type: z.string(),
-          positionX: z.number(),
-          positionY: z.number(),
-        })
-        .passthrough(),
-    ),
-    edges: z.array(
-      z
-        .object({
-          sourceNodeId: z.string(),
-          targetNodeId: z.string(),
-        })
-        .passthrough(),
-    ),
-  }),
+  graphSnapshot: templateGraphSchema,
   triggerSchema: z.record(z.string(), z.unknown()),
 });
 
@@ -54,6 +36,8 @@ export async function POST(request: Request) {
   }
 
   const { name, description, graphSnapshot, triggerSchema } = parsed.data;
+  const refusal = refuseGraph(graphSnapshot.nodes, graphSnapshot.edges);
+  if (refusal) return refusal;
   const slug = slugify(name);
 
   try {
