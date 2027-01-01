@@ -18,7 +18,7 @@ The system SHALL store organization secrets in an `org_secret` table with a name
 - **THEN** the API returns 503 saying secrets are not configured, and nothing is stored
 
 ### Requirement: Secrets API
-The system SHALL expose `GET /api/secrets` (names, created and updated times, last use), `POST /api/secrets` (name and value), `PUT /api/secrets/:name` (new value) and `DELETE /api/secrets/:name`. Responses MUST never include a value. Owners and admins MAY write. Members MAY only list, and guests MUST get 403.
+The system SHALL expose `GET /api/secrets` (names, created and updated times, last use), `POST /api/secrets` (name and value), `PUT /api/secrets/:name` (new value) and `DELETE /api/secrets/:name`. Responses MUST never include a value. Owners and admins MAY write. Members MAY only list, and guests MUST get 403. This doesn't keep a value from members: whoever may edit a pipeline can use every secret of the organization in a step, and can have that step send it to an address of their choice.
 
 #### Scenario: Member lists secrets
 - **WHEN** a member calls `GET /api/secrets`
@@ -85,7 +85,7 @@ When a secret is JSON, the value it reads as MUST be replaced too. An equal arra
 - **THEN** the saved error holds no part of the secret
 
 ### Requirement: Secrets settings page
-The system SHALL provide `/settings/secrets`, listing secret names with their created, updated and last-used times. Owners and admins MUST be able to add a secret, replace a value, and delete a secret after confirming. A value MUST be write-only: the page never shows it again after saving.
+The system SHALL provide `/settings/secrets`, listing secret names with their created, updated and last-used times. Owners and admins MUST be able to add a secret, replace a value, and delete a secret after confirming. A value MUST be write-only: the page never shows it again after saving. The page MUST say that everybody who can edit a pipeline can use every secret and can send its value elsewhere, so that an organization stores only what all of them may know.
 
 #### Scenario: Replace a value
 - **WHEN** an admin replaces the value of `SEARCH_KEY`

@@ -15,6 +15,10 @@ export default function SecretsPage() {
           as <code className="text-xs">{"{{secrets.NAME}}"}</code>, and the value is only read while
           the step runs.
         </p>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Everybody who can edit a pipeline can use every secret here, and can send its value to an
+          address of their choice. So keep only what all of them may know.
+        </p>
       </div>
       <SecretsTable />
     </div>
