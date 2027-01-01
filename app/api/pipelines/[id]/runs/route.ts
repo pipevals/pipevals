@@ -5,6 +5,7 @@ import { pipelineRuns } from "@/lib/db/pipeline-schema";
 import { requirePipeline } from "@/lib/api/auth";
 import { readJson } from "@/lib/api/body";
 import { parsePagination, paginatedResponse } from "@/lib/api/pagination";
+import { takeRuns } from "@/lib/api/run-allowance";
 import { start } from "workflow/api";
 import { runPipelineWorkflow } from "@/lib/pipeline/walker/workflow";
 import { buildTriggerValidator } from "@/lib/pipeline/utils/build-trigger-validator";
@@ -37,15 +38,21 @@ export async function POST(request: Request, { params }: RouteParams) {
 
   const triggerPayload = parsed.data;
 
-  const [run] = await db
-    .insert(pipelineRuns)
-    .values({
-      pipelineId: id,
-      status: "pending",
-      triggerPayload,
-      graphSnapshot,
-    })
-    .returning({ id: pipelineRuns.id });
+  const run = await db.transaction(async (tx) => {
+    const refused = await takeRuns(tx, result.organizationId, 1);
+    if (refused) return refused;
+    const [stored] = await tx
+      .insert(pipelineRuns)
+      .values({
+        pipelineId: id,
+        status: "pending",
+        triggerPayload,
+        graphSnapshot,
+      })
+      .returning({ id: pipelineRuns.id });
+    return stored;
+  });
+  if ("error" in run) return run.error;
 
   try {
     const workflowRun = await start(runPipelineWorkflow, [run.id]);

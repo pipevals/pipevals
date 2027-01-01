@@ -22,8 +22,7 @@ const { GET: getEvalRunMetrics } =
   await import("@/app/api/pipelines/[id]/eval-runs/[evalRunId]/metrics/route");
 const { GET: getPipelineRun } = await import("@/app/api/pipelines/[id]/runs/[runId]/route");
 const { GET: getRunMetrics } = await import("@/app/api/pipelines/[id]/runs/metrics/route");
-const { datasetItems, evalRuns, pipelineRuns, pipelines, stepResults } =
-  await import("@/lib/db/pipeline-schema");
+const { evalRuns, pipelineRuns, pipelines, stepResults } = await import("@/lib/db/pipeline-schema");
 const { startEvalRunWorkflow, startQueuedItems } =
   await import("@/lib/pipeline/walker/eval-run-starter");
 const { ITEMS_PER_PASS } = await import("@/lib/pipeline/eval-run-items");
@@ -187,37 +186,6 @@ describe("eval run API (PGlite integration)", () => {
         makePipelineParams(pipelineId),
       );
       expect(res.status).toBe(404);
-    });
-
-    test("more items than one statement takes values for all get their run", async () => {
-      // Six values for each run, and Postgres takes 65,535 in a statement.
-      const ITEMS = 11_000;
-      const dRes = await createDataset(
-        postJson("/api/datasets", {
-          name: "Eleven thousand",
-          schema: { prompt: "", expected: "" },
-        }),
-      );
-      const { id: largeId } = await dRes.json();
-      await testDb.execute(sql`
-        insert into ${datasetItems} (id, dataset_id, data, index)
-        select gen_random_uuid()::text, ${largeId}, '{"prompt":"p","expected":"e"}', i
-        from generate_series(1, ${ITEMS}) as i
-      `);
-
-      const res = await triggerEvalRun(
-        postJson(`/api/pipelines/${pipelineId}/eval-runs`, { datasetId: largeId }),
-        makePipelineParams(pipelineId),
-      );
-
-      const stored = await testDb
-        .select({ id: evalRuns.id, totalItems: evalRuns.totalItems, runs: count(pipelineRuns.id) })
-        .from(evalRuns)
-        .leftJoin(pipelineRuns, eq(pipelineRuns.evalRunId, evalRuns.id))
-        .where(eq(evalRuns.datasetId, largeId))
-        .groupBy(evalRuns.id);
-      expect(stored).toEqual([{ id: expect.any(String), totalItems: ITEMS, runs: ITEMS }]);
-      expect(res.status).toBe(202);
     });
 
     test("when its runs can't be stored, no eval run is left behind", async () => {

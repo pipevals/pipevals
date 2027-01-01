@@ -26,7 +26,7 @@ The system SHALL expose `POST /api/pipelines/:id/eval-runs` to trigger an evalua
 3. Validate that the dataset schema keys exactly match the pipeline triggerSchema keys, treating a stored triggerSchema that is not a plain JSON object as `{}`; reject with 400 if they do not match
 4. Validate the pipeline has executable nodes (non-trigger); reject with 400 if empty
 5. Snapshot the graph once (same logic as single-run trigger)
-6. Store the eval run and its runs as described in "Storing an eval run"; reject with 400 if the dataset has no items
+6. Store the eval run and its runs as described in "Storing an eval run"; reject with 400 if the dataset has no items, and as described in "Runs a day" (`pipeline-api`) if it has more than the organization has left
 7. Start one eval run starter workflow for it, as described in "Eval run starter"
 8. Return 202 with the eval run id, without waiting for the items' workflows to start
 
@@ -71,15 +71,11 @@ The system SHALL expose `POST /api/pipelines/:id/eval-runs` to trigger an evalua
 - **THEN** the system returns 400 with an error indicating the dataset has no items
 
 ### Requirement: Storing an eval run
-The system SHALL store an eval run and its runs in one transaction, so that either all of it is stored or nothing. The `eval_run` record MUST have the graph snapshot, `totalItems` set to the dataset item count, status `running` and `startedAt` set. For each dataset item there MUST be one `pipeline_run` record with status `pending`, the item's `data` as `triggerPayload`, `evalRunId` set to the eval run's id and no graph snapshot of its own. The items MUST be copied inside the database, so that neither the number of a dataset's items nor their size depends on what one statement or the app's memory can take.
+The system SHALL store an eval run and its runs in one transaction, so that either all of it is stored or nothing. The `eval_run` record MUST have the graph snapshot, `totalItems` set to the dataset item count, status `running` and `startedAt` set. For each dataset item there MUST be one `pipeline_run` record with status `pending`, the item's `data` as `triggerPayload`, `evalRunId` set to the eval run's id and no graph snapshot of its own. The items MUST be copied inside the database, so that no dataset has to fit into the app's memory or into one statement's parameters.
 
 #### Scenario: The graph is stored once
 - **WHEN** an eval run is triggered for a dataset with 1,000 items
 - **THEN** the eval run has the graph snapshot, and none of its 1,000 runs has a copy
-
-#### Scenario: More items than one statement takes values for
-- **WHEN** an eval run is triggered for a dataset with 11,000 items
-- **THEN** the eval run has `totalItems: 11000` and 11,000 pipeline runs
 
 #### Scenario: Storing fails half way
 - **WHEN** the runs of an eval run cannot be stored

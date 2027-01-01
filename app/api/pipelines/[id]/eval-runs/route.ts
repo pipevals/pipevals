@@ -63,10 +63,14 @@ export async function POST(request: Request, { params }: RouteParams) {
     return NextResponse.json({ error: "Pipeline has no nodes to execute" }, { status: 400 });
   }
 
-  const evalRunId = await createEvalRun({ pipelineId: id, datasetId: dataset.id, graphSnapshot });
-  if (!evalRunId) {
-    return NextResponse.json({ error: "Dataset has no items" }, { status: 400 });
-  }
+  const created = await createEvalRun({
+    pipelineId: id,
+    organizationId: result.organizationId,
+    datasetId: dataset.id,
+    graphSnapshot,
+  });
+  if ("error" in created) return created.error;
+  const { evalRunId } = created;
 
   // The starter starts the items' workflows after this request returns, so
   // the request doesn't wait for them, however large the dataset is.

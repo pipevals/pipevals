@@ -19,7 +19,7 @@ if (!["localhost", "127.0.0.1", "::1"].includes(host)) {
 
 const { db } = await import("@/lib/db");
 const { organization, user } = await import("@/lib/db/auth-schema");
-const { datasets, pipelines } = await import("@/lib/db/pipeline-schema");
+const { datasets, pipelines, runCounts } = await import("@/lib/db/pipeline-schema");
 const { eq, and, like } = await import("drizzle-orm");
 
 export { db };
@@ -35,7 +35,10 @@ export async function demoOwner() {
   return { organizationId: org.id, userId: owner.id };
 }
 
-/** Deletes the pipelines and datasets a benchmark created; the rest cascades. */
+/**
+ * Deletes the pipelines and datasets a benchmark created; the rest cascades.
+ * The day's count of runs goes too, or it would stop the next benchmark.
+ */
 export async function cleanup(organizationId: string) {
   await db
     .delete(pipelines)
@@ -43,4 +46,5 @@ export async function cleanup(organizationId: string) {
   await db
     .delete(datasets)
     .where(and(eq(datasets.organizationId, organizationId), like(datasets.name, "bench-%")));
+  await db.delete(runCounts).where(eq(runCounts.organizationId, organizationId));
 }

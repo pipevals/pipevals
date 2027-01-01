@@ -37,6 +37,8 @@ Pipelines run on Vercel Workflow with graph snapshots taken at trigger time. Ste
 
 Create structured datasets with typed schemas and batch-execute pipelines against every item. Schema validation ensures dataset fields match pipeline trigger inputs. Track per-item results and aggregate metrics across the full run.
 
+An organization can start up to 2,000 runs a day (UTC), and each item of an eval run is one of them. If you host pipevals yourself, `MAX_RUNS_PER_DAY` in `lib/api/run-allowance.ts` is the number to change.
+
 ### Human-in-the-Loop Review
 
 Pause pipelines at review steps with configurable rubrics — rating scales, boolean toggles, free text, or dropdowns. Assign multiple reviewers per step, view submitted scores alongside the review form, and resume execution automatically when all reviews are in. Scores are aggregated as means and fed into metrics.

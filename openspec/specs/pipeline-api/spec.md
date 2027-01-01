@@ -165,6 +165,27 @@ The system SHALL expose `POST /api/pipelines/:id/runs` to trigger a new pipeline
 - **WHEN** an external client sends `POST /api/pipelines/:id/runs` with an invalid `x-api-key` header
 - **THEN** the system returns 401
 
+### Requirement: Runs a day
+The system SHALL let an organization start at most 2,000 runs in a day. A single run counts as one, and so does each item of an eval run, whether it is triggered in the app or with an API key; they count for the pipeline's organization. The day is the one in UTC by the database's clock. The system MUST count the runs in the transaction that stores them, on one row for each organization, so that triggers at the same moment cannot pass the limit together.
+
+A trigger with more runs than the organization has left MUST be refused as a whole, with nothing stored and nothing counted: with 429, a `Retry-After` header holding the seconds until 00:00 UTC, and an error that says how many runs are left; or with 400 and no `Retry-After` when it has more than 2,000 runs, which no day has. Deleting a pipeline or a dataset, which deletes their runs, MUST NOT lower the count.
+
+#### Scenario: The last run of the day
+- **WHEN** an organization has started 1,999 runs today and a member triggers two more, one after the other
+- **THEN** the first returns 202 and the second returns 429 with `{ "error": "This would start 1 run, but your organization has none of today's 2,000 left. The count begins again at 00:00 UTC." }`
+
+#### Scenario: An eval run with more items than are left
+- **WHEN** an organization has started 1,998 runs today and a member triggers an eval run with 3 items
+- **THEN** the system returns 429, stores neither the eval run nor any of its runs, and still counts 1,998
+
+#### Scenario: A dataset larger than a day
+- **WHEN** a member triggers an eval run for a dataset with 2,001 items
+- **THEN** the system returns 400 with an error that names the limit
+
+#### Scenario: A new day
+- **WHEN** an organization started 2,000 runs yesterday (UTC) and a member triggers one today
+- **THEN** the system returns 202 and counts 1 for today
+
 ### Requirement: Cancel pipeline run
 The system SHALL allow authenticated users to cancel a run via `POST /api/pipelines/:id/runs/:runId/cancel`. The endpoint SHALL require write permission and return 403 for guest users, and MUST return 404 when the run does not exist in that pipeline. Runs in `pending`, `running` or `awaiting_review` status MUST be cancellable; runs in `completed`, `failed`, or `cancelled` status MUST be rejected with 409 `{ "error": "Run is not cancellable" }`, including a run that reaches one of those statuses while the cancellation is in progress.
 

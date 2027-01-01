@@ -6,6 +6,7 @@ import {
   integer,
   real,
   jsonb,
+  date,
   uniqueIndex,
   index,
   check,
@@ -331,6 +332,19 @@ const { graphSnapshot: _, ...withoutGraph } = getTableColumns(evalRuns);
 
 /** An eval run without its graph, which only running and showing a run need. */
 export const evalRunColumns = withoutGraph;
+
+/**
+ * How many runs an organization has started on a day, in UTC. Each organization
+ * has one row, and a new day begins it again. The runs themselves can't tell,
+ * because deleting a pipeline deletes its runs.
+ */
+export const runCounts = pgTable("run_count", {
+  organizationId: text("organization_id")
+    .primaryKey()
+    .references(() => organization.id, { onDelete: "cascade" }),
+  day: date("day").notNull(),
+  runs: integer("runs").notNull(),
+});
 
 // --- Relations ---
 
