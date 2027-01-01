@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { eq, and } from "drizzle-orm";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { member } from "@/lib/db/schema";
+import { member, user } from "@/lib/db/schema";
 import { pipelines, pipelineNodes, pipelineEdges, datasets } from "@/lib/db/pipeline-schema";
 import { headers } from "next/headers";
 import { isAutoInviteEnabled } from "@/lib/auto-invite";
@@ -35,6 +35,20 @@ type ApiKeyPipelineResult<P> = {
 type AuthOptions = { write?: boolean; apiKey?: boolean };
 
 /**
+ * Whether a ban holds now. The library asks this only when somebody signs in,
+ * so a session or a key from before would go on.
+ */
+function isBanned(person: { banned?: boolean | null; banExpires?: Date | null }): boolean {
+  return Boolean(person.banned) && !(person.banExpires && person.banExpires <= new Date());
+}
+
+/** The session, or null for nobody and for somebody who is banned. */
+async function getSession(reqHeaders: Headers) {
+  const session = await auth.api.getSession({ headers: reqHeaders });
+  return session && !isBanned(session.user) ? session : null;
+}
+
+/**
  * Attempts API key authentication. Returns the verified userId or null.
  */
 async function verifyApiKey(reqHeaders: Headers): Promise<ApiKeyAuthResult | null> {
@@ -46,6 +60,12 @@ async function verifyApiKey(reqHeaders: Headers): Promise<ApiKeyAuthResult | nul
   });
 
   if (!result.valid || !result.key) return null;
+
+  const owner = await db.query.user.findFirst({
+    where: eq(user.id, result.key.referenceId),
+    columns: { banned: true, banExpires: true },
+  });
+  if (!owner || isBanned(owner)) return null;
 
   return {
     fromApiKey: true,
@@ -79,9 +99,7 @@ export async function requireAuth(
     // Fall through to cookie auth if no x-api-key header present
   }
 
-  const session = await auth.api.getSession({
-    headers: reqHeaders,
-  });
+  const session = await getSession(reqHeaders);
 
   if (!session) {
     return {
@@ -124,7 +142,7 @@ export async function requireAuth(
  */
 export async function requireSessionWithOrg() {
   const reqHeaders = await headers();
-  const session = await auth.api.getSession({ headers: reqHeaders });
+  const session = await getSession(reqHeaders);
   if (!session) redirect("/sign-in");
 
   let organizationId = session.session.activeOrganizationId;

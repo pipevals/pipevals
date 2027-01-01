@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, mock, test } from "bun:test";
 import { join } from "node:path";
 import { and, eq } from "drizzle-orm";
-import { member } from "@/lib/db/auth-schema";
+import { member, user } from "@/lib/db/auth-schema";
 import { datasets, evalRuns, pipelineRuns, pipelines, tasks } from "@/lib/db/pipeline-schema";
 import {
   createAuthenticatedUser,
@@ -123,6 +123,9 @@ beforeAll(async () => {
   const removed = await createMemberInOrg(organizationId);
   visitors["a removed member"] = removed.headers;
   await remove(removed.userId);
+  const banned = await createMemberInOrg(organizationId);
+  visitors["a banned member who is still signed in"] = banned.headers;
+  await db.update(user).set({ banned: true }).where(eq(user.id, banned.userId));
   const undecided = await createMemberInOrg(organizationId);
   visitors["a member without an active organization"] = undecided.headers;
   await switchTo(null, undecided.headers);
@@ -137,6 +140,7 @@ describe.each<[visitor: string, status: number, error?: string]>([
   ["a guest", 200],
   ["a removed member", 403, "Not a member of this organization"],
   ["a member without an active organization", 403, "No active organization. Set one first."],
+  ["a banned member who is still signed in", 401, "Unauthorized"],
   ["nobody", 401, "Unauthorized"],
 ])("%s", (visitor, status, error) => {
   // Guests may not list the secrets' names, as secrets.test.ts checks.

@@ -1,10 +1,13 @@
 import { describe, expect, test, beforeAll } from "bun:test";
+import { eq } from "drizzle-orm";
+import { user } from "@/lib/db/schema";
 import {
   setupMocks,
   setActiveHeaders,
   createAuthenticatedUser,
   createApiKeyForUser,
   createGuestApiKeyHeaders,
+  createMemberInOrg,
   type TestContext,
 } from "./setup";
 
@@ -131,6 +134,32 @@ describe("API key authentication", () => {
 
       const res = await triggerRun(postJson({ prompt: "test" }), runsParams(pipelineId));
       expect(res.status).toBe(403);
+    });
+
+    const hour = 60 * 60 * 1000;
+    test.each([
+      ["401 while the key's owner is banned", { banned: true }, 401],
+      ["401 until a ban ends", { banned: true, banExpires: new Date(Date.now() + hour) }, 401],
+      ["202 after it has ended", { banned: true, banExpires: new Date(Date.now() - hour) }, 202],
+      ["202 after it was lifted", { banned: false }, 202],
+    ])("%s", async (_what, ban, status) => {
+      const { userId, headers } = await createMemberInOrg(owner.organizationId);
+      const { apiKeyHeaders: memberKeyHeaders } = await createApiKeyForUser(headers);
+      await testDb.update(user).set(ban).where(eq(user.id, userId));
+
+      setActiveHeaders(memberKeyHeaders);
+      const res = await triggerRun(postJson({ prompt: "test" }), runsParams(pipelineId));
+      expect(res.status).toBe(status);
+    });
+
+    test("401 after the key's owner was deleted", async () => {
+      const { userId, headers } = await createMemberInOrg(owner.organizationId);
+      const { apiKeyHeaders: memberKeyHeaders } = await createApiKeyForUser(headers);
+      await testDb.delete(user).where(eq(user.id, userId));
+
+      setActiveHeaders(memberKeyHeaders);
+      const res = await triggerRun(postJson({ prompt: "test" }), runsParams(pipelineId));
+      expect(res.status).toBe(401);
     });
   });
 

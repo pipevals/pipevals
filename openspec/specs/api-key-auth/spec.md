@@ -51,7 +51,7 @@ The system SHALL infer the organization from the resource being accessed when au
 - **THEN** the system returns 403 (insufficient permissions)
 
 ### Requirement: Invalid API key handling
-The system SHALL return 401 when the `x-api-key` header is present but the key is invalid, expired, or disabled.
+The system SHALL return 401 when the `x-api-key` header is present but the key is invalid, expired, or disabled, or when its owner is banned or no longer exists. It SHALL ask for the owner each time a key is used, because a ban leaves the owner's keys as they are.
 
 #### Scenario: Expired API key
 - **WHEN** a request includes an `x-api-key` header with an expired key
@@ -60,6 +60,10 @@ The system SHALL return 401 when the `x-api-key` header is present but the key i
 #### Scenario: Disabled API key
 - **WHEN** a request includes an `x-api-key` header with a disabled key
 - **THEN** the system returns 401
+
+#### Scenario: Owner of the key is banned
+- **WHEN** a request includes an `x-api-key` header with a valid key whose owner is banned
+- **THEN** the system returns 401, until the ban ends or is lifted
 
 #### Scenario: Malformed API key
 - **WHEN** a request includes an `x-api-key` header with an unrecognized key string

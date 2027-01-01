@@ -16,6 +16,10 @@ Enforce organization roles on the server so guests can read but not change pipel
 - **WHEN** an authenticated user has an active organization but no matching member record exists
 - **THEN** the auth helper SHALL return a 403 response
 
+#### Scenario: Banned user is still signed in
+- **WHEN** a user is banned whose session goes on
+- **THEN** each API route returns 401 with body `{ error: "Unauthorized" }`, and each page that shows the organization's data redirects instead of rendering
+
 #### Scenario: Removed member reads
 - **WHEN** an owner removes a member who stays signed in with the organization still active in their session
 - **THEN** each API route that reads the organization's data returns 403 with body `{ error: "Not a member of this organization" }`
