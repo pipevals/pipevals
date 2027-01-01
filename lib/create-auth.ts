@@ -13,6 +13,7 @@ import { guestRole, createGuestHooks } from "./auth-guest";
 import { onlyOpenRoutes } from "./auth-routes";
 import { SITE_TRUSTED_ORIGINS } from "./app-hosts";
 import { createAutoInviteHook, DEFAULT_ORG_SLUG } from "./auto-invite";
+import { NO_PROVIDER_KEYS } from "./provider-keys";
 
 type AddMemberParams = Parameters<Parameters<typeof createAutoInviteHook>[1]>[0];
 
@@ -64,6 +65,11 @@ export function createAuth(
       storage: "memory",
     },
     databaseHooks: {
+      // A first sign-in writes the account, and every later one writes it again.
+      account: {
+        create: { before: async () => ({ data: NO_PROVIDER_KEYS }) },
+        update: { before: async () => ({ data: NO_PROVIDER_KEYS }) },
+      },
       user: {
         create: {
           after: createAutoInviteHook(db, (params) => addMemberFn(params)),

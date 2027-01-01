@@ -1,7 +1,7 @@
 # auth-hardening Specification
 
 ## Purpose
-Harden the Better Auth setup with a list of open routes, rate limiting, secret length validation, organization plugin limits and tree-shaken plugin imports, and keep the values of a failed query, such as a session token, out of the log.
+Harden the Better Auth setup with a list of open routes, rate limiting, secret length validation, organization plugin limits and tree-shaken plugin imports, keep the values of a failed query, such as a session token, out of the log, and keep nothing about a sign-in for longer than it is of use.
 
 ## Requirements
 
@@ -82,3 +82,14 @@ When a query fails, the server's log SHALL name the statement with its placehold
 #### Scenario: Postgres refuses a secret's row
 - **WHEN** a constraint refuses a row that holds an encrypted secret
 - **THEN** the log names the code and the statement, and none of the row's values
+
+### Requirement: No key of a sign-in service is kept
+GitHub hands over a key at each sign-in that acts in the person's name until a year has passed without use. The app uses it for the sign-in alone. So an `account` row SHALL NOT hold an access token, a refresh token, an ID token or their dates, neither after a first sign-in nor after a later one.
+
+#### Scenario: A first sign-in with GitHub
+- **WHEN** a person signs in with GitHub for the first time
+- **THEN** they are signed in, and their `account` row holds none of the keys
+
+#### Scenario: A later sign-in
+- **WHEN** a person signs in again whose `account` row holds a key from before
+- **THEN** the same person is signed in, and the row holds none of the keys
