@@ -1,6 +1,7 @@
 import { eq, and, ne } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { pipelineRuns, stepResults } from "@/lib/db/pipeline-schema";
+import { endIfCancelled } from "./cancelled-run";
 import { refreshEvalRunStatus } from "./refresh-eval-run-status";
 import { runGraph } from "./run-graph";
 import { checkOutput } from "./step-size";
@@ -73,6 +74,7 @@ export const persistenceAdapter: PersistenceAdapter = {
 
   async recordStepRunning(runId: string, nodeId: string) {
     "use step";
+    await endIfCancelled(runId);
     await db
       .insert(stepResults)
       .values({

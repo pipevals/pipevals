@@ -152,6 +152,25 @@ The walker SHALL set the run to `running` via `PersistenceAdapter.updateRunStatu
 - **WHEN** the workflow for a newly created run cannot be started
 - **THEN** the run status is set to `failed` without the walker ever running
 
+### Requirement: A cancelled run goes no further
+
+Before each step begins, pipevals' adapters SHALL ask the database whether the run was cancelled. If it was, they MUST end the run's workflow with the error "The run was cancelled", without another attempt, without a step result and without asking anybody for a review. This MUST NOT depend on the workflow service, which may fail to stop the workflow, or on the workflow's id, which is saved only after the workflow has started. Review tasks MUST be stored in the transaction that sets the run to `awaiting_review`, so that a cancel finds either none of them or all of them.
+
+#### Scenario: Cancelled before its first step
+
+- **WHEN** a run is cancelled while its workflow is being started
+- **THEN** the workflow ends before the first step, no step result is stored, and the run stays `cancelled`
+
+#### Scenario: Cancelled during a review
+
+- **WHEN** a run is cancelled while it waits for a review, the workflow service doesn't stop it, and the review still arrives
+- **THEN** the steps after the review don't begin
+
+#### Scenario: Cancelled just before the review tasks are stored
+
+- **WHEN** a run is cancelled after its review step has begun and before its tasks are stored
+- **THEN** no tasks are stored
+
 ### Requirement: Graph size limit
 The system SHALL enforce a maximum of 50 nodes per pipeline to stay within Vercel Workflow step limits. Pipelines exceeding this limit MUST be rejected at save time with a clear error.
 

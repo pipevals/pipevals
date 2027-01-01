@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { pipelineRuns, stepResults, tasks } from "@/lib/db/pipeline-schema";
 import type { HookAdapter, StepInput, WalkerNode } from "@pipevals/workflow-walker";
 import type { HumanReviewConfig } from "./types";
+import { RUN_CANCELLED } from "./cancelled-run";
 import { hasTooManyScores, MAX_REVIEWERS, MAX_SCORES, reviewerCount } from "./human-review-limits";
 import { isRubric } from "./read-config";
 import { jsonSize, MAX_STEP_SIZE } from "./step-size";
@@ -57,9 +58,10 @@ async function createReviewTasks(
 
   const run = await db.query.pipelineRuns.findFirst({
     where: eq(pipelineRuns.id, runId),
-    columns: { pipelineId: true },
+    columns: { pipelineId: true, status: true },
   });
   if (!run) throw new Error(`Run "${runId}" not found`);
+  if (run.status === "cancelled") throw new FatalError(RUN_CANCELLED);
 
   // First, because a failure is recorded in the step result that this creates.
   await recordStepAwaitingReview(runId, nodeId, inputSnapshot);
@@ -93,26 +95,32 @@ async function createReviewTasks(
   }
   const hookTokens = Array.from({ length: reviewers }, (_, i) => `review:${runId}:${nodeId}:${i}`);
 
-  await db
-    .insert(tasks)
-    .values(
-      hookTokens.map((hookToken, i) => ({
-        pipelineId: run.pipelineId,
-        runId,
-        nodeId,
-        hookToken,
-        status: "pending" as const,
-        rubric: config.rubric as Record<string, unknown>[],
-        displayData,
-        reviewerIndex: i,
-      })),
-    )
-    .onConflictDoNothing({ target: [tasks.hookToken] });
+  await db.transaction(async (tx) => {
+    // First, because a cancel from now on waits for this row, and then cancels
+    // the tasks too.
+    const waiting = await tx
+      .update(pipelineRuns)
+      .set({ status: "awaiting_review" })
+      .where(and(eq(pipelineRuns.id, runId), ne(pipelineRuns.status, "cancelled")))
+      .returning({ id: pipelineRuns.id });
+    if (waiting.length === 0) throw new FatalError(RUN_CANCELLED);
 
-  await db
-    .update(pipelineRuns)
-    .set({ status: "awaiting_review" })
-    .where(and(eq(pipelineRuns.id, runId), ne(pipelineRuns.status, "cancelled")));
+    await tx
+      .insert(tasks)
+      .values(
+        hookTokens.map((hookToken, i) => ({
+          pipelineId: run.pipelineId,
+          runId,
+          nodeId,
+          hookToken,
+          status: "pending" as const,
+          rubric: config.rubric as Record<string, unknown>[],
+          displayData,
+          reviewerIndex: i,
+        })),
+      )
+      .onConflictDoNothing({ target: [tasks.hookToken] });
+  });
 
   return hookTokens;
 }

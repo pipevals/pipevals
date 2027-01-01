@@ -191,6 +191,17 @@ describe("POST /api/pipelines/:id/runs/:runId/cancel", () => {
     expect((await loadRun(runId)).run.status).toBe("cancelled");
   });
 
+  test("the run is cancelled before the workflow service is asked", async () => {
+    const { runId } = await seedRun({ status: "running" });
+    let statusWhenAsked: string | undefined;
+    mockWorkflowCancel.mockImplementationOnce(async () => {
+      statusWhenAsked = (await loadRun(runId)).run.status;
+    });
+
+    expect((await cancel(runId)).status).toBe(200);
+    expect(statusWhenAsked).toBe("cancelled");
+  });
+
   for (const status of ["completed", "failed", "cancelled"] as const) {
     test(`409 for a ${status} run, which stays unchanged`, async () => {
       const { runId } = await seedRun({

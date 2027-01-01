@@ -347,6 +347,31 @@ describe("eval run API (PGlite integration)", () => {
         expect(cancelled.workflowRunId).toBeNull();
       });
 
+      test("the starter skips items cancelled while it starts others", async () => {
+        const ITEMS = 25;
+        const dRes = await createDataset(
+          postJson("/api/datasets", {
+            name: "Cancelled half way",
+            schema: { prompt: "", expected: "" },
+            items: Array.from({ length: ITEMS }, () => ({ prompt: "p", expected: "e" })),
+          }),
+        );
+        const { evalRun } = await trigger({ datasetId: (await dRes.json()).id });
+        mockWorkflowStart.mockClear();
+        mockWorkflowStart.mockImplementationOnce(async () => {
+          await testDb
+            .update(pipelineRuns)
+            .set({ status: "cancelled" })
+            .where(eq(pipelineRuns.evalRunId, evalRun.id));
+          return { runId: "wf-first" };
+        });
+
+        await startEvalRunWorkflow(evalRun.id);
+
+        // The ten that were being started together, and none of the other 15.
+        expect(mockWorkflowStart).toHaveBeenCalledTimes(10);
+      });
+
       test("an item that finishes while later items start is counted", async () => {
         const { evalRun } = await trigger();
         mockWorkflowStart.mockImplementationOnce(async (...args: unknown[]) => {

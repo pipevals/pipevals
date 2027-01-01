@@ -913,34 +913,77 @@ describe("human review (hookAdapter)", () => {
     await second;
   });
 
-  test("keeps a run cancelled while its review suspends and resumes", async () => {
-    const runId = await seedRun(reviewGraph(), { answer: "42" });
-    await testDb
-      .update(pipelineRuns)
-      .set({ status: "cancelled" })
-      .where(eq(pipelineRuns.id, runId));
-    const reviewNode = {
-      id: "review",
-      type: "human_review",
-      slug: "review",
-      label: "review",
-      config: { ...reviewConfig, requiredReviewers: 1 },
-    };
+  // Cancelling asks the workflow service to stop the workflow. These are the
+  // workflows that it didn't stop.
+  describe("a cancelled run", () => {
+    const cancel = (runId: string) =>
+      testDb.update(pipelineRuns).set({ status: "cancelled" }).where(eq(pipelineRuns.id, runId));
+    const cancelled = expect.objectContaining({ message: "The run was cancelled" });
 
-    const done = hookAdapter.executeSuspendable(runId, reviewNode, {
-      steps: { draft: { answer: "42" } },
-      trigger: { answer: "42" },
-    });
-    await waitForHooks(1);
-    expect((await getRun(runId)).status).toBe("cancelled");
+    test("begins no step", async () => {
+      const runId = await seedRun({
+        nodes: [node("a", "transform", { mapping: {} }), node("b", "transform", { mapping: {} })],
+        edges: [edge("a", "b")],
+      });
+      await cancel(runId);
 
-    createdHooks[0].resolve({
-      reviewerId: "u1",
-      reviewerIndex: 0,
-      scores: { accuracy: 3 },
+      const end = await endOf(orchestrate(runId));
+
+      expect(end).toBeInstanceOf(FatalError);
+      expect(end).toEqual(cancelled);
+      expect(await stepsOf(runId)).toEqual([]);
+      expect((await getRun(runId)).status).toBe("cancelled");
     });
-    await done;
-    expect((await getRun(runId)).status).toBe("cancelled");
+
+    test("asks nobody for a review", async () => {
+      const runId = await seedReview({});
+      await cancel(runId);
+
+      const end = await endOf(orchestrate(runId));
+
+      expect(end).toBeInstanceOf(FatalError);
+      expect(end).toEqual(cancelled);
+      expect(createdHooks).toHaveLength(0);
+      expect(await tasksOf(runId)).toEqual([]);
+      expect(await stepsOf(runId)).toEqual([]);
+      expect((await getRun(runId)).status).toBe("cancelled");
+    });
+
+    test("goes no further when it was cancelled during its review", async () => {
+      const runId = await seedReview({});
+      const end = endOf(orchestrate(runId));
+      await waitForHooks(1);
+      await cancel(runId);
+
+      createdHooks[0].resolve({ reviewerId: "u1", reviewerIndex: 0, scores: { accuracy: 3 } });
+
+      expect(await end).toEqual(cancelled);
+      expect((await stepsOf(runId)).map(({ nodeId }) => nodeId)).toEqual(["review"]);
+      expect((await getRun(runId)).status).toBe("cancelled");
+    });
+
+    test("leaves no review to do when it is cancelled just before the tasks are stored", async () => {
+      const runId = await seedReview({});
+      await testDb.execute(sql`
+        CREATE FUNCTION cancel_run() RETURNS trigger LANGUAGE plpgsql AS $$
+        BEGIN
+          UPDATE pipeline_run SET status = 'cancelled' WHERE id = NEW.run_id;
+          RETURN NEW;
+        END $$
+      `);
+      await testDb.execute(sql`
+        CREATE TRIGGER cancel_run AFTER INSERT ON step_result
+        FOR EACH ROW EXECUTE FUNCTION cancel_run()
+      `);
+      try {
+        expect(await endOf(orchestrate(runId))).toEqual(cancelled);
+      } finally {
+        await testDb.execute(sql`DROP FUNCTION cancel_run CASCADE`);
+      }
+      expect(createdHooks).toHaveLength(0);
+      expect(await tasksOf(runId)).toEqual([]);
+      expect((await getRun(runId)).status).toBe("cancelled");
+    });
   });
 
   test("rejects when the run does not exist", async () => {

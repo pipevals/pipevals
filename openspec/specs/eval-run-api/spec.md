@@ -172,7 +172,7 @@ The system MUST save the derived status, counters and `completedAt` whenever one
 - **THEN** the stored eval run ends with status `completed` and both items counted in `completedItems`
 
 ### Requirement: Eval run starter
-The eval run starter SHALL start the item runs' workflows in passes. Each pass MUST be one Workflow step that takes the eval run's next 50 runs that are still `pending` and have no workflow id, oldest first, starts their workflows at most 10 at a time, and records each workflow id on its run. When a pass finds no runs, the starter MUST save the eval run's status and counters derived from its runs (see "Eval run status derivation").
+The eval run starter SHALL start the item runs' workflows in passes. Each pass MUST be one Workflow step that takes the eval run's next 50 runs that are still `pending` and have no workflow id, oldest first, starts their workflows at most 10 at a time, and records each workflow id on its run. Each 10 MUST be read from the database just before they start. When a pass finds no runs, the starter MUST save the eval run's status and counters derived from its runs (see "Eval run status derivation").
 
 #### Scenario: Passes of fifty
 - **WHEN** an eval run has 120 queued items
@@ -181,6 +181,10 @@ The eval run starter SHALL start the item runs' workflows in passes. Each pass M
 #### Scenario: A cancelled item is skipped
 - **WHEN** an item's run is cancelled before the starter reaches it
 - **THEN** the starter does not start a workflow for it
+
+#### Scenario: Items cancelled during a pass
+- **WHEN** an eval run has 25 queued items, and all of them are cancelled while the first 10 start
+- **THEN** the starter does not start the other 15
 
 #### Scenario: Item finishes while later passes start
 - **WHEN** an eval run has 7 items and the first item's run completes before the starter's last pass

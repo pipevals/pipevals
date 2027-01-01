@@ -298,7 +298,7 @@ When `POST /api/pipelines/:id/runs` has created a run but cannot start its workf
 - **THEN** the run's `workflow_run_id` is stored and the endpoint returns 202 with `{ "runId": "..." }`
 
 ### Requirement: Cancellation effects
-Cancelling a run SHALL ask the workflow service to cancel the run's workflow, ignoring any error it returns, then, in one transaction, set the run to `cancelled` with `completed_at`, set the run's `running` and `awaiting_review` step results to `failed` with `completed_at`, and set the run's `pending` review tasks to `cancelled`, and respond 200 `{ "status": "cancelled" }`. Completed step results and completed tasks MUST be left unchanged.
+Cancelling a run SHALL, in one transaction, set the run to `cancelled` with `completed_at`, set the run's `running` and `awaiting_review` step results to `failed` with `completed_at`, and set the run's `pending` review tasks to `cancelled`. Only then SHALL it ask the workflow service to cancel the run's workflow, ignoring any error it returns, and respond 200 `{ "status": "cancelled" }`. Completed step results and completed tasks MUST be left unchanged. A workflow that the service doesn't stop ends by itself (see "A cancelled run goes no further" in `graph-walker`).
 
 #### Scenario: Cancel a running run
 - **WHEN** a member cancels a run in `running` status
@@ -311,3 +311,7 @@ Cancelling a run SHALL ask the workflow service to cancel the run's workflow, ig
 #### Scenario: Workflow already gone
 - **WHEN** a member cancels a `pending` run whose workflow cannot be found by the workflow service
 - **THEN** the run is still marked `cancelled` and the endpoint returns 200
+
+#### Scenario: The workflow service is slow
+- **WHEN** a member cancels a run and the workflow service takes a minute to answer
+- **THEN** the run is marked `cancelled` before the service is asked, so none of its steps begins during that minute

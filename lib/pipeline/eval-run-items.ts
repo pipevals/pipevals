@@ -9,26 +9,30 @@ const STARTS_IN_FLIGHT = 10;
 
 /**
  * Starts the workflows of an eval run's next queued items: runs still
- * `pending` with no workflow, oldest first. Returns how many it took.
+ * `pending` with no workflow, oldest first. Each group is read just before it
+ * starts, so an item cancelled meanwhile stays out. Returns how many it took.
  */
 export async function startNextItems(evalRunId: string): Promise<number> {
-  const queued = await db
-    .select({ id: pipelineRuns.id })
-    .from(pipelineRuns)
-    .where(
-      and(
-        eq(pipelineRuns.evalRunId, evalRunId),
-        eq(pipelineRuns.status, "pending"),
-        isNull(pipelineRuns.workflowRunId),
-      ),
-    )
-    .orderBy(asc(pipelineRuns.createdAt), asc(pipelineRuns.id))
-    .limit(ITEMS_PER_PASS);
+  let taken = 0;
+  while (taken < ITEMS_PER_PASS) {
+    const queued = await db
+      .select({ id: pipelineRuns.id })
+      .from(pipelineRuns)
+      .where(
+        and(
+          eq(pipelineRuns.evalRunId, evalRunId),
+          eq(pipelineRuns.status, "pending"),
+          isNull(pipelineRuns.workflowRunId),
+        ),
+      )
+      .orderBy(asc(pipelineRuns.createdAt), asc(pipelineRuns.id))
+      .limit(STARTS_IN_FLIGHT);
+    if (queued.length === 0) break;
 
-  for (let i = 0; i < queued.length; i += STARTS_IN_FLIGHT) {
-    await startGroup(queued.slice(i, i + STARTS_IN_FLIGHT).map(({ id }) => id));
+    await startGroup(queued.map(({ id }) => id));
+    taken += queued.length;
   }
-  return queued.length;
+  return taken;
 }
 
 /** Fails runs that never started, like a single run whose start fails. */
