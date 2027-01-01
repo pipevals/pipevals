@@ -16,6 +16,7 @@ import {
   useCopy,
   type CopyState,
 } from "./json-value";
+import { count, FIRST_CHARACTERS, FIRST_ENTRIES, useShown } from "./show-more";
 
 export interface TokenUsage {
   inputTokens?: number;
@@ -77,9 +78,49 @@ function isReview(value: unknown): value is Review {
   );
 }
 
+/** How many entries a summary shows for a record, with those of its lists and objects. */
+function rowsIn(record: Record<string, unknown>): number {
+  let rows = 0;
+  for (const value of Object.values(record)) {
+    rows += 1;
+    if (Array.isArray(value)) rows += Math.min(value.length, FIRST_ENTRIES);
+    else if (isPlainObject(value)) rows += Object.keys(value).length;
+  }
+  return rows;
+}
+
+const MAX_ROWS = 2_000;
+
+// A summary draws its whole value at once. What is too much for that shows as
+// the tree, which draws a part.
+function fitsSummary(shape: Shape): boolean {
+  switch (shape.kind) {
+    case "ai-object": {
+      if (!isPlainObject(shape.object)) return true;
+      const texts = Object.values(shape.object).filter((value) => typeof value === "string");
+      return rowsIn(shape.object) <= MAX_ROWS && texts.join("").length <= FIRST_CHARACTERS;
+    }
+    case "metrics":
+      return rowsIn(shape.metrics) <= MAX_ROWS;
+    case "human-review": {
+      const records = [shape.scores, ...shape.reviews.map(({ scores }) => scores ?? {})];
+      return shape.reviews.length + records.flatMap(Object.keys).length <= MAX_ROWS;
+    }
+    case "error":
+      return shape.message.length + (shape.stack?.length ?? 0) <= FIRST_CHARACTERS;
+    default:
+      return true;
+  }
+}
+
+export function detectShape(value: unknown): Shape {
+  const shape = matchShape(value);
+  return fitsSummary(shape) ? shape : { kind: "unknown" };
+}
+
 // A shape matches only when the object has no keys beyond it, so the summary
 // never hides data. Errors are the exception: extra keys show as details.
-export function detectShape(value: unknown): Shape {
+function matchShape(value: unknown): Shape {
   if (typeof value === "string") return { kind: "text", text: value };
   if (!isPlainObject(value)) return { kind: "unknown" };
   const v = value;
@@ -858,12 +899,22 @@ function Inline({ text }: { text: string }) {
 }
 
 const CLAMP_AT = 700;
+// More than the folded text has room for.
+const FOLDED_CHARACTERS = 4_000;
+
+/** The first `length` characters of a text, without half an emoji at the end. */
+function beginningOf(text: string, length: number): string {
+  if (text.length <= length) return text;
+  return text.slice(0, length).replace(/[\uD800-\uDBFF]$/, "");
+}
 
 function Prose({ text, clamp }: { text: string; clamp: boolean }) {
   const [full, setFull] = useState(false);
   const regionId = useId();
+  const { shown, more } = useShown(text.length, "character");
   const long = clamp && text.length > CLAMP_AT;
-  const blocks = parseBlocks(text);
+  const folded = long && !full;
+  const blocks = parseBlocks(beginningOf(text, folded ? FOLDED_CHARACTERS : shown));
 
   return (
     <div>
@@ -871,8 +922,7 @@ function Prose({ text, clamp }: { text: string; clamp: boolean }) {
         id={regionId}
         className={cn(
           "flex flex-col gap-2 text-[13px] leading-relaxed text-foreground",
-          long &&
-            !full &&
+          folded &&
             "max-h-56 overflow-hidden [mask-image:linear-gradient(to_bottom,black_70%,transparent)]",
         )}
       >
@@ -925,6 +975,7 @@ function Prose({ text, clamp }: { text: string; clamp: boolean }) {
           }
         })}
       </div>
+      {!folded && more}
       {long && (
         <button
           type="button"
@@ -933,7 +984,11 @@ function Prose({ text, clamp }: { text: string; clamp: boolean }) {
           onClick={() => setFull((f) => !f)}
           className="mt-1 rounded-sm text-[11px] font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
         >
-          {full ? "Show less" : `Show all ${text.length.toLocaleString("en-US")} characters`}
+          {full
+            ? "Show less"
+            : more
+              ? `Show the first ${count(shown)} of ${count(text.length)} characters`
+              : `Show all ${count(text.length)} characters`}
         </button>
       )}
     </div>

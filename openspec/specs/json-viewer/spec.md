@@ -6,7 +6,7 @@ Show step inputs, outputs, errors and review data as readable summaries of the s
 ## Requirements
 
 ### Requirement: Shape detection
-The system SHALL provide a JSON viewer that recognises the values pipevals' steps produce. A shape other than an error MUST match only when the object has no keys beyond the ones it names, and its fields have the types its summary shows: a review's id is text, and each score and metric is a single value. Any other value MUST render as the JSON tree. A null or missing value MUST render as "No <label>".
+The system SHALL provide a JSON viewer that recognises the values pipevals' steps produce. A shape other than an error MUST match only when the object has no keys beyond the ones it names, and its fields have the types its summary shows: a review's id is text, and each score and metric is a single value. Any other value MUST render as the JSON tree, and so MUST a value that is too long for its summary (see "Long values"). A null or missing value MUST render as "No <label>".
 
 #### Scenario: Extra key falls back to the tree
 - **WHEN** the viewer gets `{ "text": "Hi", "usage": {}, "model": "mistral-small" }`
@@ -50,6 +50,24 @@ The JSON tree SHALL render objects and arrays as collapsible rows with the key, 
 #### Scenario: Collapse a node
 - **WHEN** a user activates the toggle of an open object row
 - **THEN** its children are hidden and the row shows how many keys it holds, such as "3 keys"
+
+### Requirement: Long values
+The JSON viewer SHALL open any stored value without drawing all of it, because an API's answer can have hundreds of thousands of entries:
+- Each object and array in the JSON tree MUST show its first 200 entries, and 1,000 more with each click on a button that names how many are shown, such as "Show 1,000 more entries (200 of 50,000 shown)".
+- Prose MUST show its first 50,000 characters, and 50,000 more with each click on a button of the same kind. Folded prose MUST draw only its beginning.
+- A summary MUST be used only when it has at most 2,000 rows, with the entries of the lists and objects in it, of which a list counts at most 200. The texts of a structured result, and the message and stack of an error, MUST NOT have more than 50,000 characters together.
+
+#### Scenario: List of 50,000 entries
+- **WHEN** the viewer gets a list of 50,000 numbers
+- **THEN** it shows the first 200 and the button "Show 1,000 more entries (200 of 50,000 shown)", and a click on it shows 1,200
+
+#### Scenario: Structured result with too many fields
+- **WHEN** the viewer gets `{ "object": { … }, "usage": {} }` whose `object` has 100,000 fields
+- **THEN** it shows the JSON tree
+
+#### Scenario: Text of a million characters
+- **WHEN** a reviewer opens a text of 1,000,000 characters
+- **THEN** the first 50,000 are shown, with the button "Show 50,000 more characters (50,000 of 1,000,000 shown)"
 
 ### Requirement: Dot-path copy
 When the viewer is given a root path, each key MUST offer to copy its dot-path in the walker's syntax: dot notation for word characters and hyphens, `[n]` for array items, and `["…"]` for other keys. A copy MUST be confirmed through a polite live region. Without a root path, the viewer MUST NOT offer path copying.

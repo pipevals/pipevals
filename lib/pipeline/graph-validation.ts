@@ -168,7 +168,7 @@ export function validateGraph(nodes: GraphNode[], edges: GraphEdge[]): Validatio
     if (hasTooManyScores(node.config?.rubric)) {
       errors.push({
         code: "MAX_SCORES_EXCEEDED",
-        message: `Human review "${name}" has a rating with more than ${MAX_SCORES.toLocaleString("en-US")} scores`,
+        message: `Human review "${name}" has more than ${MAX_SCORES.toLocaleString("en-US")} scores and options`,
         nodeId: node.id,
       });
     }

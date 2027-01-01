@@ -23,6 +23,7 @@ import {
   type CopyState,
   type JsonContainer,
 } from "./json-value";
+import { useShown } from "./show-more";
 
 export interface JsonTreeProps {
   value: unknown;
@@ -49,8 +50,6 @@ export function JsonTree({ value, label, rootPath, defaultDepth = 2, className }
     copied,
     copy,
   };
-  const base = rootPath ?? "";
-
   return (
     <div
       className={cn(
@@ -59,22 +58,7 @@ export function JsonTree({ value, label, rootPath, defaultDepth = 2, className }
       )}
     >
       {isContainer(value) && sizeOf(value) > 0 ? (
-        <ul aria-label={label}>
-          {childrenOf(value).map(([segment, child]) => (
-            <JsonNode
-              key={String(segment)}
-              segment={segment}
-              value={child}
-              path={appendPath(base, segment)}
-              level={1}
-              siblings={{
-                size: sizeOf(value),
-                isArray: Array.isArray(value),
-              }}
-              ctx={ctx}
-            />
-          ))}
-        </ul>
+        <Entries value={value} path={rootPath ?? ""} level={1} ctx={ctx} label={label} />
       ) : (
         <p aria-label={label} className="px-1.5">
           <RootScalar value={value} />
@@ -82,6 +66,46 @@ export function JsonTree({ value, label, rootPath, defaultDepth = 2, className }
       )}
       <CopyAnnouncer copied={copied} />
     </div>
+  );
+}
+
+function Entries({
+  value,
+  path,
+  level,
+  ctx,
+  id,
+  label,
+  className,
+}: {
+  value: JsonContainer;
+  path: string;
+  level: number;
+  ctx: TreeContext;
+  id?: string;
+  label?: string;
+  className?: string;
+}) {
+  const size = sizeOf(value);
+  const { shown, more } = useShown(size, "entry");
+
+  return (
+    <>
+      <ul id={id} aria-label={label} className={className}>
+        {childrenOf(value, shown).map(([segment, child]) => (
+          <JsonNode
+            key={String(segment)}
+            segment={segment}
+            value={child}
+            path={appendPath(path, segment)}
+            level={level}
+            siblings={{ size, isArray: Array.isArray(value) }}
+            ctx={ctx}
+          />
+        ))}
+      </ul>
+      {more}
+    </>
   );
 }
 
@@ -183,22 +207,14 @@ function JsonNode({
         />
       </div>
       {branch && open && (
-        <ul id={groupId} className="ml-2 border-l border-border pl-1.5">
-          {childrenOf(value as JsonContainer).map(([childSegment, child]) => (
-            <JsonNode
-              key={String(childSegment)}
-              segment={childSegment}
-              value={child}
-              path={appendPath(path, childSegment)}
-              level={level + 1}
-              siblings={{
-                size: sizeOf(value as JsonContainer),
-                isArray: Array.isArray(value),
-              }}
-              ctx={ctx}
-            />
-          ))}
-        </ul>
+        <Entries
+          id={groupId}
+          value={value as JsonContainer}
+          path={path}
+          level={level + 1}
+          ctx={ctx}
+          className="ml-2 border-l border-border pl-1.5"
+        />
       )}
     </li>
   );

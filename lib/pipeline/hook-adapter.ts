@@ -72,10 +72,10 @@ async function createReviewTasks(
       "This review step's rubric can't be shown to a reviewer. Open the step in the editor, correct its rubric and deploy the pipeline again.",
     );
   }
-  // The page has a button for each score, and stops answering with too many.
+  // The page draws every score and option, and stops answering with too many.
   if (hasTooManyScores(config.rubric)) {
     throw new FatalError(
-      `This review step has a rating with more than ${MAX_SCORES.toLocaleString("en-US")} scores. Open the step in the editor, narrow the rating's range and deploy the pipeline again.`,
+      `This review step has more than ${MAX_SCORES.toLocaleString("en-US")} scores and options. Open the step in the editor, narrow its ratings or shorten its choices, and deploy the pipeline again.`,
     );
   }
   const reviewers = reviewerCount(config.requiredReviewers);

@@ -3,7 +3,7 @@
  * and the review page.
  */
 export const MAX_REVIEWERS = 100;
-/** For one rating. */
+/** For a whole rubric, with the options of its choices: the review page draws all of them. */
 export const MAX_SCORES = 10_000;
 /** Characters in one review. The step's output holds the reviews of all its reviewers. */
 export const MAX_REVIEW_LENGTH = 100_000;
@@ -32,10 +32,16 @@ export function scoreCount({ min, max }: { min?: unknown; max?: unknown }): numb
   return listLength(() => Number(max) - Number(min) + 1);
 }
 
-/** Whether a stored rubric has a rating with more scores than a page should show. */
+/** Whether a stored rubric has more scores and options than a page should show. */
 export function hasTooManyScores(rubric: unknown): boolean {
-  return (
-    Array.isArray(rubric) &&
-    rubric.some((field) => field?.type === "rating" && scoreCount(field) > MAX_SCORES)
-  );
+  if (!Array.isArray(rubric)) return false;
+  let total = 0;
+  for (const field of rubric) {
+    let answers = 0;
+    if (field?.type === "rating") answers = scoreCount(field);
+    if (field?.type === "select" && Array.isArray(field.options)) answers = field.options.length;
+    // A field without any still takes its place on the page.
+    total += Math.max(answers, 1);
+  }
+  return total > MAX_SCORES;
 }

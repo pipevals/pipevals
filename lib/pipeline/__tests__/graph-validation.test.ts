@@ -245,11 +245,25 @@ describe("validateGraph", () => {
       errors: [
         {
           code: "MAX_SCORES_EXCEEDED",
-          message: 'Human review "review" has a rating with more than 10,000 scores',
+          message: 'Human review "review" has more than 10,000 scores and options',
           nodeId: "review",
         },
       ],
     });
+  });
+
+  test("a review step whose ratings and choices have too many answers together is invalid", () => {
+    const options = Array.from({ length: 5_001 }, (_, i) => `option ${i}`);
+    const rubric = [
+      { name: "score", type: "rating", min: 1, max: 5_000 },
+      { name: "kind", type: "select", options },
+    ];
+    const save = (rubric: unknown[]) =>
+      validateGraph([{ ...node("review", "human_review"), config: { rubric } }], []);
+
+    expect(save(rubric).errors.map(({ code }) => code as string)).toEqual(["MAX_SCORES_EXCEEDED"]);
+    expect(save(rubric.slice(0, 1)).valid).toBe(true);
+    expect(save(rubric.slice(1)).valid).toBe(true);
   });
 
   test.each([

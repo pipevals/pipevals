@@ -415,7 +415,7 @@ describe("pipeline CRUD (PGlite integration)", () => {
       expect((await res.json()).details).toEqual([
         {
           code: "MAX_SCORES_EXCEEDED",
-          message: 'Human review "Check" has a rating with more than 10,000 scores',
+          message: 'Human review "Check" has more than 10,000 scores and options',
           nodeId: id,
         },
       ]);

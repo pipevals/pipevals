@@ -118,3 +118,33 @@ describe("a rating's range", () => {
     expect(stored().rubric).toEqual([{ name: "score", type: "rating", min: "1", max: 20_000 }]);
   });
 });
+
+describe("a whole rubric", () => {
+  const LIMIT = "All fields together can have at most 10,000 scores and options";
+
+  test("says when its ratings and choices have too many answers together", async () => {
+    await open({
+      rubric: [
+        { name: "score", type: "rating", min: 1, max: 9_998 },
+        { name: "kind", type: "select", options: ["a", "b"] },
+      ],
+    });
+    expect(screen.queryByText(LIMIT)).toBeNull();
+
+    const options = screen.getByPlaceholderText("option1, option2, option3");
+    type(options, "a, b, c");
+    expect(screen.getByText(LIMIT)).toBeInTheDocument();
+    type(options, "a");
+    expect(screen.queryByText(LIMIT)).toBeNull();
+  });
+
+  test("says so for a choice that has too many alone", async () => {
+    await open({ rubric: [{ name: "kind", type: "select", options: Array(10_001).fill("a") }] });
+    expect(screen.getByText(LIMIT)).toBeInTheDocument();
+  });
+
+  test("leaves it to the rating when one alone has too many", async () => {
+    await openRating(1, 10_001);
+    expect(screen.queryByText(LIMIT)).toBeNull();
+  });
+});

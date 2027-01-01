@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { MAX_REVIEWERS, MAX_SCORES, scoreCount } from "./human-review-limits";
+import { hasTooManyScores, MAX_REVIEWERS } from "./human-review-limits";
 
 export const apiRequestConfigSchema = z.object({
   type: z.literal("api_request"),
@@ -46,15 +46,13 @@ export const metricCaptureConfigSchema = z.object({
 });
 
 export const rubricFieldSchema = z.discriminatedUnion("type", [
-  z
-    .object({
-      name: z.string(),
-      type: z.literal("rating"),
-      min: z.number(),
-      max: z.number(),
-      label: z.string().optional(),
-    })
-    .refine((rating) => scoreCount(rating) <= MAX_SCORES),
+  z.object({
+    name: z.string(),
+    type: z.literal("rating"),
+    min: z.number(),
+    max: z.number(),
+    label: z.string().optional(),
+  }),
   z.object({ name: z.string(), type: z.literal("boolean"), label: z.string() }),
   z.object({
     name: z.string(),
@@ -73,7 +71,7 @@ export const rubricFieldSchema = z.discriminatedUnion("type", [
 export const humanReviewConfigSchema = z.object({
   type: z.literal("human_review"),
   display: z.record(z.string(), z.string()),
-  rubric: z.array(rubricFieldSchema),
+  rubric: z.array(rubricFieldSchema).refine((rubric) => !hasTooManyScores(rubric)),
   requiredReviewers: z.number().int().positive().max(MAX_REVIEWERS),
 });
 

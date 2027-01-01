@@ -222,7 +222,7 @@ The system SHALL render a config panel for `human_review` nodes with three secti
 - For `text`: optional placeholder
 - For `select`: a comma-separated list of options
 
-Users MUST be able to add new rubric fields and remove existing ones.
+Users MUST be able to add new rubric fields and remove existing ones. When the fields have more than 10,000 scores and options together, and no rating has as many alone, the section MUST show a message with that limit.
 
 **Reviewers section**: A number input for `requiredReviewers` that takes 1 to 100. A higher number that is already stored MUST show as it is until the user changes it.
 
@@ -235,6 +235,11 @@ Users MUST be able to add new rubric fields and remove existing ones.
 
 - **WHEN** a user enters 50100 as the max of a rating whose min is 1
 - **THEN** the max stays 50100, and both inputs are marked as invalid with a message that a rating can have at most 10,000 scores
+
+#### Scenario: Too many answers together
+
+- **WHEN** a rubric has a rating of 9,998 scores and a user enters a third option for its choice
+- **THEN** the section says that all fields together can have at most 10,000 scores and options
 
 #### Scenario: Move a rating's range
 

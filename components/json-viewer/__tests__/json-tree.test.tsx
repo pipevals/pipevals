@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithProviders } from "@/components/__tests__/render-with-providers";
 import { apiRequestOutput, generateOutput, judgeOutput } from "@/lib/lab/fixtures";
@@ -121,5 +121,48 @@ describe("JsonTree", () => {
   test("shows a scalar root as one value", () => {
     renderWithProviders(<JsonTree value={null} label="Output" />);
     expect(screen.getByLabelText("Output")).toHaveTextContent("null");
+  });
+
+  describe("with many entries", () => {
+    const rows = (name: string) =>
+      within(screen.getByRole("list", { name })).getAllByRole("listitem").length;
+
+    test("shows the first 200, and 1,000 more with each click", async () => {
+      const user = userEvent.setup();
+      renderWithProviders(<JsonTree value={Array(1_500).fill(0)} label="Output" />);
+      expect(rows("Output")).toBe(200);
+
+      await user.click(
+        screen.getByRole("button", { name: "Show 1,000 more entries (200 of 1,500 shown)" }),
+      );
+      expect(rows("Output")).toBe(1_200);
+
+      await user.click(
+        screen.getByRole("button", { name: "Show 300 more entries (1,200 of 1,500 shown)" }),
+      );
+      expect(rows("Output")).toBe(1_500);
+      expect(screen.queryByRole("button", { name: /^Show/ })).toBeNull();
+    });
+
+    test("shows all of 200", () => {
+      const value = Object.fromEntries(Array.from({ length: 200 }, (_, i) => [`key${i}`, i]));
+      renderWithProviders(<JsonTree value={value} label="Output" />);
+      expect(rows("Output")).toBe(200);
+      expect(screen.queryByRole("button", { name: /^Show/ })).toBeNull();
+    });
+
+    test("opens a long list inside an object in the same way", async () => {
+      const user = userEvent.setup();
+      renderWithProviders(<JsonTree value={{ found: Array(201).fill(0) }} label="Output" />);
+      expect(rows("Output")).toBe(1);
+
+      await user.click(screen.getByRole("button", { name: "found" }));
+      expect(rows("Output")).toBe(201);
+
+      await user.click(
+        screen.getByRole("button", { name: "Show 1 more entry (200 of 201 shown)" }),
+      );
+      expect(rows("Output")).toBe(202);
+    });
   });
 });

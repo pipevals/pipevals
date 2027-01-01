@@ -17,8 +17,10 @@ export function isContainer(value: unknown): value is JsonContainer {
   return typeof value === "object" && value !== null;
 }
 
-export function childrenOf(value: JsonContainer): [PathSegment, unknown][] {
-  return Array.isArray(value) ? value.map((child, index) => [index, child]) : Object.entries(value);
+export function childrenOf(value: JsonContainer, limit = Infinity): [PathSegment, unknown][] {
+  return Array.isArray(value)
+    ? value.slice(0, limit).map((child, index) => [index, child])
+    : Object.entries(value).slice(0, limit);
 }
 
 export function sizeOf(value: JsonContainer): number {
@@ -44,7 +46,7 @@ function previewScalar(value: unknown, max: number): string {
 export function previewOf(value: JsonContainer, budget = 48): string {
   const parts: string[] = [];
   let used = 0;
-  for (const [key, child] of childrenOf(value)) {
+  for (const [key, child] of childrenOf(value, budget)) {
     const part = Array.isArray(value)
       ? previewScalar(child, 16)
       : `${key}: ${previewScalar(child, 16)}`;

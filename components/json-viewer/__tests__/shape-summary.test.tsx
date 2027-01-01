@@ -60,6 +60,50 @@ describe("detectShape", () => {
   ])("falls back for %s", (_name, value) => {
     expect(detectShape(value).kind).toBe("unknown");
   });
+
+  // A summary draws all of its value at once, and the tree only a part.
+  describe("for a long value", () => {
+    const numbers = (count: number) =>
+      Object.fromEntries(Array.from({ length: count }, (_, i) => [`key${i}`, i]));
+    const reviews = (count: number, scores: number) =>
+      Array.from({ length: count }, () => ({ scores: numbers(scores) }));
+
+    test.each([
+      ["structured output", "ai-object", (n: number) => ({ object: numbers(n), usage: {} })],
+      [
+        "structured output with one large object",
+        "ai-object",
+        (n: number) => ({ object: { found: numbers(n - 1) }, usage: {} }),
+      ],
+      ["metrics", "metrics", (n: number) => ({ metrics: numbers(n) })],
+      ["mean scores", "human-review", (n: number) => ({ reviews: [], scores: numbers(n) })],
+      [
+        "reviews",
+        "human-review",
+        (n: number) => ({ reviews: reviews(10, n / 10 - 1), scores: {} }),
+      ],
+    ])("summarises %s of 2,000 rows, and no more", (_name, kind, value) => {
+      expect(detectShape(value(2_000)).kind as string).toBe(kind);
+      expect(detectShape(value(2_010)).kind).toBe("unknown");
+    });
+
+    test("summarises structured output with a long list, which shows a part itself", () => {
+      const object = { found: Array(50_000).fill(0) };
+      expect(detectShape({ object, usage: {} }).kind).toBe("ai-object");
+    });
+
+    test.each([
+      [
+        "structured output",
+        "ai-object",
+        (half: string) => ({ object: { question: half, answer: half }, usage: {} }),
+      ],
+      ["an error", "error", (half: string) => ({ name: "Error", message: half, stack: half })],
+    ])("summarises %s with 50,000 characters, and no more", (_name, kind, value) => {
+      expect(detectShape(value("a".repeat(25_000))).kind as string).toBe(kind);
+      expect(detectShape(value("a".repeat(25_001))).kind).toBe("unknown");
+    });
+  });
 });
 
 describe("parseBlocks", () => {
@@ -175,6 +219,57 @@ describe("ShapeSummary", () => {
     );
 
     expect(screen.getByRole("list", { name: "Trigger payload" })).toBeInTheDocument();
+  });
+
+  describe("with a long text", () => {
+    const text = "word ".repeat(23_000).trimEnd();
+    const shownText = () => screen.getAllByText(/^word/)[0].textContent ?? "";
+
+    test("shows the first 50,000 characters, and 50,000 more with each click", async () => {
+      const user = userEvent.setup();
+      renderWithProviders(<ShapeSummary value={text} label="Answer" clampText={false} />);
+      expect(shownText()).toBe(text.slice(0, 50_000));
+
+      await user.click(
+        screen.getByRole("button", {
+          name: "Show 50,000 more characters (50,000 of 114,999 shown)",
+        }),
+      );
+      expect(shownText()).toBe(text.slice(0, 100_000));
+
+      await user.click(
+        screen.getByRole("button", {
+          name: "Show 14,999 more characters (100,000 of 114,999 shown)",
+        }),
+      );
+      expect(shownText()).toBe(text);
+      expect(screen.queryByRole("button", { name: /^Show/ })).toBeNull();
+    });
+
+    test("draws only the beginning while it's folded", async () => {
+      const user = userEvent.setup();
+      renderWithProviders(<ShapeSummary value={text} label="Answer" />);
+      expect(shownText().length).toBeLessThanOrEqual(5_000);
+
+      await user.click(
+        screen.getByRole("button", { name: "Show the first 50,000 of 114,999 characters" }),
+      );
+      expect(shownText()).toBe(text.slice(0, 50_000));
+      expect(
+        screen.getByRole("button", {
+          name: "Show 50,000 more characters (50,000 of 114,999 shown)",
+        }),
+      ).toBeInTheDocument();
+
+      await user.click(screen.getByRole("button", { name: "Show less" }));
+      expect(shownText().length).toBeLessThanOrEqual(5_000);
+    });
+
+    test("never ends a part inside a character", () => {
+      const value = `${"a".repeat(49_999)}😀 and more`;
+      renderWithProviders(<ShapeSummary value={value} label="Answer" clampText={false} />);
+      expect(screen.getByText(/^a+/).textContent).toBe("a".repeat(49_999));
+    });
   });
 
   test("says when there's no value", () => {

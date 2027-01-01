@@ -113,7 +113,7 @@ The system SHALL store step results with an id, run_id (foreign key to pipeline_
 - **THEN** the `awaiting_review` step result becomes `failed` with completed_at set, and the `completed` one is unchanged
 
 ### Requirement: Graph validation
-The system SHALL validate a pipeline graph before allowing saves. Trigger nodes and the edges connected to them MUST be excluded from validation. The remaining graph MUST NOT contain cycles, MUST NOT exceed 50 nodes, and MUST NOT contain edges that reference a node missing from the graph. Every condition node MUST have outgoing edges with at least two distinct non-null source_handles. A human_review node MUST NOT ask for more than 100 reviewers or have a rating with more than 10,000 scores. Any node without incoming edges (after trigger edges are excluded) is an entry node; a node MUST NOT be rejected for having no incoming edges. Any violation MUST reject the save.
+The system SHALL validate a pipeline graph before allowing saves. Trigger nodes and the edges connected to them MUST be excluded from validation. The remaining graph MUST NOT contain cycles, MUST NOT exceed 50 nodes, and MUST NOT contain edges that reference a node missing from the graph. Every condition node MUST have outgoing edges with at least two distinct non-null source_handles. A human_review node MUST NOT ask for more than 100 reviewers or have a rubric with more than 10,000 scores and options. Any node without incoming edges (after trigger edges are excluded) is an entry node; a node MUST NOT be rejected for having no incoming edges. Any violation MUST reject the save.
 
 #### Scenario: Reject cycle
 - **WHEN** a user adds an edge that creates a cycle (A → B → C → A)
@@ -127,8 +127,8 @@ The system SHALL validate a pipeline graph before allowing saves. Trigger nodes 
 - **WHEN** a human_review node's config has `requiredReviewers: 101`
 - **THEN** the system rejects the save with a validation error naming the node and the limit of 100
 
-#### Scenario: Rating with too many scores
-- **WHEN** a human_review node's rubric has a rating with `min: 1` and `max: 10001`
+#### Scenario: Too many scores and options
+- **WHEN** a human_review node's rubric has a rating with `min: 1` and `max: 10001`, or a rating of 5,000 scores and a choice of 5,001 options
 - **THEN** the system rejects the save with a validation error naming the node and the limit of 10,000
 
 #### Scenario: Edge to a missing node

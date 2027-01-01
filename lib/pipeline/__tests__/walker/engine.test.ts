@@ -827,7 +827,19 @@ describe("human review (hookAdapter)", () => {
     const fine = { name: "tone", type: "rating", min: 1, max: 5 };
     await expectRefusal(
       { rubric: [fine, { name: "score", type: "rating", min, max }] },
-      "This review step has a rating with more than 10,000 scores. Open the step in the editor, narrow the rating's range and deploy the pipeline again.",
+      "This review step has more than 10,000 scores and options. Open the step in the editor, narrow its ratings or shorten its choices, and deploy the pipeline again.",
+    );
+  });
+
+  test("fails before it asks for a review with too many scores and options together", async () => {
+    await expectRefusal(
+      {
+        rubric: [
+          { name: "score", type: "rating", min: 1, max: 5_000 },
+          { name: "kind", type: "select", options: Array(5_001).fill("a") },
+        ],
+      },
+      "This review step has more than 10,000 scores and options. Open the step in the editor, narrow its ratings or shorten its choices, and deploy the pipeline again.",
     );
   });
 

@@ -14,12 +14,12 @@ The system SHALL define a `HumanReviewConfig` type with the following fields:
 - `requiredReviewers`: a positive integer up to 100 (default 1) specifying how many reviewers must submit before the step completes
 
 `RubricField` SHALL be a discriminated union with four variants:
-- `{ name: string; type: "rating"; min: number; max: number; label?: string }` — numeric rating scale with at most 10,000 scores
+- `{ name: string; type: "rating"; min: number; max: number; label?: string }` — numeric rating scale
 - `{ name: string; type: "boolean"; label: string }` — yes/no toggle
 - `{ name: string; type: "text"; label?: string; placeholder?: string }` — freeform text
 - `{ name: string; type: "select"; label?: string; options: string[] }` — dropdown selection
 
-Each rubric field's `name` MUST be unique within the rubric array.
+Each rubric field's `name` MUST be unique within the rubric array. A rubric MUST NOT have more than 10,000 scores and options, counted over all of its fields; a field without any counts as one.
 
 #### Scenario: Valid human review config
 
@@ -46,7 +46,7 @@ The step output SHALL remain identical: `{ reviews: [...], scores: { ... } }` wi
 
 A rubric with a value of a kind that the review page can't show MUST fail the step before it creates a task, because nobody could send the review and the run would never end. The step MUST NOT be retried then, and its error MUST say how to correct the rubric. A rubric MUST NOT be refused only because it differs from `RubricField`.
 
-A step that asks for more than 100 reviewers MUST fail in the same way, before it makes a list of them, and its error MUST say how to lower the number. So MUST a step with a rating of more than 10,000 scores, because the review page has a button for each; its error MUST say to narrow the range. And so MUST a step whose rubric and display data have more than 2 MB, or more than 20 MB for all its reviewers together, because each reviewer's task keeps its own copy.
+A step that asks for more than 100 reviewers MUST fail in the same way, before it makes a list of them, and its error MUST say how to lower the number. So MUST a step whose rubric has more than 10,000 scores and options, because the review page draws all of them; its error MUST say to narrow the ratings or shorten the choices. And so MUST a step whose rubric and display data have more than 2 MB, or more than 20 MB for all its reviewers together, because each reviewer's task keeps its own copy.
 
 #### Scenario: Single reviewer completes review
 
@@ -68,10 +68,10 @@ A step that asks for more than 100 reviewers MUST fail in the same way, before i
 - **WHEN** a `human_review` step is reached whose stored `rubric` is a text, or has a select field whose `options` are not a list
 - **THEN** no task is created, the step and the run fail, and the step's error says to correct the rubric in the editor and deploy the pipeline again
 
-#### Scenario: Rating with too many scores
+#### Scenario: Too many scores and options
 
-- **WHEN** a `human_review` step is reached whose stored `rubric` has a rating from 1 to 10,001, or from `"1"` to `"10001"`
-- **THEN** no task is created, the step and the run fail, and the step's error says to narrow the rating's range in the editor and deploy the pipeline again
+- **WHEN** a `human_review` step is reached whose stored `rubric` has a rating from 1 to 10,001, or from `"1"` to `"10001"`, or a rating of 5,000 scores and a choice of 5,001 options
+- **THEN** no task is created, the step and the run fail, and the step's error says to narrow the ratings or shorten the choices in the editor and deploy the pipeline again
 
 #### Scenario: More than 100 reviewers
 

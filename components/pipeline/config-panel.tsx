@@ -9,7 +9,7 @@ import { ApiRequestFields } from "./api-request-fields";
 import { SandboxFields } from "./sandbox-fields";
 import { portRegistry } from "@/lib/pipeline/steps/ports";
 import { formatExpressionError, parse } from "@/lib/pipeline/expression";
-import { MAX_REVIEWERS, MAX_SCORES, scoreCount } from "@/lib/pipeline/human-review-limits";
+import { hasTooManyScores, MAX_REVIEWERS, MAX_SCORES } from "@/lib/pipeline/human-review-limits";
 import type { StepType } from "@/lib/pipeline/types";
 import type { GatewayModel } from "@/lib/pipeline/types";
 import type {
@@ -304,10 +304,9 @@ function RatingRange({
   onUpdate: (r: Partial<Rating>) => void;
 }) {
   const id = useId();
-  const error =
-    scoreCount(rating) > MAX_SCORES
-      ? `A rating can have at most ${MAX_SCORES.toLocaleString("en-US")} scores`
-      : null;
+  const error = hasTooManyScores([rating])
+    ? `A rating can have at most ${MAX_SCORES.toLocaleString("en-US")} scores`
+    : null;
   const validity = { invalid: !!error, describedBy: error ? `${id}-error` : undefined };
 
   return (
@@ -345,6 +344,10 @@ function HumanReviewFields({
   onUpdate: (c: Partial<HumanReviewConfig>) => void;
 }) {
   const rubric = config.rubric ?? [];
+  // A rating with too many scores by itself says so beside its range.
+  const tooManyTogether =
+    hasTooManyScores(rubric) &&
+    !rubric.some((field) => field.type === "rating" && hasTooManyScores([field]));
 
   function updateRubricField(index: number, patch: Partial<RubricField>) {
     const next = [...rubric];
@@ -489,6 +492,12 @@ function HumanReviewFields({
               )}
             </div>
           ))}
+          {tooManyTogether && (
+            <p className="text-[11px] text-destructive">
+              All fields together can have at most {MAX_SCORES.toLocaleString("en-US")} scores and
+              options
+            </p>
+          )}
           <button
             type="button"
             onClick={addRubricField}
