@@ -10,6 +10,7 @@ import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import type * as schema from "./db/schema";
 import { apikey } from "./db/auth-schema";
 import { guestRole, createGuestHooks } from "./auth-guest";
+import { onlyOpenRoutes } from "./auth-routes";
 import { SITE_TRUSTED_ORIGINS } from "./app-hosts";
 import { createAutoInviteHook } from "./auto-invite";
 
@@ -109,5 +110,7 @@ export function createAuth(
       body: { ...params.body, role: "guest" as const },
     });
 
-  return auth;
+  const handler = onlyOpenRoutes(auth.handler, { passwords });
+  // `fetch` is the library's second name for its handler.
+  return { ...auth, handler, fetch: handler };
 }

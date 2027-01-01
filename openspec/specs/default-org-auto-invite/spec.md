@@ -45,16 +45,16 @@ If the default organization does not exist in the database (e.g., seed was not r
 - **THEN** the hook SHALL log a warning and the user SHALL be created successfully without a membership row
 
 ### Requirement: Custom guest role with minimal permissions
-The organization plugin SHALL define a `guest` role using Better Auth's static access control (`ac`) system. The library's own roles `owner`, `admin` and `member` MUST keep their rights beside it. The `guest` role SHALL have read-only permission on the `organization` resource only — no access to `member` or `invitation` resources.
+The organization plugin SHALL define a `guest` role using Better Auth's static access control (`ac`) system. The library's own roles `owner`, `admin` and `member` MUST keep their rights beside it. The `guest` role SHALL have no permission on the `organization`, `member` and `invitation` resources. What a guest sees of an organization SHALL come from the app's own pages and API.
 
 #### Scenario: Guest user attempts any privileged org API call
-- **WHEN** a user with `role = "guest"` calls a Better Auth client API that requires member or invitation permissions (e.g. `inviteMember`, `listMembers`, `updateMemberRole`, `removeMember`)
-- **THEN** the API SHALL reject the request due to insufficient permissions
+- **WHEN** the server calls one of Better Auth's organization calls that require member or invitation permissions (e.g. `inviteMember`, `updateMemberRole`, `removeMember`) with the session of a user with `role = "guest"`
+- **THEN** the API SHALL reject the call due to insufficient permissions
 
 #### Scenario: Owner removes a member
 - **WHEN** the server calls Better Auth's `removeMember` with the session of an organization's `owner` or `admin`
 - **THEN** the member SHALL be removed
 
-#### Scenario: Guest user reads organization
-- **WHEN** a user with `role = "guest"` calls a Better Auth client API that requires organization read permission (e.g. `getFullOrganization`, setting active org)
-- **THEN** the API SHALL allow the request
+#### Scenario: Guest user asks who else is in the organization
+- **WHEN** a user with `role = "guest"` requests any route under `/api/auth`
+- **THEN** the answer names no other member, neither by name nor by mail address

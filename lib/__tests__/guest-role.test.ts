@@ -1,204 +1,81 @@
 import { beforeAll, describe, expect, test } from "bun:test";
-import { setupAppAuth } from "@/lib/pipeline/__tests__/api/setup";
+import { eq } from "drizzle-orm";
+import { member } from "@/lib/db/schema";
+import { setupAppAuth, type TestDb } from "@/lib/pipeline/__tests__/api/setup";
 
 const BASE = "http://test.local";
 
-function orgUrl(endpoint: string) {
-  return `${BASE}/api/auth/organization/${endpoint}`;
-}
-
-let guestCookie: string;
-let guestOrgId: string;
-let guestUserId: string;
-let ownerCookie: string;
-let handler: (req: Request) => Promise<Response>;
+let app: TestDb;
+let organizationId: string;
 
 beforeAll(async () => {
-  const { auth, test: t } = await setupAppAuth(BASE);
-
-  handler = (req) => auth.handler(req);
-
-  // --- Setup guest user + org ---
-  const guestUser = await t.saveUser(t.createUser({ email: "guest@test.com" }));
-  const guestOrg = await t.saveOrganization!(t.createOrganization!({ name: "Guest Org" }));
-  guestOrgId = guestOrg.id as string;
-  guestUserId = guestUser.id;
-  await t.addMember!({
-    userId: guestUser.id,
-    organizationId: guestOrgId,
-    role: "guest",
-  });
-  const guestLogin = await t.login({ userId: guestUser.id });
-  guestCookie = guestLogin.headers.get("cookie")!;
-  await auth.api.setActiveOrganization({
-    headers: guestLogin.headers,
-    body: { organizationId: guestOrgId },
-  });
-
-  // --- Setup owner user + org ---
-  const ownerUser = await t.saveUser(t.createUser({ email: "owner@test.com" }));
-  const ownerOrg = await t.saveOrganization!(t.createOrganization!({ name: "Owner Org" }));
-  const ownerOrgId = ownerOrg.id as string;
-  await t.addMember!({
-    userId: ownerUser.id,
-    organizationId: ownerOrgId,
-    role: "owner",
-  });
-  const ownerLogin = await t.login({ userId: ownerUser.id });
-  ownerCookie = ownerLogin.headers.get("cookie")!;
-  await auth.api.setActiveOrganization({
-    headers: ownerLogin.headers,
-    body: { organizationId: ownerOrgId },
-  });
+  app = await setupAppAuth(BASE);
+  const { test: make } = app;
+  const org = await make.saveOrganization!(make.createOrganization!({ name: "Demo" }));
+  organizationId = org.id as string;
 });
 
-describe("guest role: whitelisted endpoints (should succeed)", () => {
-  test("set-active returns 200", async () => {
-    const res = await handler(
-      new Request(orgUrl("set-active"), {
-        method: "POST",
-        headers: {
-          cookie: guestCookie,
-          "content-type": "application/json",
-        },
-        body: JSON.stringify({ organizationId: guestOrgId }),
-      }),
-    );
-    expect(res.status).toBe(200);
+/** A member with a key and the organization open, as the settings page leaves them. */
+async function memberWithKey() {
+  const { auth, test: make } = app;
+  const { id: userId } = await make.saveUser(make.createUser({}));
+  await make.addMember!({ userId, organizationId, role: "member" });
+  const { headers } = await make.login({ userId });
+  await auth.api.setActiveOrganization({ headers, body: { organizationId } });
+  const { id: keyId } = await auth.api.createApiKey({ headers, body: { name: "CI" } });
+  return { userId, headers, keyId };
+}
+
+const ask = (route: string, body: object, headers: Headers) =>
+  app.auth.handler(
+    new Request(`${BASE}/api/auth${route}`, {
+      method: "POST",
+      headers: {
+        cookie: headers.get("cookie")!,
+        origin: BASE,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify(body),
+    }),
+  );
+
+type Person = Awaited<ReturnType<typeof memberWithKey>>;
+
+describe.each<[who: string, status: number, become: (person: Person) => Promise<unknown>]>([
+  ["a member", 200, async () => {}],
+  [
+    "a member who became a guest",
+    403,
+    ({ userId }) => app.db.update(member).set({ role: "guest" }).where(eq(member.userId, userId)),
+  ],
+  [
+    "a member who was removed",
+    403,
+    ({ userId }) => app.db.delete(member).where(eq(member.userId, userId)),
+  ],
+  [
+    "somebody without an open organization",
+    403,
+    ({ headers }) =>
+      app.auth.api.setActiveOrganization({ headers, body: { organizationId: null } }),
+  ],
+])("%s", (_who, status, become) => {
+  let person: Person;
+
+  beforeAll(async () => {
+    person = await memberWithKey();
+    await become(person);
   });
 
-  test("get-full-organization returns 200", async () => {
-    const res = await handler(
-      new Request(orgUrl("get-full-organization"), {
-        headers: { cookie: guestCookie },
-      }),
-    );
-    expect(res.status).toBe(200);
+  const verb = status === 200 ? "may" : "may not";
+
+  test(`${verb} make an API key`, async () => {
+    const answer = await ask("/api-key/create", { name: "Another" }, person.headers);
+    expect(answer.status).toBe(status);
   });
 
-  test("list returns 200", async () => {
-    const res = await handler(
-      new Request(orgUrl("list"), {
-        headers: { cookie: guestCookie },
-      }),
-    );
-    expect(res.status).toBe(200);
-  });
-});
-
-describe("guest role: whitelisted read endpoints (should succeed)", () => {
-  test("get-active-member returns 200", async () => {
-    const res = await handler(
-      new Request(orgUrl("get-active-member"), {
-        headers: { cookie: guestCookie },
-      }),
-    );
-    expect(res.status).toBe(200);
-  });
-
-  test("get-active-member-role returns 200", async () => {
-    const res = await handler(
-      new Request(orgUrl("get-active-member-role"), {
-        headers: { cookie: guestCookie },
-      }),
-    );
-    expect(res.status).toBe(200);
-  });
-});
-
-describe("guest role: non-whitelisted read endpoints (should 403)", () => {
-  test("list-members is blocked", async () => {
-    const res = await handler(
-      new Request(orgUrl("list-members"), {
-        headers: { cookie: guestCookie },
-      }),
-    );
-    expect(res.status).toBe(403);
-  });
-
-  test("list-invitations is blocked", async () => {
-    const res = await handler(
-      new Request(orgUrl("list-invitations"), {
-        headers: { cookie: guestCookie },
-      }),
-    );
-    expect(res.status).toBe(403);
-  });
-});
-
-describe("guest role: write endpoints (should 403)", () => {
-  test("create-invitation is blocked", async () => {
-    const res = await handler(
-      new Request(orgUrl("invite-member"), {
-        method: "POST",
-        headers: {
-          cookie: guestCookie,
-          "content-type": "application/json",
-        },
-        body: JSON.stringify({
-          email: "someone@test.com",
-          role: "member",
-          organizationId: guestOrgId,
-        }),
-      }),
-    );
-    expect(res.status).toBe(403);
-  });
-
-  test("remove-member is blocked", async () => {
-    const res = await handler(
-      new Request(orgUrl("remove-member"), {
-        method: "POST",
-        headers: {
-          cookie: guestCookie,
-          "content-type": "application/json",
-        },
-        body: JSON.stringify({ memberIdOrEmail: guestUserId }),
-      }),
-    );
-    expect(res.status).toBe(403);
-  });
-
-  test("update-member-role is blocked", async () => {
-    const res = await handler(
-      new Request(orgUrl("update-member-role"), {
-        method: "POST",
-        headers: {
-          cookie: guestCookie,
-          "content-type": "application/json",
-        },
-        body: JSON.stringify({ memberId: guestUserId, role: "member" }),
-      }),
-    );
-    expect(res.status).toBe(403);
-  });
-});
-
-describe("non-guest member: same endpoints succeed (sanity check)", () => {
-  test("list-members returns 200", async () => {
-    const res = await handler(
-      new Request(orgUrl("list-members"), {
-        headers: { cookie: ownerCookie },
-      }),
-    );
-    expect(res.status).toBe(200);
-  });
-
-  test("get-full-organization returns 200", async () => {
-    const res = await handler(
-      new Request(orgUrl("get-full-organization"), {
-        headers: { cookie: ownerCookie },
-      }),
-    );
-    expect(res.status).toBe(200);
-  });
-
-  test("get-active-member returns 200", async () => {
-    const res = await handler(
-      new Request(orgUrl("get-active-member"), {
-        headers: { cookie: ownerCookie },
-      }),
-    );
-    expect(res.status).toBe(200);
+  test(`${verb} revoke one`, async () => {
+    const answer = await ask("/api-key/delete", { keyId: person.keyId }, person.headers);
+    expect(answer.status).toBe(status);
   });
 });

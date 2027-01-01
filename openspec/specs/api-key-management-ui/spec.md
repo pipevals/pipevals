@@ -69,6 +69,17 @@ The system SHALL provide a revoke action for each key accessible via a dropdown 
 - **WHEN** a user selects "Revoke" and then clicks Cancel in the AlertDialog
 - **THEN** the key is not deleted and remains in the table
 
+### Requirement: Guests can't change API keys
+The system SHALL refuse with 403 a request to create or revoke an API key from a user whose role in the active organization is `guest`, who is no longer a member of it, or whose session has no active organization.
+
+#### Scenario: A guest creates a key
+- **WHEN** a guest sends the request that the "Create" button sends
+- **THEN** the system returns 403 and creates no key
+
+#### Scenario: No page opened yet
+- **WHEN** a user who has signed in, and whose session has no active organization yet, sends that request
+- **THEN** the system returns 403 and creates no key
+
 ### Requirement: Auth client API key plugin
 The system SHALL add the `apiKeyClient` plugin to the auth client in `lib/auth-client.ts` so that `authClient.apiKey.create()`, `.list()`, and `.delete()` are available to client components.
 

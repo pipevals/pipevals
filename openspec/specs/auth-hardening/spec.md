@@ -1,9 +1,28 @@
 # auth-hardening Specification
 
 ## Purpose
-Harden the Better Auth setup with rate limiting, secret length validation, organization plugin limits and tree-shaken plugin imports, and keep the values of a failed query, such as a session token, out of the log.
+Harden the Better Auth setup with a list of open routes, rate limiting, secret length validation, organization plugin limits and tree-shaken plugin imports, and keep the values of a failed query, such as a session token, out of the log.
 
 ## Requirements
+
+### Requirement: Only the routes that the app uses are open
+Better Auth and its plugins mount their routes whether or not the app calls them. The handler at `/api/auth` SHALL answer only on the routes that the app's pages call, and where GitHub and the library send people: `/sign-in/social`, `/callback/github`, `/error`, `/sign-out`, `/api-key/list`, `/api-key/create` and `/api-key/delete`. Outside production it SHALL also answer on `/sign-in/email`. Every other path MUST get 404, and the library MUST NOT see the request.
+
+#### Scenario: A page calls the library
+- **WHEN** a page uses a call of the auth client
+- **THEN** the call's route is on the list
+
+#### Scenario: Another route of the library
+- **WHEN** anyone, signed in or not, requests a route that isn't on the list, such as `/api/auth/update-user`
+- **THEN** the system returns 404
+
+#### Scenario: A path that isn't spelled as in the list
+- **WHEN** a request's path names an open route with an escaped letter, a second slash or a slash at its end
+- **THEN** the system returns 404
+
+#### Scenario: The server's own calls
+- **WHEN** the server calls the library itself, through `auth.api`
+- **THEN** the list does not apply
 
 ### Requirement: Auth rate limiting
 The system SHALL enforce rate limiting on all Better Auth endpoints. The rate limiter MUST allow a maximum of 10 requests per 60-second window per IP address. The rate limiter MUST use in-memory storage.
