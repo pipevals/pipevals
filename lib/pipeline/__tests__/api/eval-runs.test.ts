@@ -3,8 +3,8 @@ import {
   setupMocks,
   setActiveHeaders,
   createAuthenticatedUser,
-  createGuestInOrg,
   createApiKeyForUser,
+  createGuestApiKeyHeaders,
   type TestContext,
 } from "./setup";
 import { eq } from "drizzle-orm";
@@ -361,9 +361,7 @@ describe("eval run API (PGlite integration)", () => {
       });
 
       test("403 for a guest's API key", async () => {
-        const guest = await createGuestInOrg(ctx.organizationId);
-        const { apiKeyHeaders } = await createApiKeyForUser(guest.headers);
-        setActiveHeaders(apiKeyHeaders);
+        setActiveHeaders(await createGuestApiKeyHeaders(ctx.organizationId));
 
         const res = await triggerEvalRun(
           postJson(`/api/pipelines/${pipelineId}/eval-runs`, { datasetId }),

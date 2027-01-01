@@ -1,78 +1,51 @@
 import { PGlite } from "@electric-sql/pglite";
+import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { organization, admin, testUtils } from "better-auth/plugins";
-import { apiKey } from "@better-auth/api-key";
 import type { TestHelpers } from "better-auth/plugins";
 import * as schema from "@/lib/db/schema";
-import { createAuth as createAppAuth } from "@/lib/create-auth";
+import { createAuth } from "@/lib/create-auth";
 import { runMigrations } from "@/lib/__tests__/run-migrations";
 
 type DrizzleDb = ReturnType<typeof drizzle<typeof schema>>;
 
-const secret = "test-secret-at-least-32-characters-long";
+type TestAuth = ReturnType<typeof createAuth>;
 
-function createAuth(db: DrizzleDb, baseURL = "http://localhost:3000") {
-  return betterAuth({
+export type TestDb = { pg: PGlite; db: DrizzleDb; auth: TestAuth; test: TestHelpers };
+
+/**
+ * The app's own sign-in configuration on a new database. `test` writes people,
+ * organizations and sessions into that database. The app's configuration has
+ * no such helper, so a second one lends it. The app accepts its sessions,
+ * because both share a secret.
+ */
+export async function setupAppAuth(baseURL: string): Promise<TestDb> {
+  const pg = new PGlite();
+  const db = drizzle({ client: pg, schema });
+  await runMigrations(pg);
+
+  const secret = "test-secret-at-least-32-characters-long";
+  const auth = createAuth(db, { secret, baseURL, passwords: true });
+  const helper = betterAuth({
     secret,
     baseURL,
     database: drizzleAdapter(db, { provider: "pg" }),
-    plugins: [organization(), admin(), apiKey({ apiKeyHeaders: ["x-api-key"] }), testUtils()],
+    plugins: [organization(), admin(), testUtils()],
   });
+  const { test } = (await helper.$context) as { test: TestHelpers };
+  return { pg, db, auth, test };
 }
-
-type TestAuth = ReturnType<typeof createAuth>;
 
 // Module-level cache: Bun isolates modules per test file, so each file that
 // imports this module gets its own in-memory database. Within a single file,
 // repeated calls to setupTestDb() reuse the same instance to avoid redundant
 // migration and auth initialization overhead.
-const _cache = new Map<string, { pg: PGlite; db: DrizzleDb; auth: TestAuth; test: TestHelpers }>();
+let shared: Promise<TestDb> | undefined;
 
-export async function setupTestDb(): Promise<{
-  pg: PGlite;
-  db: DrizzleDb;
-  auth: TestAuth;
-  test: TestHelpers;
-}> {
-  const cacheKey = "default";
-  const cached = _cache.get(cacheKey);
-  if (cached) return cached;
-
-  const pg = new PGlite();
-  const db = drizzle({ client: pg, schema });
-  await runMigrations(pg);
-
-  const auth = createAuth(db);
-  const ctx = (await auth.$context) as { test: TestHelpers };
-  const test = ctx.test;
-
-  const result = { pg, db, auth, test };
-  _cache.set(cacheKey, result);
-  return result;
-}
-
-export type AppAuthContext = {
-  pg: PGlite;
-  db: DrizzleDb;
-  auth: ReturnType<typeof createAppAuth>;
-  test: TestHelpers;
-};
-
-/**
- * The app's own sign-in configuration on a new database. `test` writes people,
- * organizations and sessions into that database; the app's configuration has
- * no such helper, and accepts the sessions because both share a secret.
- */
-export async function setupAppAuth(baseURL: string): Promise<AppAuthContext> {
-  const pg = new PGlite();
-  const db = drizzle({ client: pg, schema });
-  await runMigrations(pg);
-
-  const auth = createAppAuth(db, { secret, baseURL, passwords: true });
-  const { test } = (await createAuth(db, baseURL).$context) as { test: TestHelpers };
-  return { pg, db, auth, test };
+export function setupTestDb(): Promise<TestDb> {
+  return (shared ??= setupAppAuth("http://localhost:3000"));
 }
 
 export interface TestContext {
@@ -269,4 +242,21 @@ export async function createApiKeyForUser(sessionHeaders: Headers): Promise<{
   apiKeyHeaders.set("x-api-key", key);
 
   return { key, apiKeyHeaders };
+}
+
+/**
+ * Headers with the API key of a guest. Guests can't make one, so this one made
+ * it as a member and became a guest afterwards.
+ */
+export async function createGuestApiKeyHeaders(organizationId: string): Promise<Headers> {
+  const { db } = await setupTestDb();
+  const { userId, headers } = await createMemberInOrg(organizationId);
+  const { apiKeyHeaders } = await createApiKeyForUser(headers);
+
+  const { member } = schema;
+  await db
+    .update(member)
+    .set({ role: "guest" })
+    .where(and(eq(member.userId, userId), eq(member.organizationId, organizationId)));
+  return apiKeyHeaders;
 }

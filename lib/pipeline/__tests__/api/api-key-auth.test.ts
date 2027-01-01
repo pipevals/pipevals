@@ -3,8 +3,8 @@ import {
   setupMocks,
   setActiveHeaders,
   createAuthenticatedUser,
-  createGuestInOrg,
   createApiKeyForUser,
+  createGuestApiKeyHeaders,
   type TestContext,
 } from "./setup";
 
@@ -127,10 +127,7 @@ describe("API key authentication", () => {
     });
 
     test("403 when API key user is a guest in the org", async () => {
-      const guest = await createGuestInOrg(owner.organizationId);
-      const { apiKeyHeaders: guestKeyHeaders } = await createApiKeyForUser(guest.headers);
-
-      setActiveHeaders(guestKeyHeaders);
+      setActiveHeaders(await createGuestApiKeyHeaders(owner.organizationId));
 
       const res = await triggerRun(postJson({ prompt: "test" }), runsParams(pipelineId));
       expect(res.status).toBe(403);

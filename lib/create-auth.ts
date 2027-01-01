@@ -2,6 +2,7 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 import { organization } from "better-auth/plugins/organization";
+import { defaultRoles } from "better-auth/plugins/organization/access";
 import { admin } from "better-auth/plugins/admin";
 import { apiKey } from "@better-auth/api-key";
 import { eq } from "drizzle-orm";
@@ -82,7 +83,8 @@ export function createAuth(
         allowUserToCreateOrganization: false,
         organizationLimit: 5,
         membershipLimit: 100,
-        roles: { guest: guestRole },
+        // These replace the library's roles, so its owner, admin and member are named too.
+        roles: { ...defaultRoles, guest: guestRole },
       }),
       admin(),
       apiKey({
