@@ -6,6 +6,7 @@ import {
   validateSecretName,
   validateSecretValue,
 } from "@/lib/api/secrets";
+import { readJson } from "@/lib/api/body";
 import { createSecret, listSecrets, SecretExistsError } from "@/lib/secrets/store";
 
 export async function GET() {
@@ -21,7 +22,9 @@ export async function POST(request: Request) {
   const access = await requireSecretsAccess(true);
   if ("error" in access) return access.error;
 
-  const body = await request.json().catch(() => null);
+  const json = await readJson(request);
+  if ("error" in json) return json.error;
+  const { body } = json;
   const invalid = validateSecretName(body?.name) ?? validateSecretValue(body?.value);
   if (invalid) return badRequest(invalid);
 

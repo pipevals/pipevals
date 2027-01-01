@@ -9,6 +9,7 @@ import {
 } from "@/lib/db/pipeline-schema";
 import type { PipelineNodeType } from "@/lib/pipeline/types";
 import { requireAuth } from "@/lib/api/auth";
+import { readJson } from "@/lib/api/body";
 import { getPipelinesForOrg } from "@/lib/api/pipelines";
 import { eq, and, or, isNull } from "drizzle-orm";
 import { slugify } from "@/lib/slugify";
@@ -32,7 +33,9 @@ export async function POST(request: Request) {
   if ("error" in authResult) return authResult.error;
   const { userId, organizationId } = authResult;
 
-  const parsed = createPipelineSchema.safeParse(await request.json());
+  const json = await readJson(request);
+  if ("error" in json) return json.error;
+  const parsed = createPipelineSchema.safeParse(json.body);
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.issues[0].message }, { status: 400 });
   }

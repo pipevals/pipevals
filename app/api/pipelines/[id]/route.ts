@@ -3,6 +3,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { pipelines, pipelineNodes, pipelineEdges } from "@/lib/db/pipeline-schema";
 import { requirePipeline } from "@/lib/api/auth";
+import { readJson } from "@/lib/api/body";
 import { validateGraph } from "@/lib/pipeline/graph-validation";
 import { validateNodeSlugs } from "@/lib/pipeline/validate-slugs";
 import { normalizeTriggerSchema } from "@/lib/pipeline/utils/trigger-schema";
@@ -83,7 +84,9 @@ export async function PUT(request: Request, { params }: RouteParams) {
   const result = await requirePipeline(id, { write: true });
   if ("error" in result) return result.error;
 
-  const parsed = updatePipelineSchema.safeParse(await request.json());
+  const json = await readJson(request);
+  if ("error" in json) return json.error;
+  const parsed = updatePipelineSchema.safeParse(json.body);
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.issues[0].message }, { status: 400 });
   }

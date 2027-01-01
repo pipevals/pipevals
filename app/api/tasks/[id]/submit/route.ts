@@ -3,6 +3,7 @@ import { eq, and } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { tasks, pipelines } from "@/lib/db/pipeline-schema";
 import { requireAuth } from "@/lib/api/auth";
+import { readJson } from "@/lib/api/body";
 import { validateRubricResponse } from "@/lib/pipeline/rubric-validation";
 import type { RubricField } from "@/lib/pipeline/types";
 import { resumeHook } from "workflow/api";
@@ -26,7 +27,9 @@ export async function POST(request: Request, { params }: RouteParams) {
     return NextResponse.json({ error: "Task not found" }, { status: 404 });
   }
 
-  const body = await request.json().catch(() => null);
+  const json = await readJson(request);
+  if ("error" in json) return json.error;
+  const { body } = json;
   if (!body || typeof body !== "object") {
     return NextResponse.json({ error: "Request body must be a JSON object" }, { status: 400 });
   }

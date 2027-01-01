@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { datasets, datasetItems } from "@/lib/db/pipeline-schema";
 import { requireAuth } from "@/lib/api/auth";
+import { readJson } from "@/lib/api/body";
 import { parsePagination, paginatedResponse } from "@/lib/api/pagination";
 import { validateItemsAgainstSchema } from "@/lib/api/validate-dataset-items";
 import { getDatasetsForOrg } from "@/lib/api/datasets";
@@ -10,7 +11,9 @@ export async function POST(request: Request) {
   const authResult = await requireAuth({ write: true });
   if ("error" in authResult) return authResult.error;
 
-  const body = await request.json().catch(() => null);
+  const json = await readJson(request);
+  if ("error" in json) return json.error;
+  const { body } = json;
   if (!body || typeof body.name !== "string" || !body.name.trim()) {
     return NextResponse.json({ error: "name is required" }, { status: 400 });
   }

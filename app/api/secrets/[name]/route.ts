@@ -5,6 +5,7 @@ import {
   secretsErrorResponse,
   validateSecretValue,
 } from "@/lib/api/secrets";
+import { readJson } from "@/lib/api/body";
 import { deleteSecret, updateSecret } from "@/lib/secrets/store";
 
 type RouteParams = { params: Promise<{ name: string }> };
@@ -17,7 +18,9 @@ export async function PUT(request: Request, { params }: RouteParams) {
   const access = await requireSecretsAccess(true);
   if ("error" in access) return access.error;
 
-  const body = await request.json().catch(() => null);
+  const json = await readJson(request);
+  if ("error" in json) return json.error;
+  const { body } = json;
   const invalid = validateSecretValue(body?.value);
   if (invalid) return badRequest(invalid);
 

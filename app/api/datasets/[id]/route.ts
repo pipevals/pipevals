@@ -3,6 +3,7 @@ import { asc, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { datasets, datasetItems } from "@/lib/db/pipeline-schema";
 import { requireDataset } from "@/lib/api/auth";
+import { readJson } from "@/lib/api/body";
 
 type RouteParams = { params: Promise<{ id: string }> };
 
@@ -25,7 +26,9 @@ export async function PUT(request: Request, { params }: RouteParams) {
   const result = await requireDataset(id, { write: true });
   if ("error" in result) return result.error;
 
-  const body = await request.json().catch(() => null);
+  const json = await readJson(request);
+  if ("error" in json) return json.error;
+  const { body } = json;
   if (!body) {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }

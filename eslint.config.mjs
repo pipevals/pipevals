@@ -30,6 +30,19 @@ const eslintConfig = defineConfig([
       ],
     },
   },
+  {
+    files: ["app/api/**"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "CallExpression[callee.object.name=/^req/][callee.property.name='json']",
+          message:
+            "Use readJson() from @/lib/api/body, which refuses JSON that is nested too deep.",
+        },
+      ],
+    },
+  },
 ]);
 
 export default eslintConfig;

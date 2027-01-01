@@ -3,6 +3,7 @@ import { desc, eq, and, isNull, count } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { pipelineRuns } from "@/lib/db/pipeline-schema";
 import { requirePipeline } from "@/lib/api/auth";
+import { readJson } from "@/lib/api/body";
 import { parsePagination, paginatedResponse } from "@/lib/api/pagination";
 import { start } from "workflow/api";
 import { runPipelineWorkflow } from "@/lib/pipeline/walker/workflow";
@@ -26,9 +27,10 @@ export async function POST(request: Request, { params }: RouteParams) {
     return NextResponse.json({ error: "Pipeline has no nodes to execute" }, { status: 400 });
   }
 
-  const body = await request.json().catch(() => ({}));
+  const json = await readJson(request, {});
+  if ("error" in json) return json.error;
   const validator = buildTriggerValidator(normalizeTriggerSchema(result.pipeline.triggerSchema));
-  const parsed = validator.safeParse(body);
+  const parsed = validator.safeParse(json.body);
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.issues[0].message }, { status: 400 });
   }

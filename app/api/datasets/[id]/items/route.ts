@@ -3,6 +3,7 @@ import { eq, max } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { datasetItems } from "@/lib/db/pipeline-schema";
 import { requireDataset } from "@/lib/api/auth";
+import { readJson } from "@/lib/api/body";
 import { validateItemsAgainstSchema } from "@/lib/api/validate-dataset-items";
 
 type RouteParams = { params: Promise<{ id: string }> };
@@ -12,7 +13,9 @@ export async function POST(request: Request, { params }: RouteParams) {
   const result = await requireDataset(id, { write: true });
   if ("error" in result) return result.error;
 
-  const body = await request.json().catch(() => null);
+  const json = await readJson(request);
+  if ("error" in json) return json.error;
+  const { body } = json;
   if (!Array.isArray(body) || body.length === 0) {
     return NextResponse.json(
       { error: "Request body must be a non-empty array of items" },

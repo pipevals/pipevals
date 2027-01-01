@@ -3,6 +3,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { pipelineTemplates } from "@/lib/db/pipeline-schema";
 import { requireAuth } from "@/lib/api/auth";
+import { readJson } from "@/lib/api/body";
 import { slugify } from "@/lib/slugify";
 import { getTemplatesForOrg } from "@/lib/api/pipelines";
 
@@ -45,7 +46,9 @@ export async function POST(request: Request) {
   if ("error" in authResult) return authResult.error;
   const { userId, organizationId } = authResult;
 
-  const parsed = createTemplateSchema.safeParse(await request.json());
+  const json = await readJson(request);
+  if ("error" in json) return json.error;
+  const parsed = createTemplateSchema.safeParse(json.body);
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.issues[0].message }, { status: 400 });
   }

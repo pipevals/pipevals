@@ -3,6 +3,7 @@ import { desc, eq, and, count } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { datasets, datasetItems, evalRuns, pipelineRuns } from "@/lib/db/pipeline-schema";
 import { requirePipeline } from "@/lib/api/auth";
+import { readJson } from "@/lib/api/body";
 import { parsePagination, paginatedResponse } from "@/lib/api/pagination";
 import { start } from "workflow/api";
 import { startEvalRunWorkflow } from "@/lib/pipeline/walker/eval-run-starter";
@@ -24,7 +25,9 @@ export async function POST(request: Request, { params }: RouteParams) {
   });
   if ("error" in result) return result.error;
 
-  const body = await request.json().catch(() => null);
+  const json = await readJson(request);
+  if ("error" in json) return json.error;
+  const { body } = json;
   if (!body || typeof body.datasetId !== "string") {
     return NextResponse.json({ error: "datasetId is required" }, { status: 400 });
   }
