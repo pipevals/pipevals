@@ -93,3 +93,18 @@ GitHub hands over a key at each sign-in that acts in the person's name until a y
 #### Scenario: A later sign-in
 - **WHEN** a person signs in again whose `account` row holds a key from before
 - **THEN** the same person is signed in, and the row holds none of the keys
+
+### Requirement: Nightly clean-up
+Every night the schedule `housekeeping` in `vercel.json` SHALL delete the sign-ins that ended more than 30 days ago, each with its IP address and browser, and SHALL empty the keys of sign-in services that `account` rows still hold. A sign-in that is still valid MUST stay, and so MUST every account. A night that fails MUST be logged and tried again after ten minutes, at most four times.
+
+#### Scenario: A sign-in that ended long ago
+- **WHEN** the clean-up runs and a sign-in ended 31 days ago, another one 29 days ago, and a third is still valid
+- **THEN** the first one is deleted, and the other two stay
+
+#### Scenario: An account with a key from before
+- **WHEN** the clean-up runs and an `account` row holds a key
+- **THEN** the key and its date are empty, and the rest of the row stays as it was
+
+#### Scenario: The database is away at night
+- **WHEN** the clean-up fails
+- **THEN** the log says so, and the queue delivers the message again after ten minutes, until the fifth delivery has failed

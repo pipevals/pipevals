@@ -1,4 +1,12 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "installCommand": "bunx bun@1.4.5 install --frozen-lockfile"
+  "installCommand": "bunx bun@1.4.5 install --frozen-lockfile",
+  "functions": {
+    "app/api/queues/housekeeping/route.ts": {
+      "experimentalTriggers": [{ "type": "queue/v2beta", "topic": "housekeeping" }]
+    }
+  },
+  "schedules": {
+    "housekeeping": { "schedule": "40 3 * * *", "topic": "housekeeping" }
+  }
 }
