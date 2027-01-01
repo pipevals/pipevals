@@ -35,7 +35,7 @@ The datasets list and detail pages SHALL disable create, edit, delete, and add-i
 - **THEN** edit name, add item, and delete item controls are disabled
 
 ### Requirement: Run and eval-run trigger controls disabled for guests
-Pages with run or eval-run trigger buttons SHALL disable those controls when the active member's role is `"guest"`. On the Runs page this MUST cover the whole trigger split button: the "Trigger Run" button and the menu button that opens "Trigger Run", "Trigger with payload…" and "Run against dataset…". The run viewer's "Cancel" button MUST also be disabled for guests.
+Pages with run or eval-run trigger buttons SHALL disable those controls when the active member's role is `"guest"`. On the Runs page this MUST cover the whole trigger split button: the "Trigger Run" button and the menu button that opens "Trigger Run", "Trigger with payload…" and "Run against dataset…". The run viewer's "Cancel" button and the eval run page's "Cancel eval run" button MUST also be disabled for guests.
 
 #### Scenario: Guest views pipeline with run trigger
 - **WHEN** a guest views a pipeline page that has a "Run" or "Eval Run" trigger button

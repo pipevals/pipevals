@@ -6,6 +6,7 @@ import { isCancellableRunStatus } from "@/lib/stores/run-viewer";
 import { refreshEvalRunStatus } from "./refresh-eval-run-status";
 
 const CANCELLABLE_STATUSES = runStatusEnum.filter(isCancellableRunStatus);
+const STOPS_IN_FLIGHT = 10;
 
 /**
  * Cancels the runs in `where` that haven't finished, and returns how many that
@@ -53,8 +54,9 @@ export async function cancelRuns(where: SQL): Promise<number> {
   const evalRunIds = new Set(cancelled.flatMap(({ evalRunId }) => evalRunId ?? []));
   for (const evalRunId of evalRunIds) await refreshEvalRunStatus(evalRunId);
 
-  for (const { workflowRunId } of cancelled) {
-    if (workflowRunId) await stopWorkflow(workflowRunId);
+  const workflows = cancelled.flatMap(({ workflowRunId }) => workflowRunId ?? []);
+  for (let i = 0; i < workflows.length; i += STOPS_IN_FLIGHT) {
+    await Promise.all(workflows.slice(i, i + STOPS_IN_FLIGHT).map(stopWorkflow));
   }
   return cancelled.length;
 }

@@ -1,9 +1,24 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import useSWR from "swr";
 
 import { formatDateTime } from "@/lib/format";
+import { handleApiError } from "@/lib/handle-api-error";
+import { selectReadOnly, useOrgRoleStore } from "@/lib/stores/org-role";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -47,6 +62,65 @@ interface EvalRunMetrics {
   aggregate: Record<string, number>;
 }
 
+function CancelEvalRunButton({
+  pipelineId,
+  evalRunId,
+  unfinished,
+  onCancelled,
+}: {
+  pipelineId: string;
+  evalRunId: string;
+  unfinished: number;
+  onCancelled: () => Promise<unknown>;
+}) {
+  const readOnly = useOrgRoleStore(selectReadOnly);
+  const [cancelling, setCancelling] = useState(false);
+
+  async function handleCancel() {
+    setCancelling(true);
+    try {
+      const res = await fetch(`/api/pipelines/${pipelineId}/eval-runs/${evalRunId}/cancel`, {
+        method: "POST",
+      });
+      if (!res.ok) throw res;
+      await onCancelled();
+    } catch (e) {
+      await handleApiError(e);
+    } finally {
+      setCancelling(false);
+    }
+  }
+
+  return (
+    <AlertDialog>
+      <AlertDialogTrigger asChild>
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-7 text-xs"
+          disabled={cancelling || readOnly}
+        >
+          {cancelling ? "Cancelling…" : "Cancel eval run"}
+        </Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Cancel this eval run?</AlertDialogTitle>
+          <AlertDialogDescription>
+            {unfinished.toLocaleString("en-US")} {unfinished === 1 ? "item" : "items"} that
+            haven&apos;t finished will stop before their next step, and nobody can review them any
+            more. This cannot be undone. The results so far stay.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Keep it running</AlertDialogCancel>
+          <AlertDialogAction onClick={handleCancel}>Cancel eval run</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+
 export function EvalRunDetail({
   pipelineId,
   evalRunId,
@@ -56,7 +130,7 @@ export function EvalRunDetail({
 }) {
   const isTerminal = (s: string) => s === "completed" || s === "failed" || s === "cancelled";
 
-  const { data: evalRun } = useSWR<EvalRunData>(
+  const { data: evalRun, mutate: reloadEvalRun } = useSWR<EvalRunData>(
     `/api/pipelines/${pipelineId}/eval-runs/${evalRunId}`,
     { refreshInterval: (data) => (data && isTerminal(data.status) ? 0 : 3000) },
   );
@@ -106,6 +180,14 @@ export function EvalRunDetail({
           <span className="text-xs text-muted-foreground">
             {evalRun.completedItems + evalRun.failedItems}/{evalRun.totalItems} items processed
           </span>
+          {!isTerminal(evalRun.status) && (
+            <CancelEvalRunButton
+              pipelineId={pipelineId}
+              evalRunId={evalRunId}
+              unfinished={evalRun.totalItems - evalRun.completedItems - evalRun.failedItems}
+              onCancelled={() => reloadEvalRun()}
+            />
+          )}
         </div>
 
         {/* Progress bar */}

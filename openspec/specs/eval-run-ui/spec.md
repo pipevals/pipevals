@@ -72,6 +72,21 @@ The system SHALL render an eval run detail page at `/pipelines/[id]/eval-runs/[e
 - **WHEN** the user clicks on a per-item row
 - **THEN** the user navigates to the existing run detail page for that pipeline run
 
+### Requirement: Cancel an eval run from its page
+The eval run detail page SHALL show a "Cancel eval run" button until the eval run reaches a terminal status. Clicking it MUST first ask for confirmation, saying how many items haven't finished. Only then SHALL it call `POST /api/pipelines/:id/eval-runs/:evalRunId/cancel`, with the button disabled and labelled "Cancelling…" until the request settles, and re-fetch the eval run. If the request fails, the page MUST show the server's error as a toast. The button MUST be disabled for guests.
+
+#### Scenario: Cancel after confirming
+- **WHEN** a member clicks "Cancel eval run" on an eval run with 3 of 10 items done, and confirms
+- **THEN** the dialog has named 7 items, the cancel endpoint is called, and the button disappears once the eval run is re-fetched as `failed`
+
+#### Scenario: Keep it running
+- **WHEN** a member clicks "Cancel eval run" and then "Keep it running"
+- **THEN** nothing is sent
+
+#### Scenario: Finished eval run
+- **WHEN** a user opens an eval run with status `completed` or `failed`
+- **THEN** no "Cancel eval run" button is shown
+
 ### Requirement: Eval run detail live refresh
 The eval run detail page SHALL re-fetch the eval run every 3 seconds and its metrics every 5 seconds until the eval run reaches a terminal status (`completed` or `failed`); after that it MUST stop polling.
 

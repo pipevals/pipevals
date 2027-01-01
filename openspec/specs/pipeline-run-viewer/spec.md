@@ -114,7 +114,7 @@ When a run is in `awaiting_review` status, the summary MUST indicate which `huma
 
 ### Requirement: Cancel run from the run viewer
 
-The run summary bar SHALL show a "Cancel" button while the run is `pending`, `running` or `awaiting_review`, and MUST NOT show it for `completed`, `failed`, or `cancelled` runs. Clicking it MUST call `POST /api/pipelines/:id/runs/:runId/cancel`, disable the button, and label it "Cancelling…" until the request settles. A `cancelled` run MUST show a "Cancelled" status pill.
+The run summary bar SHALL show a "Cancel" button while the run is `pending`, `running` or `awaiting_review`, and MUST NOT show it for `completed`, `failed`, or `cancelled` runs. Clicking it MUST call `POST /api/pipelines/:id/runs/:runId/cancel`, disable the button, and label it "Cancelling…" until the request settles. If the request fails, the viewer MUST show the server's error as a toast. A `cancelled` run MUST show a "Cancelled" status pill.
 
 #### Scenario: Cancel a running run
 
@@ -125,6 +125,11 @@ The run summary bar SHALL show a "Cancel" button while the run is `pending`, `ru
 
 - **WHEN** a user views a run in `awaiting_review` status
 - **THEN** the summary shows the "Cancel" button next to the awaiting-review status, and clicking it cancels the run like a running one
+
+#### Scenario: The run can't be cancelled
+
+- **WHEN** a user clicks "Cancel" and the server returns 409
+- **THEN** a toast shows the server's error message
 
 #### Scenario: Finished run has no Cancel button
 

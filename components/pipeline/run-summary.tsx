@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { computeDuration, shortId } from "@/lib/format";
+import { handleApiError } from "@/lib/handle-api-error";
 import { Button } from "@/components/ui/button";
 import {
   Breadcrumb,
@@ -86,12 +87,9 @@ function CancelButton({ pipelineId, runId }: { pipelineId: string; runId: string
       const res = await fetch(`/api/pipelines/${pipelineId}/runs/${runId}/cancel`, {
         method: "POST",
       });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        console.error("Failed to cancel run:", body.error ?? res.statusText);
-      }
-    } catch (err) {
-      console.error("Failed to cancel run:", err);
+      if (!res.ok) throw res;
+    } catch (e) {
+      await handleApiError(e);
     } finally {
       setCancelling(false);
     }

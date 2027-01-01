@@ -115,6 +115,25 @@ The system SHALL expose `GET /api/pipelines/:id/eval-runs/:evalRunId` to retriev
 - **WHEN** a user requests an eval run id that doesn't exist or belongs to a different pipeline
 - **THEN** the system returns 404
 
+### Requirement: Cancel eval run
+The system SHALL expose `POST /api/pipelines/:id/eval-runs/:evalRunId/cancel` to cancel every run of an eval run that is still `pending`, `running` or `awaiting_review`. It SHALL require write permission and return 403 for guest users. Each of these runs MUST be cancelled as described in "Cancellation effects" (`pipeline-api`), all of them in one transaction, and the eval run's status and counters MUST be saved, before the workflow service is asked to stop their workflows, at most 10 at a time. Runs that have finished MUST stay unchanged. The response is 200 with `{ "status": "cancelled", "runs": n }`, where `n` is the number of runs it cancelled.
+
+#### Scenario: Cancel an eval run half way
+- **WHEN** a member cancels an eval run with 1 completed, 1 queued, 1 running and 1 awaiting-review item
+- **THEN** the system cancels the last three, keeps the completed one, saves the eval run as `failed` with `completedItems: 1` and `failedItems: 3`, and returns `{ "status": "cancelled", "runs": 3 }`
+
+#### Scenario: Nothing left to cancel
+- **WHEN** a member cancels an eval run whose runs have all finished
+- **THEN** the system returns 409 with `{ "error": "Every run of this eval run has finished" }`
+
+#### Scenario: Eval run of another pipeline
+- **WHEN** a member cancels an eval run id that does not belong to the pipeline
+- **THEN** the system returns 404
+
+#### Scenario: Guest tries to cancel an eval run
+- **WHEN** a guest sends the request
+- **THEN** the system returns 403 and no run changes
+
 ### Requirement: Eval run metrics
 The system SHALL expose `GET /api/pipelines/:id/eval-runs/:evalRunId/metrics` to retrieve metrics for an eval run. The response MUST follow the same per-run entry shape as the pipeline metrics endpoint, with a `runs` array holding every terminal run (`completed`, `failed`, `cancelled`) of the eval run, ordered by `createdAt` ascending and not paginated. The response MUST also include a top-level `aggregate` object with the mean of each numeric metric across the `completed` runs only.
 

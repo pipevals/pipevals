@@ -1,10 +1,12 @@
-import { beforeEach, describe, expect, test } from "bun:test";
+import { beforeEach, describe, expect, mock, test } from "bun:test";
 import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { Toaster } from "sonner";
 import { useOrgRoleStore } from "@/lib/stores/org-role";
 import { useRunViewerStore, type RunData } from "@/lib/stores/run-viewer";
 import { TriggerRunButton } from "../run-list-page-content";
 import { RunSummary } from "../run-summary";
-import { renderWithProviders } from "@/components/__tests__/render-with-providers";
+import { jsonResponse, renderWithProviders } from "@/components/__tests__/render-with-providers";
 
 function runningRun(): RunData {
   return {
@@ -61,5 +63,26 @@ describe("run viewer Cancel", () => {
     renderWithProviders(<RunSummary />);
 
     expect(screen.getByRole("button", { name: "Cancel" })).toBeEnabled();
+  });
+
+  test("says why the run couldn't be cancelled", async () => {
+    useOrgRoleStore.setState({ role: "member" });
+    useRunViewerStore.setState({ run: runningRun() });
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = mock(async () =>
+      jsonResponse({ error: "Run is not cancellable" }, 409),
+    ) as unknown as typeof fetch;
+    try {
+      renderWithProviders(
+        <>
+          <RunSummary />
+          <Toaster />
+        </>,
+      );
+      await userEvent.setup().click(screen.getByRole("button", { name: "Cancel" }));
+      expect(await screen.findByText("Run is not cancellable")).toBeInTheDocument();
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
   });
 });
