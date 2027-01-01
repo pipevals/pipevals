@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { DatasetSummary } from "@/lib/api/datasets";
 import { DatasetList } from "../dataset-list";
@@ -86,6 +86,25 @@ describe("DatasetList pagination", () => {
 
     expect(datasetLinks()).toHaveLength(3);
     expect(screen.queryByRole("button", { name: "Load more" })).not.toBeInTheDocument();
+  });
+});
+
+describe("deleting a dataset", () => {
+  test("says that its evaluations go with it", async () => {
+    const all = makeDatasets(1);
+    serveDatasets(all);
+    const user = userEvent.setup();
+    renderWithProviders(<DatasetList initialDatasets={all} initialTotalCount={1} />);
+
+    await user.click(screen.getByRole("button", { expanded: false }));
+    await user.click(await screen.findByRole("menuitem", { name: "Delete" }));
+
+    const question = await screen.findByRole("alertdialog");
+    expect(question).toHaveTextContent(
+      "Dataset 0, all its items and every evaluation made with it, including their runs and " +
+        "reviews, will be permanently deleted. This cannot be undone.",
+    );
+    expect(within(question).getByRole("button", { name: "Delete" })).toBeEnabled();
   });
 });
 

@@ -17,7 +17,7 @@ The app header MUST include a "Datasets" link as a top-level nav item alongside 
 - **THEN** the "Datasets" nav link shows an active visual state
 
 ### Requirement: Dataset list page
-The system SHALL render a dataset list page at `/datasets`. The page MUST display all datasets in the user's organization as a list with each row showing the dataset name, description (truncated), item count, and creation date. The page MUST include a "New Dataset" button that opens a creation dialog. The page MUST support client-side search filtering by dataset name.
+The system SHALL render a dataset list page at `/datasets`. The page MUST display all datasets in the user's organization as a list with each row showing the dataset name, description (truncated), item count, and creation date. The page MUST include a "New Dataset" button that opens a creation dialog. The page MUST support client-side search filtering by dataset name. Each row's menu MUST offer "Delete", and its confirmation MUST say that the items and every evaluation made with the dataset go with it.
 
 The page MUST load datasets in pages of 200, newest first. When the organization has more datasets than are loaded, the page MUST show a "Load more" button below the list that fetches the next page and appends it. The button MUST be disabled while that page loads and MUST NOT be shown once every dataset is loaded. Search filtering applies to the loaded datasets.
 
@@ -32,6 +32,10 @@ The page MUST load datasets in pages of 200, newest first. When the organization
 #### Scenario: Search filtering
 - **WHEN** the user types "golden" in the search field and has datasets "Golden Set" and "Edge Cases"
 - **THEN** only "Golden Set" is shown
+
+#### Scenario: Delete a dataset
+- **WHEN** a user picks "Delete" in the menu of the dataset "Golden Set"
+- **THEN** the page asks first and says that "Golden Set", all its items and every evaluation made with it, including their runs and reviews, will be permanently deleted
 
 #### Scenario: More datasets than one page
 - **WHEN** the organization has 250 datasets and the user opens `/datasets`

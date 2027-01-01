@@ -18,7 +18,7 @@ The system SHALL create a `tasks` table with the following columns:
 - `displayData`: JSONB storing the resolved upstream data snapshot
 - `response`: JSONB storing the reviewer's submitted scores and text (nullable, populated on completion)
 - `reviewerIndex`: integer (0-based index for N-reviewer support)
-- `reviewedBy`: text, foreign key to `users` table (nullable, set on completion)
+- `reviewedBy`: text, foreign key to `users` table (nullable, set on completion, SET NULL on delete, so that a review stays when its reviewer is deleted)
 - `createdAt`: timestamp with default now
 - `completedAt`: timestamp (nullable, set on completion)
 
@@ -33,6 +33,11 @@ The table MUST have indexes on `runId` and `pipelineId`. The `hookToken` column 
 
 - **WHEN** a run awaiting review with one completed and one pending task is cancelled
 - **THEN** the pending task gets `status: cancelled` with `response`, `reviewedBy` and `completedAt` left null, and the completed task is unchanged
+
+#### Scenario: The reviewer is deleted
+
+- **WHEN** a person who completed a task is deleted
+- **THEN** the task keeps its `response` and its `status: completed`, and its `reviewedBy` is null
 
 #### Scenario: Cascade delete on run deletion
 

@@ -39,9 +39,7 @@ export const pipelines = pgTable(
     organizationId: text("organization_id")
       .notNull()
       .references(() => organization.id, { onDelete: "cascade" }),
-    createdBy: text("created_by")
-      .notNull()
-      .references(() => user.id, { onDelete: "cascade" }),
+    createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at")
       .defaultNow()
@@ -120,9 +118,7 @@ export const pipelineTemplates = pgTable(
     organizationId: text("organization_id").references(() => organization.id, {
       onDelete: "cascade",
     }),
-    createdBy: text("created_by").references(() => user.id, {
-      onDelete: "cascade",
-    }),
+    createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at")
       .defaultNow()
@@ -239,7 +235,7 @@ export const tasks = pgTable(
     displayData: jsonb("display_data").$type<Record<string, unknown>>().notNull(),
     response: jsonb("response").$type<Record<string, unknown>>(),
     reviewerIndex: integer("reviewer_index").notNull().default(0),
-    reviewedBy: text("reviewed_by").references(() => user.id),
+    reviewedBy: text("reviewed_by").references(() => user.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     completedAt: timestamp("completed_at"),
   },
@@ -264,9 +260,7 @@ export const datasets = pgTable(
     organizationId: text("organization_id")
       .notNull()
       .references(() => organization.id, { onDelete: "cascade" }),
-    createdBy: text("created_by")
-      .notNull()
-      .references(() => user.id, { onDelete: "cascade" }),
+    createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at")
       .defaultNow()

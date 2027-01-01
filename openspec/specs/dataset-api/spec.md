@@ -6,7 +6,7 @@ Store reusable sets of test inputs (datasets and their items) and expose REST en
 ## Requirements
 
 ### Requirement: Dataset schema tables
-The system SHALL define a `dataset` table with columns: `id` (text PK, auto-generated UUID), `name` (text, not null), `description` (text, nullable), `schema` (JSONB, not null — a record of key names to empty-string defaults representing the shape of each item), `organizationId` (text FK to organization, cascade delete, not null), `createdBy` (text FK to user, cascade delete, not null), `createdAt` (timestamp, default now), `updatedAt` (timestamp, auto-updated). The table MUST have an index on `organizationId`.
+The system SHALL define a `dataset` table with columns: `id` (text PK, auto-generated UUID), `name` (text, not null), `description` (text, nullable), `schema` (JSONB, not null — a record of key names to empty-string defaults representing the shape of each item), `organizationId` (text FK to organization, cascade delete, not null), `createdBy` (text FK to user, set null on delete, nullable), `createdAt` (timestamp, default now), `updatedAt` (timestamp, auto-updated). The table MUST have an index on `organizationId`. A dataset belongs to its organization: it stays when the person who made it is deleted.
 
 The system SHALL define a `dataset_item` table with columns: `id` (text PK, auto-generated UUID), `datasetId` (text FK to dataset, cascade delete, not null), `data` (JSONB, not null — a record matching the dataset's schema), `index` (integer, not null — ordering position), `createdAt` (timestamp, default now). The table MUST have an index on `datasetId` and a unique index on `(datasetId, index)`.
 
@@ -79,7 +79,7 @@ The system SHALL expose `PUT /api/datasets/:id` to update a dataset's name and d
 - **THEN** the system ignores the schema field and only updates name/description
 
 ### Requirement: Delete dataset
-The system SHALL expose `DELETE /api/datasets/:id` to delete a dataset and all its items via cascade. The system MUST verify the dataset belongs to the authenticated user's organization. The endpoint SHALL require write permission and return 403 for guest users.
+The system SHALL expose `DELETE /api/datasets/:id` to delete a dataset, all its items and every eval run made with it, including the runs, step results and review tasks of those eval runs, via cascade. The system MUST verify the dataset belongs to the authenticated user's organization. The endpoint SHALL require write permission and return 403 for guest users.
 
 #### Scenario: Guest tries to delete dataset
 - **WHEN** a guest user sends `DELETE /api/datasets/[id]`
@@ -87,7 +87,7 @@ The system SHALL expose `DELETE /api/datasets/:id` to delete a dataset and all i
 
 #### Scenario: Delete dataset
 - **WHEN** an authenticated user sends `DELETE /api/datasets/:id`
-- **THEN** the dataset and all items are deleted and the system returns 204
+- **THEN** the dataset, all items and the eval runs made with it are deleted and the system returns 204
 
 ### Requirement: Add items to dataset
 The system SHALL expose `POST /api/datasets/:id/items` to add items to an existing dataset. The request body MUST be an array of objects. Each object MUST be validated against the dataset's schema. Items MUST be appended with `index` values continuing from the current maximum index. The endpoint SHALL require write permission and return 403 for guest users.

@@ -262,8 +262,9 @@ export function DatasetList({ initialDatasets, initialTotalCount }: DatasetListP
                         <AlertDialogHeader>
                           <AlertDialogTitle>Delete dataset?</AlertDialogTitle>
                           <AlertDialogDescription>
-                            <strong>{d.name}</strong> and all its items will be permanently deleted.
-                            This cannot be undone.
+                            <strong>{d.name}</strong>, all its items and every evaluation made with
+                            it, including their runs and reviews, will be permanently deleted. This
+                            cannot be undone.
                           </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>

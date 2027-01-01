@@ -6,11 +6,15 @@ Define how pipelines, their nodes and edges, their runs and each run's step resu
 ## Requirements
 
 ### Requirement: Pipeline entity
-The system SHALL store pipelines with an id, name, slug (not null), optional description, trigger_schema (jsonb, default `{}`), organization_id, created_by user reference, and timestamps (created_at, updated_at). Pipeline slugs MUST be unique within an organization, enforced by a unique index on (slug, organization_id). Pipeline names are not constrained on their own; two names that slugify to the same slug conflict.
+The system SHALL store pipelines with an id, name, slug (not null), optional description, trigger_schema (jsonb, default `{}`), organization_id, created_by user reference (nullable), and timestamps (created_at, updated_at). A pipeline belongs to its organization: when the person who made it is deleted, it MUST stay, with its runs, and `created_by` becomes null. Pipeline slugs MUST be unique within an organization, enforced by a unique index on (slug, organization_id). Pipeline names are not constrained on their own; two names that slugify to the same slug conflict.
 
 #### Scenario: Create a pipeline
 - **WHEN** a user creates a pipeline with name "GPT-4o Eval" in their organization
 - **THEN** the system persists a pipeline row with a generated id, the given name, the slug `gpt-4o-eval`, the user's organization_id, the user's id as created_by, and current timestamps
+
+#### Scenario: The person who made it is deleted
+- **WHEN** a member who made a pipeline is deleted
+- **THEN** the organization keeps the pipeline and its runs, and the pipeline's created_by is null
 
 #### Scenario: Duplicate name within organization
 - **WHEN** a user creates a pipeline with a name that already exists in the same organization

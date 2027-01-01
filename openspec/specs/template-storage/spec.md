@@ -14,7 +14,7 @@ The system SHALL provide a `pipeline_template` table with the following columns:
 - `triggerSchema` (jsonb, default `{}`)
 - `graphSnapshot` (jsonb, NOT NULL) storing `{ nodes: [...], edges: [...] }`
 - `organizationId` (text, nullable, FK to `organization.id` with `ON DELETE CASCADE`)
-- `createdBy` (text, nullable, FK to `user.id` with `ON DELETE CASCADE`)
+- `createdBy` (text, nullable, FK to `user.id` with `ON DELETE SET NULL`, so that a template stays when the person who made it is deleted)
 - `createdAt` (timestamp, default now, NOT NULL)
 - `updatedAt` (timestamp, default now, auto-update, NOT NULL)
 
