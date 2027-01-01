@@ -6,7 +6,7 @@ import { db } from "@/lib/db";
 import { member, user } from "@/lib/db/schema";
 import { pipelines, pipelineNodes, pipelineEdges, datasets } from "@/lib/db/pipeline-schema";
 import { headers } from "next/headers";
-import { isAutoInviteEnabled } from "@/lib/auto-invite";
+import { createAutoInviteHook, isAutoInviteEnabled } from "@/lib/auto-invite";
 
 type AuthError = { error: NextResponse };
 type AuthSuccess = {
@@ -136,6 +136,8 @@ export async function requireAuth(
   return { session, userId: session.user.id, organizationId, role: membership.role };
 }
 
+const inviteToDemo = createAutoInviteHook(db, (params) => auth.api.addMember(params));
+
 /**
  * Page-level auth: returns session + organizationId or redirects to sign-in.
  * Handles auto-invite for demo orgs.
@@ -148,9 +150,15 @@ export async function requireSessionWithOrg() {
   let organizationId = session.session.activeOrganizationId;
 
   if (!organizationId && isAutoInviteEnabled()) {
-    const anyMembership = await db.query.member.findFirst({
-      where: eq(member.userId, session.user.id),
-    });
+    const findMembership = () =>
+      db.query.member.findFirst({ where: eq(member.userId, session.user.id) });
+    let anyMembership = await findMembership();
+    if (!anyMembership) {
+      // The invitation can fail when somebody registers. Without a second one,
+      // every visit from then on would end at the sign-in page.
+      await inviteToDemo(session.user);
+      anyMembership = await findMembership();
+    }
     if (!anyMembership) redirect("/sign-in");
 
     organizationId = anyMembership.organizationId;

@@ -12,11 +12,9 @@ import { apikey } from "./db/auth-schema";
 import { guestRole, createGuestHooks } from "./auth-guest";
 import { onlyOpenRoutes } from "./auth-routes";
 import { SITE_TRUSTED_ORIGINS } from "./app-hosts";
-import { createAutoInviteHook } from "./auto-invite";
+import { createAutoInviteHook, DEFAULT_ORG_SLUG } from "./auto-invite";
 
-type AddMemberParams = {
-  body: { userId: string; organizationId: string; role: string };
-};
+type AddMemberParams = Parameters<Parameters<typeof createAutoInviteHook>[1]>[0];
 
 type AuthSettings = {
   secret: string;
@@ -83,7 +81,8 @@ export function createAuth(
       organization({
         allowUserToCreateOrganization: false,
         organizationLimit: 5,
-        membershipLimit: 100,
+        // Everybody who signs in joins the demo, and a limit would lock them out.
+        membershipLimit: (_user, { slug }) => (slug === DEFAULT_ORG_SLUG ? Infinity : 100),
         // These replace the library's roles, so its owner, admin and member are named too.
         roles: { ...defaultRoles, guest: guestRole },
       }),
@@ -105,10 +104,7 @@ export function createAuth(
 
   // The hook above calls this; `auth` can't reference itself in its own
   // initializer, so it goes through a function declared afterwards.
-  const addMemberFn = (params: AddMemberParams): Promise<unknown> =>
-    auth.api.addMember({
-      body: { ...params.body, role: "guest" as const },
-    });
+  const addMemberFn = (params: AddMemberParams): Promise<unknown> => auth.api.addMember(params);
 
   const handler = onlyOpenRoutes(auth.handler, { passwords });
   // `fetch` is the library's second name for its handler.

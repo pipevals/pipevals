@@ -51,15 +51,19 @@ The system SHALL validate at module load time that the `BETTER_AUTH_SECRET` envi
 - **THEN** the auth module throws an error and the application does not start
 
 ### Requirement: Organization plugin limits
-The system SHALL configure the Better Auth organization plugin with explicit limits: a maximum of 5 organizations per user and 100 members per organization.
+The system SHALL configure the Better Auth organization plugin with explicit limits: a maximum of 5 organizations per user and 100 members per organization. The default organization `demo` SHALL have no limit, because everybody who signs in on an allowed host joins it.
 
 #### Scenario: Organization limit enforced
 - **WHEN** a user who already has 5 organizations attempts to create a 6th
 - **THEN** the system rejects the request
 
 #### Scenario: Membership limit enforced
-- **WHEN** an organization with 100 members attempts to add a 101st
+- **WHEN** an organization other than `demo` with 100 members attempts to add a 101st
 - **THEN** the system rejects the request
+
+#### Scenario: Room for everybody in the demo
+- **WHEN** a user registers on an allowed host and the `demo` org has 100 members or more
+- **THEN** the user becomes its `guest`
 
 ### Requirement: Plugin tree-shaking imports
 The system SHALL import Better Auth plugins from their dedicated sub-paths (e.g., `better-auth/plugins/organization`) rather than the barrel export (`better-auth/plugins`).

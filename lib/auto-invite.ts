@@ -16,9 +16,14 @@ export function isAutoInviteEnabled(): boolean {
 type OrgQueryDb = Pick<typeof db, "query">;
 
 type AddMemberFn = (params: {
-  body: { userId: string; organizationId: string; role: string };
+  body: { userId: string; organizationId: string; role: "guest" };
 }) => Promise<unknown>;
 
+/**
+ * Makes a user a guest of the demo organization, after the registration, and
+ * at a later visit when that failed (lib/api/auth.ts). It logs a failure and
+ * never throws.
+ */
 export function createAutoInviteHook(db: OrgQueryDb, addMember: AddMemberFn) {
   return async (user: { id: string }): Promise<void> => {
     if (!isAutoInviteEnabled()) return;

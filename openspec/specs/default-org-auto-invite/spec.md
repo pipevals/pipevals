@@ -44,6 +44,17 @@ If the default organization does not exist in the database (e.g., seed was not r
 - **WHEN** the app is running on an allowed host but no organization with `slug = "demo"` exists and a user registers
 - **THEN** the hook SHALL log a warning and the user SHALL be created successfully without a membership row
 
+### Requirement: A later visit makes up for a failed invitation
+When a signed-in user who is a member of no organization opens a page on an allowed host, the system SHALL try to add them to the default organization as after a registration. A user who belongs to another organization SHALL get no second membership, and a banned user none at all. Removing a user from the default organization does not keep them out, because their next visit invites them again; a ban does.
+
+#### Scenario: Invitation failed at registration
+- **WHEN** a user whose invitation failed opens `/pipelines`
+- **THEN** they SHALL become a `guest` of the `demo` org and the page SHALL render
+
+#### Scenario: Invitation fails again
+- **WHEN** the invitation fails at that visit too
+- **THEN** the user SHALL be redirected to `/sign-in`, and the next visit SHALL try again
+
 ### Requirement: Custom guest role with minimal permissions
 The organization plugin SHALL define a `guest` role using Better Auth's static access control (`ac`) system. The library's own roles `owner`, `admin` and `member` MUST keep their rights beside it. The `guest` role SHALL have no permission on the `organization`, `member` and `invitation` resources. What a guest sees of an organization SHALL come from the app's own pages and API.
 
