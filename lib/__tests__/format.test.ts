@@ -1,5 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { formatDuration, formatTimestamp, formatDateTime, computeDuration } from "../format";
+import {
+  computeDuration,
+  formatDate,
+  formatDateTime,
+  formatDuration,
+  formatTimestamp,
+} from "../format";
 
 describe("formatDuration", () => {
   test("returns milliseconds for values under 1 second", () => {
@@ -57,6 +63,17 @@ describe("formatDateTime", () => {
     const result = formatDateTime("2026-03-15T14:30:00Z");
     expect(result).toMatch(/Mar/);
     expect(result).toMatch(/15/);
+  });
+});
+
+describe("formatDate", () => {
+  test("returns dash for null and for no date", () => {
+    expect(formatDate(null)).toBe("—");
+    expect(formatDate("garbage")).toBe("—");
+  });
+
+  test("names the year", () => {
+    expect(formatDate("2026-03-15T12:00:00Z")).toBe("Mar 15, 2026");
   });
 });
 

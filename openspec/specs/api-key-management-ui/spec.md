@@ -25,7 +25,7 @@ The system SHALL provide a settings layout at `/settings` with a sidebar listing
 - **THEN** the sidebar shows "Secrets" highlighted as active
 
 ### Requirement: List API keys
-The system SHALL display a table of the current user's API keys on the `/settings/api-keys` page. Each row MUST show the key name, key prefix (first few characters), creation date, expiration date, and status (active or expired). The table MUST be sorted by most recently created first.
+The system SHALL display a table of the current user's API keys on the `/settings/api-keys` page. Each row MUST show the key name, key prefix (first few characters), creation date, expiration date with its year, and status (active or expired). The table MUST be sorted by most recently created first.
 
 #### Scenario: User has API keys
 - **WHEN** a user navigates to `/settings/api-keys` and has 3 API keys

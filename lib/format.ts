@@ -34,6 +34,14 @@ export function formatDateTime(ts: string | null): string {
   return dt.toFormat("MMM d, HH:mm");
 }
 
+/** For a date that can lie in another year, such as the day a key ends. */
+export function formatDate(ts: string | null): string {
+  if (!ts) return "—";
+  const dt = DateTime.fromISO(ts);
+  if (!dt.isValid) return "—";
+  return dt.toFormat("MMM d, yyyy");
+}
+
 export function computeDuration(
   startedAt: string | null,
   completedAt: string | null,

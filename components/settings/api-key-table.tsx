@@ -5,7 +5,7 @@ import useSWR from "swr";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Key01Icon, MoreHorizontalIcon, Delete02Icon } from "@hugeicons/core-free-icons";
 import { authClient } from "@/lib/auth-client";
-import { formatDateTime } from "@/lib/format";
+import { formatDate, formatDateTime } from "@/lib/format";
 import { useOrgRoleStore, selectReadOnly } from "@/lib/stores/org-role";
 import { Button } from "@/components/ui/button";
 import {
@@ -190,7 +190,7 @@ export function ApiKeyTable() {
                     {formatDateTime(toISOString(k.createdAt))}
                   </TableCell>
                   <TableCell className="text-muted-foreground">
-                    {formatDateTime(toISOString(k.expiresAt))}
+                    {formatDate(toISOString(k.expiresAt))}
                   </TableCell>
                   <TableCell className="text-muted-foreground">
                     {formatDateTime(toISOString(k.lastRequest))}

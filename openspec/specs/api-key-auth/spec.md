@@ -12,6 +12,14 @@ The system SHALL register the Better Auth `apiKey` plugin with user-scoped key r
 - **WHEN** the auth module initializes
 - **THEN** the `apiKey` plugin is included in the Better Auth plugins array with user-scoped references, rate limiting enabled, and 90-day default expiration
 
+#### Scenario: Key made on the settings page
+- **WHEN** a user makes a key on the settings page, which asks for no lifetime
+- **THEN** the key's `expires_at` lies 90 days after its creation
+
+#### Scenario: Key made with a lifetime of 246 years
+- **WHEN** the database holds a key that ends more than 366 days after its creation, from the time when the default was given in the wrong unit
+- **THEN** migration 0009 sets its end to 90 days after the migration runs
+
 ### Requirement: API key route whitelist
 The system SHALL only accept API key authentication on explicitly opted-in routes. All other routes MUST reject API key sessions and require cookie-based authentication. The opt-in mechanism SHALL be a flag (`apiKey: true`) passed to `requireAuth` or `requirePipeline` options.
 

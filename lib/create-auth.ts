@@ -91,7 +91,7 @@ export function createAuth(
       apiKey({
         apiKeyHeaders: ["x-api-key"],
         keyExpiration: {
-          defaultExpiresIn: 1000 * 60 * 60 * 24 * 90, // 90 days in ms
+          defaultExpiresIn: 60 * 60 * 24 * 90, // 90 days in seconds
         },
         rateLimit: {
           enabled: true,
