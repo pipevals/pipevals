@@ -88,6 +88,8 @@ bun dev
 
 Open [http://localhost:3000](http://localhost:3000) and sign in with `demo@pipe.evals` / `pipevals-dev`.
 
+The server answers this computer only, because anybody can read that password here. `bun dev -H 0.0.0.0` opens it to other devices in your network.
+
 ## Development
 
 ```bash

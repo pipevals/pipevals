@@ -4,7 +4,7 @@
   "private": true,
   "packageManager": "bun@1.4.5",
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev -H localhost",
     "db:migrate:deploy": "bun run lib/db/migrate.ts",
     "build": "npm run db:migrate:deploy && next build",
     "start": "next start",
