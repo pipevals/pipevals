@@ -6,14 +6,16 @@ import { organization, admin, testUtils } from "better-auth/plugins";
 import { apiKey } from "@better-auth/api-key";
 import type { TestHelpers } from "better-auth/plugins";
 import * as schema from "@/lib/db/schema";
-import { guestRole, createGuestHooks } from "@/lib/auth-guest";
+import { createAuth as createAppAuth } from "@/lib/create-auth";
 import { runMigrations } from "@/lib/__tests__/run-migrations";
 
 type DrizzleDb = ReturnType<typeof drizzle<typeof schema>>;
 
+const secret = "test-secret-at-least-32-characters-long";
+
 function createAuth(db: DrizzleDb, baseURL = "http://localhost:3000") {
   return betterAuth({
-    secret: "test-secret-at-least-32-characters-long",
+    secret,
     baseURL,
     database: drizzleAdapter(db, { provider: "pg" }),
     plugins: [organization(), admin(), apiKey({ apiKeyHeaders: ["x-api-key"] }), testUtils()],
@@ -51,47 +53,26 @@ export async function setupTestDb(): Promise<{
   return result;
 }
 
-export type GuestTestContext = {
+export type AppAuthContext = {
   pg: PGlite;
   db: DrizzleDb;
-  auth: ReturnType<typeof createAuthWithGuestHooks>;
+  auth: ReturnType<typeof createAppAuth>;
   test: TestHelpers;
 };
 
-function createAuthWithGuestHooks(db: DrizzleDb, baseURL: string) {
-  return betterAuth({
-    secret: "test-secret-at-least-32-characters-long",
-    baseURL,
-    database: drizzleAdapter(db, { provider: "pg" }),
-    hooks: createGuestHooks(db),
-    plugins: [
-      organization({ roles: { guest: guestRole } }),
-      admin(),
-      apiKey({ apiKeyHeaders: ["x-api-key"] }),
-      testUtils(),
-    ],
-  });
-}
-
-// Same isolation guarantee as _cache above. Keyed by baseURL so that test
-// files that need distinct auth instances can pass different URLs.
-const _guestCache = new Map<string, GuestTestContext>();
-
-export async function setupGuestTestDb(baseURL: string): Promise<GuestTestContext> {
-  const cached = _guestCache.get(baseURL);
-  if (cached) return cached;
-
+/**
+ * The app's own sign-in configuration on a new database. `test` writes people,
+ * organizations and sessions into that database; the app's configuration has
+ * no such helper, and accepts the sessions because both share a secret.
+ */
+export async function setupAppAuth(baseURL: string): Promise<AppAuthContext> {
   const pg = new PGlite();
   const db = drizzle({ client: pg, schema });
   await runMigrations(pg);
 
-  const auth = createAuthWithGuestHooks(db, baseURL);
-  const ctx = (await auth.$context) as { test: TestHelpers };
-  const test = ctx.test;
-
-  const result = { pg, db, auth, test };
-  _guestCache.set(baseURL, result);
-  return result;
+  const auth = createAppAuth(db, { secret, baseURL, passwords: true });
+  const { test } = (await createAuth(db, baseURL).$context) as { test: TestHelpers };
+  return { pg, db, auth, test };
 }
 
 export interface TestContext {
@@ -134,6 +115,8 @@ export async function setupMocks() {
 
   mock.module("next/headers", () => ({
     headers: () => Promise.resolve(headerState.current),
+    // Better Auth's nextCookies() repeats its cookies here. No test reads them.
+    cookies: () => Promise.resolve({ set: () => {} }),
   }));
 
   mock.module("@/lib/auth", () => ({ auth: testAuth }));

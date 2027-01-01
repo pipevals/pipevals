@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, test } from "bun:test";
-import { setupGuestTestDb } from "@/lib/pipeline/__tests__/api/setup";
+import { setupAppAuth } from "@/lib/pipeline/__tests__/api/setup";
 
 const BASE = "http://test.local";
 
@@ -14,7 +14,7 @@ let ownerCookie: string;
 let handler: (req: Request) => Promise<Response>;
 
 beforeAll(async () => {
-  const { auth, test: t } = await setupGuestTestDb(BASE);
+  const { auth, test: t } = await setupAppAuth(BASE);
 
   handler = (req) => auth.handler(req);
 
