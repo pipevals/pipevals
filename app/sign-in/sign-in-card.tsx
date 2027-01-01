@@ -86,7 +86,7 @@ export function SignInCard({
   devAuthEnabled: boolean;
   showUpdatesCheckbox?: boolean;
 }) {
-  const [receiveUpdates, setReceiveUpdates] = useState(true);
+  const [receiveUpdates, setReceiveUpdates] = useState(false);
 
   return (
     <Card className="w-full max-w-sm">

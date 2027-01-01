@@ -55,6 +55,17 @@ When a signed-in user who is a member of no organization opens a page on an allo
 - **WHEN** the invitation fails at that visit too
 - **THEN** the user SHALL be redirected to `/sign-in`, and the next visit SHALL try again
 
+### Requirement: Product updates only for those who ask
+On allowed hosts, the sign-in page SHALL offer product updates with a checkbox. It MUST be empty when the page opens, so that only a tick by the person is a yes. Every sign-in SHALL store what the box shows, which also lets a person take back an earlier yes.
+
+#### Scenario: Sign-in without a tick
+- **WHEN** a person signs in and leaves the box as it is
+- **THEN** their `receive_updates` is false afterwards, also when it was true before
+
+#### Scenario: Sign-in with a tick
+- **WHEN** a person ticks the box and signs in
+- **THEN** their `receive_updates` is true afterwards
+
 ### Requirement: Custom guest role with minimal permissions
 The organization plugin SHALL define a `guest` role using Better Auth's static access control (`ac`) system. The library's own roles `owner`, `admin` and `member` MUST keep their rights beside it. The `guest` role SHALL have no permission on the `organization`, `member` and `invitation` resources. What a guest sees of an organization SHALL come from the app's own pages and API.
 
