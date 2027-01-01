@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { pipelineRuns } from "@/lib/db/pipeline-schema";
 import { requirePipeline } from "@/lib/api/auth";
+import { runGraph } from "@/lib/pipeline/run-graph";
 import { normalizeTriggerSchema } from "@/lib/pipeline/utils/trigger-schema";
 
 type RouteParams = { params: Promise<{ id: string; runId: string }> };
@@ -17,6 +18,7 @@ export async function GET(_request: Request, { params }: RouteParams) {
     with: {
       stepResults: true,
       pipeline: { columns: { triggerSchema: true, slug: true } },
+      evalRun: { columns: { graphSnapshot: true } },
     },
   });
 
@@ -24,10 +26,11 @@ export async function GET(_request: Request, { params }: RouteParams) {
     return NextResponse.json({ error: "Run not found" }, { status: 404 });
   }
 
-  const { pipeline, ...runData } = run;
+  const { pipeline, evalRun, ...runData } = run;
 
   return NextResponse.json({
     ...runData,
+    graphSnapshot: runGraph(run, evalRun),
     pipelineSlug: pipeline?.slug ?? null,
     triggerSchema: normalizeTriggerSchema(pipeline?.triggerSchema),
   });

@@ -239,19 +239,6 @@ async function readPaths() {
     })
     .returning();
   const datasetId = await createDataset(1);
-  const [evalRun] = await db
-    .insert(evalRuns)
-    .values({
-      pipelineId: pipeline.id,
-      datasetId,
-      totalItems: 1000,
-      status: "completed",
-      completedItems: 1000,
-      startedAt: new Date(),
-      completedAt: new Date(),
-    })
-    .returning();
-
   const node = (id: string, type: string, label: string) => ({
     id,
     type,
@@ -278,6 +265,20 @@ async function readPaths() {
     })),
   };
 
+  const [evalRun] = await db
+    .insert(evalRuns)
+    .values({
+      pipelineId: pipeline.id,
+      datasetId,
+      graphSnapshot,
+      totalItems: 1000,
+      status: "completed",
+      completedItems: 1000,
+      startedAt: new Date(),
+      completedAt: new Date(),
+    })
+    .returning();
+
   for (const evalRunId of [null, evalRun.id]) {
     for (let batch = 0; batch < 10; batch++) {
       const created = new Date(Date.now() - (10 - batch) * 3_600_000);
@@ -288,7 +289,7 @@ async function readPaths() {
             pipelineId: pipeline.id,
             status: "completed" as const,
             triggerPayload: fixtures.triggerPayload,
-            graphSnapshot,
+            graphSnapshot: evalRunId ? null : graphSnapshot,
             evalRunId,
             startedAt: created,
             completedAt: new Date(created.getTime() + 2900),

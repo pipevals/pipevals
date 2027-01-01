@@ -138,6 +138,7 @@ async function seedEvalRun(
       pipelineId,
       datasetId: dataset.id,
       status: "running",
+      graphSnapshot: graph,
       totalItems: items,
       startedAt: new Date(),
     })
@@ -149,7 +150,6 @@ async function seedEvalRun(
         pipelineId,
         status: "running" as const,
         triggerPayload: {},
-        graphSnapshot: graph,
         evalRunId: evalRun.id,
       })),
     )
@@ -238,6 +238,30 @@ describe("persistenceAdapter", () => {
       .from(pipelineRuns)
       .where(eq(pipelineRuns.id, runId));
     expect(JSON.stringify(stored.graphSnapshot)).toContain("someone-else");
+  });
+
+  test("loadRunData takes an eval run's graph, unless the run has its own", async () => {
+    const ofEvalRun = { nodes: [node("shared", "transform", { mapping: {} })], edges: [] };
+    const ofRun = { nodes: [node("copy", "transform", { mapping: {} })], edges: [] };
+    const { runIds } = await seedEvalRun(2, ofEvalRun);
+    await testDb
+      .update(pipelineRuns)
+      .set({ graphSnapshot: ofRun })
+      .where(eq(pipelineRuns.id, runIds[1]));
+
+    expect((await persistenceAdapter.loadRunData(runIds[0])).graphSnapshot).toEqual(ofEvalRun);
+    expect((await persistenceAdapter.loadRunData(runIds[1])).graphSnapshot).toEqual(ofRun);
+  });
+
+  test("a run without a graph belongs to an eval run", async () => {
+    const runId = await seedRun({ nodes: [], edges: [] });
+    const stored = testDb
+      .update(pipelineRuns)
+      .set({ graphSnapshot: null })
+      .where(eq(pipelineRuns.id, runId));
+    expect(await endOf(stored)).toMatchObject({
+      cause: { constraint: "pipeline_run_has_graph" },
+    });
   });
 
   test("loadRunData rejects for an unknown run", async () => {

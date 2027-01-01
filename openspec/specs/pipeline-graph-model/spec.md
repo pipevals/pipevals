@@ -67,7 +67,7 @@ The system SHALL store pipeline edges with an id, pipeline_id (foreign key), sou
 - **THEN** all 3 edges are deleted
 
 ### Requirement: Pipeline runs
-The system SHALL store pipeline runs with an id, pipeline_id (foreign key), status enum (`pending`, `running`, `completed`, `failed`, `cancelled`, `awaiting_review`), trigger_payload (jsonb), graph_snapshot (jsonb), eval_run_id (nullable foreign key to eval_run, cascade delete), workflow_run_id (nullable text for Vercel Workflow tracking), started_at, completed_at, and created_at. The graph_snapshot MUST contain the executable graph as it existed at the moment the run was triggered: every non-trigger node with id, type, label, slug, config, and position, and every edge with id, source/target node ids, handles, and label. Trigger nodes and the edges connected to them MUST be excluded from the snapshot. A pipeline MUST support multiple concurrent runs.
+The system SHALL store pipeline runs with an id, pipeline_id (foreign key), status enum (`pending`, `running`, `completed`, `failed`, `cancelled`, `awaiting_review`), trigger_payload (jsonb), graph_snapshot (nullable jsonb), eval_run_id (nullable foreign key to eval_run, cascade delete), workflow_run_id (nullable text for Vercel Workflow tracking), started_at, completed_at, and created_at. The graph_snapshot MUST contain the executable graph as it existed at the moment the run was triggered: every non-trigger node with id, type, label, slug, config, and position, and every edge with id, source/target node ids, handles, and label. Trigger nodes and the edges connected to them MUST be excluded from the snapshot. A run that belongs to an eval run MAY leave its graph_snapshot empty: the eval run then has the snapshot for all of its runs. The database MUST refuse any other run without a graph_snapshot. A pipeline MUST support multiple concurrent runs.
 
 #### Scenario: Create a run
 - **WHEN** a pipeline run is triggered with payload `{ "prompt": "test" }`
@@ -76,6 +76,10 @@ The system SHALL store pipeline runs with an id, pipeline_id (foreign key), stat
 #### Scenario: Snapshot excludes the trigger node
 - **WHEN** a pipeline with a trigger node wired to an `ai_sdk` node is triggered
 - **THEN** the run's graph_snapshot contains the `ai_sdk` node but neither the trigger node nor the edge from it
+
+#### Scenario: A run of an eval run
+- **WHEN** a run is stored without a graph_snapshot and with the id of an eval run
+- **THEN** the run executes, and is shown with, the eval run's snapshot
 
 #### Scenario: Run lifecycle
 - **WHEN** a run transitions from `pending` to `running` to `completed`

@@ -185,7 +185,7 @@ The system SHALL allow authenticated users to cancel a run via `POST /api/pipeli
 - **THEN** the system returns 404
 
 ### Requirement: Get run status
-The system SHALL expose `GET /api/pipelines/:pipelineId/runs/:runId` to retrieve a run's status, graph snapshot, and all step results. The response MUST include the run's id, pipelineId, status, triggerPayload, graphSnapshot, evalRunId, workflowRunId, timestamps, a `stepResults` array with each node's status, input, output, error, and duration, and the pipeline's current `triggerSchema`, normalised like the one in `GET /api/pipelines/:id`: `{}` when the stored value is null, an array, or any other non-object value. The system MUST return 404 when the run does not exist in that pipeline.
+The system SHALL expose `GET /api/pipelines/:pipelineId/runs/:runId` to retrieve a run's status, graph snapshot, and all step results. The response MUST include the run's id, pipelineId, status, triggerPayload, graphSnapshot (its eval run's when the run has none of its own), evalRunId, workflowRunId, timestamps, a `stepResults` array with each node's status, input, output, error, and duration, and the pipeline's current `triggerSchema`, normalised like the one in `GET /api/pipelines/:id`: `{}` when the stored value is null, an array, or any other non-object value. The system MUST return 404 when the run does not exist in that pipeline.
 
 #### Scenario: Get running pipeline
 - **WHEN** a user queries a run that is in progress with 3 of 5 steps completed

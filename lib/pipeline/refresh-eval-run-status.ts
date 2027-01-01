@@ -1,9 +1,9 @@
 import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { evalRuns, pipelineRuns } from "@/lib/db/pipeline-schema";
+import { evalRunColumns, evalRuns, pipelineRuns } from "@/lib/db/pipeline-schema";
 import { deriveEvalRunStatus } from "./eval-run-status";
 
-type EvalRunRow = typeof evalRuns.$inferSelect;
+type EvalRunRow = Omit<typeof evalRuns.$inferSelect, "graphSnapshot">;
 
 /**
  * Derives an eval run's status and counters from all of its pipeline runs
@@ -17,7 +17,7 @@ type EvalRunRow = typeof evalRuns.$inferSelect;
 export async function refreshEvalRunStatus(evalRunId: string): Promise<EvalRunRow | null> {
   return db.transaction(async (tx) => {
     const [evalRun] = await tx
-      .select()
+      .select(evalRunColumns)
       .from(evalRuns)
       .where(eq(evalRuns.id, evalRunId))
       .for("update");
@@ -52,7 +52,7 @@ export async function refreshEvalRunStatus(evalRunId: string): Promise<EvalRunRo
         completedAt,
       })
       .where(eq(evalRuns.id, evalRunId))
-      .returning();
+      .returning(evalRunColumns);
     return saved;
   });
 }

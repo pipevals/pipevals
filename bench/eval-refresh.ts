@@ -44,6 +44,7 @@ try {
       .values({
         pipelineId: pipeline.id,
         datasetId: dataset.id,
+        graphSnapshot: graph,
         totalItems: items,
         status: "running",
         startedAt: new Date(),
@@ -56,7 +57,6 @@ try {
           pipelineId: pipeline.id,
           status: "running" as const,
           triggerPayload: { value: 1 },
-          graphSnapshot: graph,
           evalRunId: evalRun.id,
         })),
       )

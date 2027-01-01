@@ -2,6 +2,7 @@ import { eq, and, ne } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { pipelineRuns, stepResults } from "@/lib/db/pipeline-schema";
 import { refreshEvalRunStatus } from "./refresh-eval-run-status";
+import { runGraph } from "./run-graph";
 import { checkOutput } from "./step-size";
 import type { PersistenceAdapter, GraphSnapshot } from "@pipevals/workflow-walker";
 
@@ -34,14 +35,17 @@ export const persistenceAdapter: PersistenceAdapter = {
     "use step";
     const run = await db.query.pipelineRuns.findFirst({
       where: eq(pipelineRuns.id, runId),
-      with: { pipeline: { columns: { organizationId: true } } },
+      with: {
+        pipeline: { columns: { organizationId: true } },
+        evalRun: { columns: { graphSnapshot: true } },
+      },
     });
 
     if (!run) throw new Error(`Pipeline run "${runId}" not found`);
 
     return {
       graphSnapshot: withOrganization(
-        run.graphSnapshot as GraphSnapshot,
+        runGraph(run, run.evalRun) as GraphSnapshot,
         run.pipeline.organizationId,
       ),
       triggerPayload: (run.triggerPayload ?? {}) as Record<string, unknown>,

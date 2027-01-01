@@ -6,7 +6,7 @@ Run a pipeline against every item of a dataset as one eval run, and expose its s
 ## Requirements
 
 ### Requirement: Eval run schema table
-The system SHALL define an `eval_run` table with columns: `id` (text PK, auto-generated UUID), `pipelineId` (text FK to pipeline, cascade delete, not null), `datasetId` (text FK to dataset, cascade delete, not null), `status` (text enum: pending/running/completed/failed, default "pending", not null), `totalItems` (integer, not null — count of dataset items at trigger time), `completedItems` (integer, default 0, not null), `failedItems` (integer, default 0, not null), `createdAt` (timestamp, default now), `startedAt` (timestamp, nullable), `completedAt` (timestamp, nullable). The table MUST have indexes on `pipelineId` and `datasetId`.
+The system SHALL define an `eval_run` table with columns: `id` (text PK, auto-generated UUID), `pipelineId` (text FK to pipeline, cascade delete, not null), `datasetId` (text FK to dataset, cascade delete, not null), `status` (text enum: pending/running/completed/failed, default "pending", not null), `graphSnapshot` (jsonb, nullable — the graph that all its runs execute; null only for eval runs from before this column, whose runs each have a copy), `totalItems` (integer, not null — count of dataset items at trigger time), `completedItems` (integer, default 0, not null), `failedItems` (integer, default 0, not null), `createdAt` (timestamp, default now), `startedAt` (timestamp, nullable), `completedAt` (timestamp, nullable). The table MUST have indexes on `pipelineId` and `datasetId`.
 
 #### Scenario: Table exists after migration
 - **WHEN** the database migration runs
@@ -22,14 +22,13 @@ The `pipeline_run` table MUST gain a nullable `evalRunId` column (text FK to eva
 ### Requirement: Trigger eval run
 The system SHALL expose `POST /api/pipelines/:id/eval-runs` to trigger an evaluation run. The request body MUST include `datasetId` (string); a missing or non-string `datasetId` MUST be rejected with 400. The endpoint SHALL accept authentication via either session cookies or a valid `x-api-key` header. With an API key, the organization MUST be the pipeline's own, and the key's user MUST be a member of it; otherwise the endpoint MUST return 404. The endpoint SHALL require write permission and return 403 for guest users, whichever way they authenticate. The endpoint MUST:
 1. Load the pipeline with its current graph and triggerSchema
-2. Load the dataset (scoped to the user's organization) and all its items; reject with 404 if the dataset is not found and 400 if it has no items
+2. Load the dataset (scoped to the user's organization); reject with 404 if it is not found
 3. Validate that the dataset schema keys exactly match the pipeline triggerSchema keys, treating a stored triggerSchema that is not a plain JSON object as `{}`; reject with 400 if they do not match
 4. Validate the pipeline has executable nodes (non-trigger); reject with 400 if empty
 5. Snapshot the graph once (same logic as single-run trigger)
-6. Create an `eval_run` record with `totalItems` set to the dataset item count
-7. For each dataset item, create a `pipeline_run` record with the item's `data` as `triggerPayload`, the shared `graphSnapshot`, and `evalRunId` set to the eval run's id
-8. Set the eval run's `startedAt` and start one eval run starter workflow for it, as described in "Eval run starter"
-9. Return 202 with the eval run id, without waiting for the items' workflows to start
+6. Store the eval run and its runs as described in "Storing an eval run"; reject with 400 if the dataset has no items
+7. Start one eval run starter workflow for it, as described in "Eval run starter"
+8. Return 202 with the eval run id, without waiting for the items' workflows to start
 
 #### Scenario: Guest tries to start eval run
 - **WHEN** a guest user sends `POST /api/pipelines/[id]/eval-runs`
@@ -71,8 +70,23 @@ The system SHALL expose `POST /api/pipelines/:id/eval-runs` to trigger an evalua
 - **WHEN** the dataset has 0 items
 - **THEN** the system returns 400 with an error indicating the dataset has no items
 
+### Requirement: Storing an eval run
+The system SHALL store an eval run and its runs in one transaction, so that either all of it is stored or nothing. The `eval_run` record MUST have the graph snapshot, `totalItems` set to the dataset item count, status `running` and `startedAt` set. For each dataset item there MUST be one `pipeline_run` record with status `pending`, the item's `data` as `triggerPayload`, `evalRunId` set to the eval run's id and no graph snapshot of its own. The items MUST be copied inside the database, so that neither the number of a dataset's items nor their size depends on what one statement or the app's memory can take.
+
+#### Scenario: The graph is stored once
+- **WHEN** an eval run is triggered for a dataset with 1,000 items
+- **THEN** the eval run has the graph snapshot, and none of its 1,000 runs has a copy
+
+#### Scenario: More items than one statement takes values for
+- **WHEN** an eval run is triggered for a dataset with 11,000 items
+- **THEN** the eval run has `totalItems: 11000` and 11,000 pipeline runs
+
+#### Scenario: Storing fails half way
+- **WHEN** the runs of an eval run cannot be stored
+- **THEN** no eval run is stored either
+
 ### Requirement: List eval runs
-The system SHALL expose `GET /api/pipelines/:id/eval-runs` to list eval runs for a pipeline, using the shared pagination parameters and the `{ data, totalCount }` envelope. Each item MUST include the eval run's id, pipelineId, datasetId, status, totalItems, completedItems, failedItems, and timestamps, as stored. Because status and counters are saved whenever one of the eval run's runs reaches a terminal status (see "Eval run status derivation"), the stored values MUST be current without the detail endpoint having been read. Results MUST be ordered by `createdAt` descending.
+The system SHALL expose `GET /api/pipelines/:id/eval-runs` to list eval runs for a pipeline, using the shared pagination parameters and the `{ data, totalCount }` envelope. Each item MUST include the eval run's id, pipelineId, datasetId, status, totalItems, completedItems, failedItems, and timestamps, as stored. Because status and counters are saved whenever one of the eval run's runs reaches a terminal status (see "Eval run status derivation"), the stored values MUST be current without the detail endpoint having been read. Results MUST be ordered by `createdAt` descending. Neither the list nor the detail endpoint SHALL include the eval run's graph snapshot.
 
 #### Scenario: List eval runs
 - **WHEN** an authenticated user lists eval runs for a pipeline with 3 eval runs

@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { evalRuns, pipelineRuns } from "@/lib/db/pipeline-schema";
 import { requirePipeline } from "@/lib/api/auth";
 import { extractRunMetrics } from "@/lib/pipeline/extract-run-metrics";
+import { runGraph } from "@/lib/pipeline/run-graph";
 import { aggregateMetrics } from "@/lib/pipeline/types/metrics";
 
 type RouteParams = { params: Promise<{ id: string; evalRunId: string }> };
@@ -15,6 +16,7 @@ export async function GET(_request: Request, { params }: RouteParams) {
 
   const evalRun = await db.query.evalRuns.findFirst({
     where: and(eq(evalRuns.id, evalRunId), eq(evalRuns.pipelineId, id)),
+    columns: { graphSnapshot: true },
   });
 
   if (!evalRun) {
@@ -43,7 +45,9 @@ export async function GET(_request: Request, { params }: RouteParams) {
     },
   });
 
-  const entries = extractRunMetrics(runs);
+  const entries = extractRunMetrics(
+    runs.map((run) => ({ ...run, graphSnapshot: runGraph(run, evalRun) })),
+  );
   const aggregate = aggregateMetrics(entries);
 
   return NextResponse.json({ runs: entries, aggregate });

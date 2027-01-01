@@ -1,4 +1,4 @@
-import { relations, sql } from "drizzle-orm";
+import { getTableColumns, relations, sql } from "drizzle-orm";
 import {
   pgTable,
   text,
@@ -8,6 +8,7 @@ import {
   jsonb,
   uniqueIndex,
   index,
+  check,
 } from "drizzle-orm/pg-core";
 import { organization, user } from "./auth-schema";
 
@@ -147,6 +148,8 @@ export const runStatusEnum = [
   "awaiting_review",
 ] as const;
 
+type StoredGraph = { nodes: unknown[]; edges: unknown[] };
+
 export const pipelineRuns = pgTable(
   "pipeline_run",
   {
@@ -158,9 +161,9 @@ export const pipelineRuns = pgTable(
       .references(() => pipelines.id, { onDelete: "cascade" }),
     status: text("status", { enum: runStatusEnum }).notNull().default("pending"),
     triggerPayload: jsonb("trigger_payload").$type<Record<string, unknown>>(),
-    graphSnapshot: jsonb("graph_snapshot")
-      .$type<{ nodes: unknown[]; edges: unknown[] }>()
-      .notNull(),
+    // Null for the runs of an eval run, which keeps the graph for all of them.
+    // Read it through `runGraph`.
+    graphSnapshot: jsonb("graph_snapshot").$type<StoredGraph>(),
     evalRunId: text("eval_run_id").references(() => evalRuns.id, {
       onDelete: "cascade",
     }),
@@ -173,6 +176,10 @@ export const pipelineRuns = pgTable(
     index("pipeline_run_pipeline_idx").on(table.pipelineId),
     index("pipeline_run_status_idx").on(table.status),
     index("pipeline_run_eval_run_idx").on(table.evalRunId),
+    check(
+      "pipeline_run_has_graph",
+      sql`${table.graphSnapshot} is not null or ${table.evalRunId} is not null`,
+    ),
   ],
 );
 
@@ -304,6 +311,9 @@ export const evalRuns = pgTable(
       .notNull()
       .references(() => datasets.id, { onDelete: "cascade" }),
     status: text("status", { enum: evalRunStatusEnum }).notNull().default("pending"),
+    // The graph that all its runs execute. Null for eval runs from before this
+    // column, whose runs each have a copy.
+    graphSnapshot: jsonb("graph_snapshot").$type<StoredGraph>(),
     totalItems: integer("total_items").notNull(),
     completedItems: integer("completed_items").notNull().default(0),
     failedItems: integer("failed_items").notNull().default(0),
@@ -316,6 +326,11 @@ export const evalRuns = pgTable(
     index("eval_run_dataset_idx").on(table.datasetId),
   ],
 );
+
+const { graphSnapshot: _, ...withoutGraph } = getTableColumns(evalRuns);
+
+/** An eval run without its graph, which only running and showing a run need. */
+export const evalRunColumns = withoutGraph;
 
 // --- Relations ---
 

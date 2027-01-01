@@ -7,7 +7,8 @@ import {
   createGuestApiKeyHeaders,
   type TestContext,
 } from "./setup";
-import { eq } from "drizzle-orm";
+import { and, count, eq, isNotNull, sql } from "drizzle-orm";
+import { endOf } from "../end-of";
 
 const { db: testDb, mockWorkflowStart } = await setupMocks();
 
@@ -19,7 +20,10 @@ const { POST: triggerEvalRun, GET: listEvalRuns } =
 const { GET: getEvalRun } = await import("@/app/api/pipelines/[id]/eval-runs/[evalRunId]/route");
 const { GET: getEvalRunMetrics } =
   await import("@/app/api/pipelines/[id]/eval-runs/[evalRunId]/metrics/route");
-const { evalRuns, pipelineRuns } = await import("@/lib/db/pipeline-schema");
+const { GET: getPipelineRun } = await import("@/app/api/pipelines/[id]/runs/[runId]/route");
+const { GET: getRunMetrics } = await import("@/app/api/pipelines/[id]/runs/metrics/route");
+const { datasetItems, evalRuns, pipelineRuns, pipelines, stepResults } =
+  await import("@/lib/db/pipeline-schema");
 const { startEvalRunWorkflow, startQueuedItems } =
   await import("@/lib/pipeline/walker/eval-run-starter");
 const { ITEMS_PER_PASS } = await import("@/lib/pipeline/eval-run-items");
@@ -183,6 +187,57 @@ describe("eval run API (PGlite integration)", () => {
         makePipelineParams(pipelineId),
       );
       expect(res.status).toBe(404);
+    });
+
+    test("more items than one statement takes values for all get their run", async () => {
+      // Six values for each run, and Postgres takes 65,535 in a statement.
+      const ITEMS = 11_000;
+      const dRes = await createDataset(
+        postJson("/api/datasets", {
+          name: "Eleven thousand",
+          schema: { prompt: "", expected: "" },
+        }),
+      );
+      const { id: largeId } = await dRes.json();
+      await testDb.execute(sql`
+        insert into ${datasetItems} (id, dataset_id, data, index)
+        select gen_random_uuid()::text, ${largeId}, '{"prompt":"p","expected":"e"}', i
+        from generate_series(1, ${ITEMS}) as i
+      `);
+
+      const res = await triggerEvalRun(
+        postJson(`/api/pipelines/${pipelineId}/eval-runs`, { datasetId: largeId }),
+        makePipelineParams(pipelineId),
+      );
+
+      const stored = await testDb
+        .select({ id: evalRuns.id, totalItems: evalRuns.totalItems, runs: count(pipelineRuns.id) })
+        .from(evalRuns)
+        .leftJoin(pipelineRuns, eq(pipelineRuns.evalRunId, evalRuns.id))
+        .where(eq(evalRuns.datasetId, largeId))
+        .groupBy(evalRuns.id);
+      expect(stored).toEqual([{ id: expect.any(String), totalItems: ITEMS, runs: ITEMS }]);
+      expect(res.status).toBe(202);
+    });
+
+    test("when its runs can't be stored, no eval run is left behind", async () => {
+      const stored = () => testDb.$count(evalRuns, eq(evalRuns.datasetId, datasetId));
+      const before = await stored();
+
+      await testDb.execute(sql`ALTER TABLE ${pipelineRuns} RENAME TO pipeline_run_away`);
+      try {
+        const end = await endOf(
+          triggerEvalRun(
+            postJson(`/api/pipelines/${pipelineId}/eval-runs`, { datasetId }),
+            makePipelineParams(pipelineId),
+          ),
+        );
+        expect(end).toBeInstanceOf(Error);
+      } finally {
+        await testDb.execute(sql`ALTER TABLE pipeline_run_away RENAME TO ${pipelineRuns}`);
+      }
+
+      expect(await stored()).toBe(before);
     });
 
     describe("workflow start", () => {
@@ -381,6 +436,145 @@ describe("eval run API (PGlite integration)", () => {
         );
         expect(res.status).toBe(404);
       });
+    });
+  });
+
+  describe("the pipeline of an eval run", () => {
+    const captures = {
+      nodes: [
+        {
+          id: "capture",
+          type: "metric_capture",
+          label: "Capture",
+          slug: "capture",
+          config: {},
+          positionX: 0,
+          positionY: 0,
+        },
+      ],
+      edges: [],
+    };
+
+    /** An eval run with two finished runs, and where it keeps its pipeline. */
+    async function seedFinished(graphs: { ofEvalRun?: object; ofEachRun?: object }) {
+      const ids = { pipelineId: crypto.randomUUID(), evalRunId: crypto.randomUUID() };
+      await testDb.insert(pipelines).values({
+        id: ids.pipelineId,
+        name: "Finished",
+        slug: ids.pipelineId,
+        organizationId: ctx.organizationId,
+        createdBy: ctx.userId,
+      });
+      await testDb.insert(evalRuns).values({
+        id: ids.evalRunId,
+        pipelineId: ids.pipelineId,
+        datasetId,
+        status: "completed",
+        totalItems: 2,
+        completedItems: 2,
+        graphSnapshot: graphs.ofEvalRun as typeof captures,
+      });
+      const runs = await testDb
+        .insert(pipelineRuns)
+        .values(
+          [1, 2].map(() => ({
+            pipelineId: ids.pipelineId,
+            evalRunId: ids.evalRunId,
+            status: "completed" as const,
+            graphSnapshot: graphs.ofEachRun as typeof captures,
+          })),
+        )
+        .returning({ id: pipelineRuns.id });
+      await testDb.insert(stepResults).values(
+        runs.map(({ id }, i) => ({
+          runId: id,
+          nodeId: "capture",
+          status: "completed" as const,
+          output: { metrics: { score: i + 1 } },
+        })),
+      );
+      return { ...ids, runIds: runs.map(({ id }) => id) };
+    }
+
+    test("is stored once, and not with each of its runs", async () => {
+      const res = await triggerEvalRun(
+        postJson(`/api/pipelines/${pipelineId}/eval-runs`, { datasetId }),
+        makePipelineParams(pipelineId),
+      );
+      const { evalRunId } = await res.json();
+
+      const [copies] = await testDb
+        .select({ count: count() })
+        .from(pipelineRuns)
+        .where(and(eq(pipelineRuns.evalRunId, evalRunId), isNotNull(pipelineRuns.graphSnapshot)));
+      expect(copies.count).toBe(0);
+
+      const [run] = await testDb
+        .select({ id: pipelineRuns.id })
+        .from(pipelineRuns)
+        .where(eq(pipelineRuns.evalRunId, evalRunId))
+        .limit(1);
+      const shown = await (
+        await getPipelineRun(new Request("http://localhost"), {
+          params: Promise.resolve({ id: pipelineId, runId: run.id }),
+        })
+      ).json();
+      expect(shown.graphSnapshot.nodes.map((n: { label: string }) => n.label).sort()).toEqual([
+        "Fetch",
+        "Map",
+      ]);
+      expect(shown).not.toHaveProperty("evalRun");
+    });
+
+    test.each([
+      ["with the eval run", { ofEvalRun: captures }],
+      ["with each run, as older eval runs have it", { ofEachRun: captures }],
+    ])("is found when it is stored %s", async (_where, graphs) => {
+      const seeded = await seedFinished(graphs);
+
+      const shown = await (
+        await getPipelineRun(new Request("http://localhost"), {
+          params: Promise.resolve({ id: seeded.pipelineId, runId: seeded.runIds[0] }),
+        })
+      ).json();
+      expect(shown.graphSnapshot).toEqual(captures);
+
+      const ofEvalRun = await (
+        await getEvalRunMetrics(
+          new Request("http://localhost"),
+          makeEvalRunParams(seeded.pipelineId, seeded.evalRunId),
+        )
+      ).json();
+      expect(ofEvalRun.aggregate).toEqual({ score: 1.5 });
+
+      const ofPipeline = await (
+        await getRunMetrics(
+          new Request("http://localhost/metrics?scope=all"),
+          makePipelineParams(seeded.pipelineId),
+        )
+      ).json();
+      expect(
+        ofPipeline.runs.map((r: { metrics: { score: number } }) => r.metrics.score).sort(),
+      ).toEqual([1, 2]);
+    });
+
+    test("is not sent along with lists of eval runs, nor with one of them", async () => {
+      const seeded = await seedFinished({ ofEvalRun: captures });
+
+      const list = await (
+        await listEvalRuns(new Request("http://localhost"), makePipelineParams(seeded.pipelineId))
+      ).json();
+      expect(list.data).toHaveLength(1);
+      expect(list.data[0]).not.toHaveProperty("graphSnapshot");
+
+      const detail = await (
+        await getEvalRun(
+          new Request("http://localhost"),
+          makeEvalRunParams(seeded.pipelineId, seeded.evalRunId),
+        )
+      ).json();
+      expect(detail.runs).toHaveLength(2);
+      expect(detail).not.toHaveProperty("graphSnapshot");
     });
   });
 

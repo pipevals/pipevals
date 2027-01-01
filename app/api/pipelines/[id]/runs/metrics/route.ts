@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
 import { desc, eq, and, isNull, inArray } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { pipelineRuns } from "@/lib/db/pipeline-schema";
+import { evalRuns, pipelineRuns } from "@/lib/db/pipeline-schema";
 import { requirePipeline } from "@/lib/api/auth";
 import { parsePagination } from "@/lib/api/pagination";
 import { extractRunMetrics } from "@/lib/pipeline/extract-run-metrics";
+import { runGraph } from "@/lib/pipeline/run-graph";
 
 const TERMINAL_STATUSES = ["completed", "failed", "cancelled"] as const;
 
@@ -62,7 +63,25 @@ export async function GET(request: Request, { params }: RouteParams) {
     offset,
   });
 
-  const entries = extractRunMetrics(latestRuns.reverse());
+  // Read apart from the runs, so that an eval run's graph comes only once.
+  const evalRunIds = [...new Set(latestRuns.flatMap((run) => run.evalRunId ?? []))];
+  const evalRunsById = new Map(
+    evalRunIds.length === 0
+      ? []
+      : (
+          await db
+            .select({ id: evalRuns.id, graphSnapshot: evalRuns.graphSnapshot })
+            .from(evalRuns)
+            .where(inArray(evalRuns.id, evalRunIds))
+        ).map((evalRun) => [evalRun.id, evalRun]),
+  );
+
+  const entries = extractRunMetrics(
+    latestRuns.reverse().map((run) => ({
+      ...run,
+      graphSnapshot: runGraph(run, evalRunsById.get(run.evalRunId ?? "")),
+    })),
+  );
 
   return NextResponse.json({ runs: entries });
 }
