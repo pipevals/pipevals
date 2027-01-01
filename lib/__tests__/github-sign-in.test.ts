@@ -4,6 +4,9 @@ import { setupAppAuth, type TestDb } from "@/lib/pipeline/__tests__/api/setup";
 import { account, session, user } from "@/lib/db/schema";
 
 const BASE = "http://localhost:3000";
+// The library lets an address sign in three times in ten seconds, and counts for
+// all tests of a run together. So this one comes from an address of its own.
+const FROM = { "x-forwarded-for": "203.0.113.50" };
 
 // What GitHub hands over: its key, and a second one that makes new keys.
 const TOKENS = {
@@ -53,7 +56,7 @@ async function signIn(): Promise<Response> {
   const toGitHub = await app.auth.handler(
     new Request(`${BASE}/api/auth/sign-in/social`, {
       method: "POST",
-      headers: { origin: BASE, "content-type": "application/json" },
+      headers: { ...FROM, origin: BASE, "content-type": "application/json" },
       body: JSON.stringify({ provider: "github", callbackURL: "/pipelines" }),
     }),
   );
@@ -61,7 +64,7 @@ async function signIn(): Promise<Response> {
   const state = new URL(url).searchParams.get("state");
   return app.auth.handler(
     new Request(`${BASE}/api/auth/callback/github?code=placeholder&state=${state}`, {
-      headers: { cookie: cookiesOf(toGitHub) },
+      headers: { ...FROM, cookie: cookiesOf(toGitHub) },
     }),
   );
 }
