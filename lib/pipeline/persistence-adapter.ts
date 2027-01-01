@@ -2,6 +2,7 @@ import { eq, and, ne } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { pipelineRuns, stepResults } from "@/lib/db/pipeline-schema";
 import { refreshEvalRunStatus } from "./refresh-eval-run-status";
+import { checkOutput } from "./step-size";
 import type { PersistenceAdapter, GraphSnapshot } from "@pipevals/workflow-walker";
 
 /** Step types that resolve organization secrets. */
@@ -92,6 +93,9 @@ export const persistenceAdapter: PersistenceAdapter = {
     durationMs: number,
   ) {
     "use step";
+    // The walker hands an output on only after this. Each step that follows
+    // saves it again with its input.
+    checkOutput(output);
     await db
       .update(stepResults)
       .set({

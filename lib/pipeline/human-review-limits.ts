@@ -5,6 +5,8 @@
 export const MAX_REVIEWERS = 100;
 /** For one rating. */
 export const MAX_SCORES = 10_000;
+/** Characters in one review. The step's output holds the reviews of all its reviewers. */
+export const MAX_REVIEW_LENGTH = 100_000;
 
 /**
  * How long `Array.from` makes a list of this length: the text "3" is 3, and

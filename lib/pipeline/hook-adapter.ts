@@ -6,9 +6,13 @@ import type { HookAdapter, StepInput, WalkerNode } from "@pipevals/workflow-walk
 import type { HumanReviewConfig } from "./types";
 import { hasTooManyScores, MAX_REVIEWERS, MAX_SCORES, reviewerCount } from "./human-review-limits";
 import { isRubric } from "./read-config";
+import { jsonSize, MAX_STEP_SIZE } from "./step-size";
 import { recordStepAwaitingReview } from "./walker/step-recorder";
 import { reviewHook, type ReviewHookPayload } from "./walker/review-hook";
 import { aggregateReviews, resolveDisplayData } from "./walker/human-review";
+
+/** For what the tasks of one review step hold together. They are saved in one statement. */
+const MAX_TASKS_SIZE = 10 * MAX_STEP_SIZE;
 
 export const hookAdapter: HookAdapter = {
   shouldSuspend(node: WalkerNode): boolean {
@@ -80,6 +84,13 @@ async function createReviewTasks(
   }
 
   const displayData = resolveDisplayData(config.display, input);
+  // Each reviewer's task keeps its own copy.
+  const limit = Math.min(MAX_STEP_SIZE, MAX_TASKS_SIZE / reviewers);
+  if (jsonSize([config.rubric, displayData], limit) > limit) {
+    throw new FatalError(
+      "This review step shows more than 2 MB, or more than 20 MB to all its reviewers together. Open the step in the editor, show less and deploy the pipeline again.",
+    );
+  }
   const hookTokens = Array.from({ length: reviewers }, (_, i) => `review:${runId}:${nodeId}:${i}`);
 
   await db

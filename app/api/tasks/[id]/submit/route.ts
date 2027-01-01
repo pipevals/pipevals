@@ -4,7 +4,9 @@ import { db } from "@/lib/db";
 import { tasks, pipelines } from "@/lib/db/pipeline-schema";
 import { requireAuth } from "@/lib/api/auth";
 import { readJson } from "@/lib/api/body";
+import { MAX_REVIEW_LENGTH } from "@/lib/pipeline/human-review-limits";
 import { validateRubricResponse } from "@/lib/pipeline/rubric-validation";
+import { jsonSize } from "@/lib/pipeline/step-size";
 import type { RubricField } from "@/lib/pipeline/types";
 import { resumeHook } from "workflow/api";
 
@@ -32,6 +34,13 @@ export async function POST(request: Request, { params }: RouteParams) {
   const { body } = json;
   if (!body || typeof body !== "object") {
     return NextResponse.json({ error: "Request body must be a JSON object" }, { status: 400 });
+  }
+
+  if (jsonSize(body, MAX_REVIEW_LENGTH) > MAX_REVIEW_LENGTH) {
+    return NextResponse.json(
+      { error: `A review can have up to ${MAX_REVIEW_LENGTH.toLocaleString("en-US")} characters` },
+      { status: 400 },
+    );
   }
 
   // Validate the submission against the rubric

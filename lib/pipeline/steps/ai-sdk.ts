@@ -1,7 +1,7 @@
 import { FatalError } from "workflow";
 import { generateText, gateway, jsonSchema, Output } from "ai";
 import type { AiSdkConfig, StepHandler } from "../types";
-import { resolveTemplate } from "@pipevals/workflow-walker";
+import { fillTemplate } from "../fill-template";
 
 /** Enough for a model that thinks for long. The SDK's own retries count in. */
 const MODEL_TIMEOUT_MS = 5 * 60_000;
@@ -9,7 +9,7 @@ const MODEL_TIMEOUT_MS = 5 * 60_000;
 export const aiSdkHandler: StepHandler<AiSdkConfig> = async (config, input) => {
   "use step";
   const context = { steps: input.steps, trigger: input.trigger };
-  const prompt = String(resolveTemplate(config.promptTemplate, context));
+  const prompt = String(fillTemplate("The prompt", config.promptTemplate, context));
   const model = gateway(config.model);
 
   const start = Date.now();
@@ -17,10 +17,11 @@ export const aiSdkHandler: StepHandler<AiSdkConfig> = async (config, input) => {
 
   try {
     if (config.responseFormat) {
-      const resolvedSchema = resolveTemplate(config.responseFormat, context) as Record<
-        string,
-        unknown
-      >;
+      const resolvedSchema = fillTemplate(
+        "The response format",
+        config.responseFormat,
+        context,
+      ) as Record<string, unknown>;
       const result = await generateText({
         model,
         prompt,

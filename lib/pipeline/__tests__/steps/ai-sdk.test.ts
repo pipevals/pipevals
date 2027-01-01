@@ -1,6 +1,7 @@
 import { describe, expect, test, mock, beforeEach, spyOn } from "bun:test";
 import { FatalError } from "workflow";
 import type { AiSdkConfig, StepInput } from "../../types";
+import { endOf } from "../end-of";
 
 const textUsage = { inputTokens: 10, outputTokens: 20, totalTokens: 30 };
 const objectUsage = { inputTokens: 15, outputTokens: 25, totalTokens: 40 };
@@ -75,6 +76,28 @@ describe("aiSdkHandler", () => {
     });
     expect(options.maxOutputTokens).toBe(200);
     expect(options.prompt).toBe("Score this response");
+  });
+
+  test.each([
+    ["prompt", { promptTemplate: "${trigger.long}".repeat(3) }],
+    [
+      "response format",
+      {
+        promptTemplate: "Score this",
+        responseFormat: { a: "trigger.long", b: "trigger.long", c: "trigger.long" },
+      },
+    ],
+  ])("a %s of more than 2 MB never reaches the model", async (_, config) => {
+    const call = aiSdkHandler(
+      { type: "ai_sdk", model: "anthropic/claude-sonnet-4.5", ...config },
+      { steps: {}, trigger: { long: "x".repeat(1024 * 1024) } },
+    );
+
+    const error = await endOf(call);
+
+    expect(error).toBeInstanceOf(FatalError);
+    expect((error as Error).message).toContain("is larger than 2 MB");
+    expect(mockGenerateText).not.toHaveBeenCalled();
   });
 
   test("resolves dot-path in prompt template", async () => {

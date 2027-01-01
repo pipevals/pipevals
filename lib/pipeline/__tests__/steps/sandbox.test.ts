@@ -6,11 +6,15 @@ import { FatalError, RetryableError } from "workflow";
 import {
   runSandbox,
   SANDBOX_WRAPPERS,
+  sandboxCommand,
   type CreateSandbox,
   type SandboxLike,
 } from "../../sandbox-runner";
 import { SANDBOX_TEMPLATES } from "../../sandbox-limits";
 import type { SandboxConfig, StepInput } from "../../types";
+import { endOf } from "../end-of";
+
+const MB = 1024 * 1024;
 
 const input: StepInput = { steps: { llm: { text: "hi" } }, trigger: { id: 1 } };
 
@@ -20,6 +24,8 @@ interface Fake {
   files: Record<string, string>;
   commands: { cmd: string; args: string[]; env: Record<string, string> }[];
   stopped: number;
+  /** How many characters of the code's result and output were asked for. */
+  read: number;
 }
 
 function fakeSandbox(
@@ -38,7 +44,16 @@ function fakeSandbox(
     files: {},
     commands: [],
     stopped: 0,
+    read: 0,
   };
+  function* chunks(text: string) {
+    const size = 64 * 1024;
+    for (let start = 0; start < text.length; start += size) {
+      const chunk = text.slice(start, start + size);
+      fake.read += chunk.length;
+      yield chunk;
+    }
+  }
   const sandbox: SandboxLike = {
     async writeFiles(files) {
       for (const f of files) fake.files[f.path] = f.content.toString("utf8");
@@ -50,15 +65,18 @@ function fakeSandbox(
           signal.addEventListener("abort", () => reject(signal.reason)),
         );
       }
-      return {
-        exitCode: behaviour.exitCode ?? 0,
-        stdout: async () => behaviour.stdout ?? "",
-        stderr: async () => behaviour.stderr ?? "",
-      };
+      return { exitCode: behaviour.exitCode ?? 0 };
     },
-    async readFileToBuffer() {
-      const result = behaviour.result === undefined ? '{"score":0.8}' : behaviour.result;
-      return result === null ? null : Buffer.from(result);
+    async readFile({ path }) {
+      const text = {
+        "result.json": behaviour.result === undefined ? '{"score":0.8}' : behaviour.result,
+        "stdout.txt": behaviour.stdout ?? "",
+        "stderr.txt": behaviour.stderr ?? "",
+      }[path];
+      if (text === undefined || text === null) return null;
+      return (async function* () {
+        for (const chunk of chunks(text)) yield Buffer.from(chunk);
+      })();
     },
     async stop() {
       fake.stopped++;
@@ -112,7 +130,7 @@ describe("runSandbox", () => {
       "main.mjs": SANDBOX_TEMPLATES.node,
       "run.mjs": SANDBOX_WRAPPERS.node,
     });
-    expect(fake.commands).toEqual([{ cmd: "node", args: ["run.mjs"], env: {} }]);
+    expect(fake.commands).toEqual([{ ...sandboxCommand("node", "run.mjs"), env: {} }]);
     expect(fake.stopped).toBe(1);
   });
 
@@ -125,10 +143,7 @@ describe("runSandbox", () => {
     );
     expect(fake.created[0].runtime).toBe("python3.13");
     expect(Object.keys(fake.files).sort()).toEqual(["input.json", "main.py", "run.py"]);
-    expect(fake.commands[0]).toMatchObject({
-      cmd: "python3",
-      args: ["run.py"],
-    });
+    expect(fake.commands[0]).toMatchObject(sandboxCommand("python3", "run.py"));
   });
 
   test("allows only the listed domains", async () => {
@@ -192,6 +207,38 @@ describe("runSandbox", () => {
     );
   });
 
+  test("a result of 2 MB is taken", async () => {
+    const text = "é".repeat(MB - 1);
+    const fake = fakeSandbox({ result: JSON.stringify(text) });
+    expect(await runSandbox(config(), input, fake.create)).toEqual({ value: text });
+  });
+
+  test("a larger result fails once, and is read no further", async () => {
+    const fake = fakeSandbox({ result: `"${"x".repeat(50 * MB)}"` });
+    const error = await endOf(runSandbox(config(), input, fake.create));
+    expect(error).toBeInstanceOf(FatalError);
+    expect((error as Error).message).toBe("The code's result is larger than 2 MB");
+    expect(fake.read).toBeLessThan(3 * MB);
+    expect(fake.stopped).toBe(1);
+  });
+
+  test.each([101, 100_000])("a result with %i levels fails once", async (levels) => {
+    const fake = fakeSandbox({ result: "[".repeat(levels) + "]".repeat(levels) });
+    const error = await endOf(runSandbox(config(), input, fake.create));
+    expect(error).toBeInstanceOf(FatalError);
+    expect((error as Error).message).toBe("The code's result is nested more than 100 levels deep");
+  });
+
+  test.each(["stdout", "stderr"])("more than 2 MB on %s isn't shown or read", async (stream) => {
+    const fake = fakeSandbox({ exitCode: 1, [stream]: "x".repeat(50 * MB) });
+    const error = await endOf(runSandbox(config(), input, fake.create));
+    expect(error).toBeInstanceOf(FatalError);
+    expect((error as Error).message).toBe(
+      "Sandbox code exited with code 1. It printed more than 2 MB, too much to show here",
+    );
+    expect(fake.read).toBeLessThan(3 * MB);
+  });
+
   test("a secret reference outside a pipeline run fails", async () => {
     await expect(
       runSandbox(config({ env: { KEY: "{{secrets.KEY}}" } }), input, fakeSandbox().create),
@@ -199,7 +246,7 @@ describe("runSandbox", () => {
   });
 });
 
-describe("the wrappers, run locally", () => {
+describe("the command and its wrappers, run locally", () => {
   let dir: string;
   beforeEach(async () => {
     dir = await mkdtemp(join(tmpdir(), "sandbox-wrapper-"));
@@ -211,14 +258,23 @@ describe("the wrappers, run locally", () => {
     for (const [name, content] of Object.entries(files)) {
       await writeFile(join(dir, name), content);
     }
-    const proc = Bun.spawn([cmd, Object.keys(files).at(-1)!], {
+    const command = sandboxCommand(cmd, Object.keys(files).at(-1)!);
+    const proc = Bun.spawn([command.cmd, ...command.args], {
       cwd: dir,
       stdout: "pipe",
       stderr: "pipe",
     });
     const exitCode = await proc.exited;
-    const result = await readFile(join(dir, "result.json"), "utf8").catch(() => null);
-    return { exitCode, stderr: await new Response(proc.stderr).text(), result };
+    // All of it is in the files.
+    expect(await new Response(proc.stdout).text()).toBe("");
+    expect(await new Response(proc.stderr).text()).toBe("");
+    const text = (name: string) => readFile(join(dir, name), "utf8").catch(() => null);
+    return {
+      exitCode,
+      stdout: await text("stdout.txt"),
+      stderr: await text("stderr.txt"),
+      result: await text("result.json"),
+    };
   }
 
   test("Node: logging doesn't affect the result", async () => {
@@ -230,6 +286,7 @@ describe("the wrappers, run locally", () => {
       "run.mjs": SANDBOX_WRAPPERS.node,
     });
     expect(out.exitCode).toBe(0);
+    expect(out.stdout).toBe("noise\n");
     expect(JSON.parse(out.result!)).toEqual({ score: 0.8, text: "hi" });
   });
 

@@ -67,7 +67,7 @@ The system SHALL provide a `GET /api/tasks/[id]` endpoint that returns the full 
 The system SHALL provide a `POST /api/tasks/[id]/submit` endpoint that accepts a review submission. The endpoint SHALL require write permission. It MUST:
 
 1. Return 404 when the task does not exist or its pipeline is not in the user's active organization
-2. Return 400 when the body is not a JSON object
+2. Return 400 when the body is not a JSON object, or has more than 100,000 characters
 3. Validate the submission against the task's rubric schema, returning 400 with `{ error: "Validation failed", details }` on failure:
    - Rating fields MUST have a numeric value between `min` and `max`
    - Boolean fields MUST have a boolean value

@@ -74,6 +74,25 @@ describe("POST /api/tasks/:id/submit", () => {
     expect(mockResumeHook).toHaveBeenCalled();
   });
 
+  test("a review may have 100,000 characters and no more", async () => {
+    const { taskId } = await seedTask();
+    const submit = (length: number) =>
+      submitReview(
+        new Request("http://localhost/submit", {
+          method: "POST",
+          body: JSON.stringify({ accuracy: 4, notes: "x".repeat(length) }),
+        }),
+        submitParams(taskId),
+      );
+    const around = JSON.stringify({ accuracy: 4, notes: "" }).length;
+
+    const long = await submit(100_001 - around);
+    expect(long.status).toBe(400);
+    expect(await long.json()).toEqual({ error: "A review can have up to 100,000 characters" });
+
+    expect((await submit(100_000 - around)).status).toBe(200);
+  });
+
   test("409 on duplicate submission", async () => {
     const { taskId } = await seedTask({ status: "completed" });
 

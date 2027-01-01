@@ -10,7 +10,7 @@
 
    A creation failure is a `RetryableError`, so a capacity or quota error is retried.
 3. Write `input.json`, your code (`main.mjs` or `main.py`) and the fixed wrapper (`run.mjs` or `run.py`).
-4. Call `runCommand({ cmd, args: [wrapper], env, signal: AbortSignal.timeout(timeout) })`.
+4. Call `runCommand({ cmd, args, env, signal: AbortSignal.timeout(timeout) })`. The command starts the wrapper through `sh`, with its output in `stdout.txt` and `stderr.txt`, because the SDK keeps all that arrives here in memory.
    - An abort throws `SandboxTimeoutError` as a `FatalError`.
    - A non-zero exit throws a `FatalError` with the last 4 KB of stderr and stdout, secrets redacted.
 5. Read `result.json`. A non-object result becomes `{ value }`.

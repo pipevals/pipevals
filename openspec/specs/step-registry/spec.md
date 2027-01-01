@@ -19,6 +19,27 @@ Every step handler SHALL have the signature `(config, input: StepInput) => Promi
 - **WHEN** a handler completes execution
 - **THEN** it returns a plain JSON object compatible with the package's `StepOutput` type
 
+### Requirement: Size of what a step gives back and sends
+
+The system SHALL fail a step once, without another try, when its output has more than 2 MB of JSON (2,097,152 characters, escapes aside) or more than 100 objects and arrays inside each other. It MUST check this before the output is saved and handed on, because each step that follows saves it again with its input. An API's answer and the result of a sandbox's code MUST be checked for their levels before secrets are replaced in them.
+
+The values that a prompt, a response format, and the headers and body of an API request take in from run data MUST NOT have more than 2 MB either, a value that is used twice counting twice. A step above that MUST fail before the text is put together, and nothing is sent.
+
+#### Scenario: Steps that double their value
+
+- **WHEN** each `transform` step in a row writes the output of the one before it into two fields
+- **THEN** the first step whose output has more than 2 MB fails with a message that says so, and so does the run
+
+#### Scenario: Short prompt with a long value
+
+- **WHEN** an `ai_sdk` step's prompt uses an answer of 1 MB three times
+- **THEN** the step fails with the error `The prompt is larger than 2 MB with the run's data filled in`, and the model isn't asked
+
+#### Scenario: Answer nested too deep
+
+- **WHEN** an API answers with 101 arrays inside each other
+- **THEN** the step fails once with a message that says so
+
 ### Requirement: API request step
 
 The system SHALL provide an `api_request` step type that makes an HTTP request. Config MUST include url, method, headers (optional), body template (optional), `timeoutMs` (optional, default 30000, at most 120000) and `failOnErrorStatus` (optional, default true). The body template MUST support dot-path expressions referencing upstream outputs. The handler MUST return the response body, parsed as JSON when possible, along with the HTTP status code.
@@ -70,6 +91,20 @@ The system SHALL provide a `sandbox` step type that executes user-defined code i
 
 - **WHEN** sandbox execution exceeds the configured timeout
 - **THEN** the handler kills the sandbox and throws a timeout error
+
+### Requirement: Size of what sandbox code writes
+
+What the code of a `sandbox` step prints MUST go into files in the sandbox, because it would fill the server's memory otherwise. The handler MUST stop reading the result and each of these files at 2 MB. A larger result MUST fail the step once. A larger printed text MUST be left out of the error, and the error MUST say so.
+
+#### Scenario: Result without end
+
+- **WHEN** the code's result has more than 2 MB
+- **THEN** the step fails once with the error `The code's result is larger than 2 MB`, and the rest of the result isn't read
+
+#### Scenario: Code that prints without end and fails
+
+- **WHEN** the code prints more than 2 MB and exits with code 1
+- **THEN** the step's error names the exit code and says that the code printed too much to show
 
 ### Requirement: Condition step
 

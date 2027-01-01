@@ -489,6 +489,76 @@ describe("orchestrate (real adapters + registry)", () => {
     expect(steps.after).toBeUndefined();
   });
 
+  /** Steps in a row, each with this mapping from the one before. */
+  const chain = (length: number, mapping: (before: string) => Record<string, string>) => {
+    const ids = Array.from({ length }, (_, i) => `s${i}`);
+    return {
+      nodes: ids.map((id, i) =>
+        node(id, "transform", { mapping: mapping(i === 0 ? "trigger" : `steps.s${i - 1}`) }),
+      ),
+      edges: ids.slice(1).map((id, i) => edge(`s${i}`, id)),
+    };
+  };
+  const storedSizes = async (runId: string) => {
+    const rows = await testDb
+      .select({ size: sql<number>`length(${stepResults.output}::text)` })
+      .from(stepResults)
+      .where(eq(stepResults.runId, runId));
+    return rows.map(({ size }) => size ?? 0);
+  };
+
+  test("steps that double their value end at 2 MB", async () => {
+    const runId = await seedRun(
+      chain(40, (before) => ({ a: before, b: before })),
+      { text: "x".repeat(100) },
+    );
+
+    const end = await endOf(orchestrate(runId));
+
+    expect(end).toBeInstanceOf(FatalError);
+    expect((await getRun(runId)).status).toBe("failed");
+    const steps = Object.values(await getSteps(runId));
+    const failed = steps.filter(({ status }) => status !== "completed");
+    expect(failed).toMatchObject([
+      {
+        status: "failed",
+        output: null,
+        error: {
+          message: "The step's output is larger than 2 MB. Pass on only what later steps need.",
+        },
+      },
+    ]);
+    expect(Math.max(...(await storedSizes(runId)))).toBeLessThan(2.2 * 1024 * 1024);
+  });
+
+  test("a step may pass on an answer of 1 MB", async () => {
+    const text = "x".repeat(1024 * 1024);
+    const runId = await seedRun(
+      chain(2, (before) => ({ a: before })),
+      { text },
+    );
+    expect(await orchestrate(runId)).toEqual({
+      s0: { a: { text } },
+      s1: { a: { a: { text } } },
+    });
+  });
+
+  test("a step's output may have 100 levels and no more", async () => {
+    const levels = (n: number) => JSON.parse("[".repeat(n) + "]".repeat(n));
+    // The trigger and each step put one object around the value.
+    const runId = await seedRun(
+      chain(3, (before) => ({ a: before })),
+      { deep: levels(97) },
+    );
+
+    const end = await endOf(orchestrate(runId));
+
+    expect(end).toHaveProperty("message", "The step's output is nested more than 100 levels deep");
+    const steps = await getSteps(runId);
+    expect(steps.s1.status).toBe("completed");
+    expect(steps.s2).toMatchObject({ status: "failed", output: null });
+  });
+
   test("an unknown step type fails the run", async () => {
     const runId = await seedRun({
       nodes: [node("x", "does_not_exist", {})],
@@ -620,21 +690,28 @@ describe("human review (hookAdapter)", () => {
   });
 
   /** A run with one review step, and a step after it. */
-  const seedReview = (config: Record<string, unknown>) =>
-    seedRun({
-      nodes: [
-        node("review", "human_review", { ...reviewConfig, requiredReviewers: 1, ...config }),
-        node("after", "metric_capture", { metrics: {} }),
-      ],
-      edges: [edge("review", "after")],
-    });
+  const seedReview = (config: Record<string, unknown>, trigger: Record<string, unknown> = {}) =>
+    seedRun(
+      {
+        nodes: [
+          node("review", "human_review", { ...reviewConfig, requiredReviewers: 1, ...config }),
+          node("after", "metric_capture", { metrics: {} }),
+        ],
+        edges: [edge("review", "after")],
+      },
+      trigger,
+    );
   const tasksOf = (runId: string) => testDb.select().from(tasks).where(eq(tasks.runId, runId));
   const stepsOf = (runId: string) =>
     testDb.select().from(stepResults).where(eq(stepResults.runId, runId));
 
   /** The step fails once, with this message, and asks nobody for a review. */
-  async function expectRefusal(config: Record<string, unknown>, message: string) {
-    const runId = await seedReview(config);
+  async function expectRefusal(
+    config: Record<string, unknown>,
+    message: string,
+    trigger: Record<string, unknown> = {},
+  ) {
+    const runId = await seedReview(config, trigger);
 
     const end = await endOf(orchestrate(runId));
 
@@ -741,6 +818,32 @@ describe("human review (hookAdapter)", () => {
     createdHooks[0].resolve({ reviewerId: "u1", reviewerIndex: 0, scores: { score: 9_999 } });
     await done;
     expect((await getRun(runId)).status).toBe("completed");
+  });
+
+  // Each reviewer's task keeps its own copy.
+  const KB = 1024;
+  test.each([
+    ["one reviewer more than 2 MB", 1, 2049 * KB],
+    ["100 reviewers more than 20 MB together", 100, 206 * KB],
+  ])("fails before it shows %s", async (_, requiredReviewers, length) => {
+    await expectRefusal(
+      { requiredReviewers, display: { Answer: "trigger.answer" } },
+      "This review step shows more than 2 MB, or more than 20 MB to all its reviewers together. Open the step in the editor, show less and deploy the pipeline again.",
+      { answer: "x".repeat(length) },
+    );
+  });
+
+  test("shows a reviewer an answer of 1 MB", async () => {
+    const answer = "x".repeat(1024 * KB);
+    const runId = await seedReview({ display: { Answer: "trigger.answer" } }, { answer });
+
+    const done = orchestrate(runId);
+    await waitForHooks(1);
+    const [task] = await tasksOf(runId);
+    expect(task.displayData).toEqual({ Answer: answer });
+
+    createdHooks[0].resolve({ reviewerId: "u1", reviewerIndex: 0, scores: {} });
+    await done;
   });
 
   test("a failure while the tasks are created is recorded in the step", async () => {

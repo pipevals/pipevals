@@ -21,13 +21,13 @@ function fake(behaviour: { exitCode: number; stdout: string; result?: string }):
     writeFiles: async () => {},
     runCommand: async ({ env }) => {
       seenEnv = env;
-      return {
-        exitCode: behaviour.exitCode,
-        stdout: async () => behaviour.stdout,
-        stderr: async () => "",
-      };
+      return { exitCode: behaviour.exitCode };
     },
-    readFileToBuffer: async () => Buffer.from(behaviour.result ?? "{}"),
+    readFile: async ({ path }) =>
+      (async function* () {
+        if (path === "result.json") yield Buffer.from(behaviour.result ?? "{}");
+        if (path === "stdout.txt") yield Buffer.from(behaviour.stdout);
+      })(),
     stop: async () => {},
   });
 }

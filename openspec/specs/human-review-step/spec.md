@@ -46,7 +46,7 @@ The step output SHALL remain identical: `{ reviews: [...], scores: { ... } }` wi
 
 A rubric with a value of a kind that the review page can't show MUST fail the step before it creates a task, because nobody could send the review and the run would never end. The step MUST NOT be retried then, and its error MUST say how to correct the rubric. A rubric MUST NOT be refused only because it differs from `RubricField`.
 
-A step that asks for more than 100 reviewers MUST fail in the same way, before it makes a list of them, and its error MUST say how to lower the number. So MUST a step with a rating of more than 10,000 scores, because the review page has a button for each; its error MUST say to narrow the range.
+A step that asks for more than 100 reviewers MUST fail in the same way, before it makes a list of them, and its error MUST say how to lower the number. So MUST a step with a rating of more than 10,000 scores, because the review page has a button for each; its error MUST say to narrow the range. And so MUST a step whose rubric and display data have more than 2 MB, or more than 20 MB for all its reviewers together, because each reviewer's task keeps its own copy.
 
 #### Scenario: Single reviewer completes review
 
@@ -77,6 +77,11 @@ A step that asks for more than 100 reviewers MUST fail in the same way, before i
 
 - **WHEN** a `human_review` step is reached whose stored `requiredReviewers` is 101, or the text `"101"`
 - **THEN** no task is created, the step and the run fail, and the step's error says to lower the number in the editor and deploy the pipeline again
+
+#### Scenario: More to show than a task may keep
+
+- **WHEN** a `human_review` step with one reviewer is reached whose display data has more than 2 MB
+- **THEN** no task is created, the step and the run fail, and the step's error says to show less
 
 ### Requirement: Human review hook adapter is pipevals-specific
 

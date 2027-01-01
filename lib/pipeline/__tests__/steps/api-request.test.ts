@@ -15,12 +15,14 @@ const lastAttempt: StepAttempt = { ...firstAttempt, attempt: 4 };
 const local = { allowLocalhost: true };
 
 let server: ReturnType<typeof Bun.serve>;
+let requests = 0;
 const at = (path: string) => `http://localhost:${server.port}${path}`;
 
 beforeAll(() => {
   server = Bun.serve({
     port: 0,
     async fetch(req) {
+      requests++;
       const url = new URL(req.url);
       if (url.pathname === "/echo") {
         return Response.json({
@@ -45,6 +47,11 @@ beforeAll(() => {
       }
       if (url.pathname === "/text") return new Response("plain text");
       if (url.pathname === "/big") return new Response("x".repeat(1024 * 1024 + 1));
+      const levels = url.pathname.match(/^\/levels\/(\d+)$/);
+      if (levels) {
+        const deep = "[".repeat(Number(levels[1])) + "]".repeat(Number(levels[1]));
+        return new Response(deep, { status: Number(url.searchParams.get("status") ?? 200) });
+      }
       if (url.pathname === "/slow") {
         await Bun.sleep(1500);
         return new Response("late");
@@ -93,6 +100,52 @@ describe("runApiRequest", () => {
       custom: "id-7",
       body: '{"text":"hello","id":7}',
     });
+  });
+
+  test("a body of more than 2 MB is never sent", async () => {
+    requests = 0;
+    const call = runApiRequest(
+      config({
+        method: "POST",
+        bodyTemplate: { a: "trigger.long", b: "${trigger.long}, ${trigger.long}" },
+      }),
+      { steps: {}, trigger: { long: "x".repeat(1024 * 1024) } },
+      firstAttempt,
+      local,
+    );
+
+    const error = await endOf(call);
+
+    expect(error).toBeInstanceOf(FatalError);
+    expect((error as Error).message).toBe(
+      "The request's body is larger than 2 MB with the run's data filled in",
+    );
+    expect(requests).toBe(0);
+  });
+
+  test("an answer may have 100 levels", async () => {
+    const { body } = await runApiRequest(
+      config({ url: at("/levels/100") }),
+      emptyInput,
+      firstAttempt,
+      local,
+    );
+    expect(JSON.stringify(body)).toBe("[".repeat(100) + "]".repeat(100));
+  });
+
+  test.each([101, 100_000])("an answer with %i levels fails once", async (levels) => {
+    for (const status of [200, 503]) {
+      const error = await endOf(
+        runApiRequest(
+          config({ url: at(`/levels/${levels}?status=${status}`) }),
+          emptyInput,
+          firstAttempt,
+          local,
+        ),
+      );
+      expect(error).toBeInstanceOf(FatalError);
+      expect((error as Error).message).toBe("The API's answer is nested more than 100 levels deep");
+    }
   });
 
   test("a retried POST carries the same idempotency key", async () => {

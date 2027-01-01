@@ -6,6 +6,8 @@ import {
   MIN_SANDBOX_TIMEOUT_MS,
   sandboxStepsEnabled,
 } from "./sandbox-limits";
+import { MAX_STEP_SIZE } from "./step-size";
+import { isTooDeep, MAX_JSON_DEPTH } from "@/lib/json-depth";
 import {
   findSecretReferences,
   redactError,
@@ -31,13 +33,9 @@ export interface SandboxLike {
     args: string[];
     env: Record<string, string>;
     signal: AbortSignal;
-  }): Promise<{
-    exitCode: number;
-    stdout(): Promise<string>;
-    stderr(): Promise<string>;
-  }>;
-  readFileToBuffer(file: { path: string }): Promise<Buffer | null>;
-  stop(): Promise<void>;
+  }): Promise<{ exitCode: number }>;
+  readFile(file: { path: string }): Promise<AsyncIterable<string | Uint8Array> | null>;
+  stop(): Promise<unknown>;
 }
 
 export type CreateSandbox = (params: {
@@ -48,7 +46,7 @@ export type CreateSandbox = (params: {
 
 async function createVercelSandbox(params: Parameters<CreateSandbox>[0]): Promise<SandboxLike> {
   const { Sandbox } = await import("@vercel/sandbox");
-  return (await Sandbox.create(params)) as unknown as SandboxLike;
+  return Sandbox.create(params);
 }
 
 const SETUP_ALLOWANCE_MS = 60_000;
@@ -81,8 +79,18 @@ with open("result.json", "w") as f:
     json.dump(result, f)
 `;
 
-/** The wrappers, for tests that run them with a local node or python3. */
+/**
+ * Starts a command with its output in files. While a command runs, the SDK
+ * keeps all that it prints in memory here, however much that is.
+ */
+const PRINT_INTO_FILES = ["-c", 'exec "$@" >stdout.txt 2>stderr.txt', "sh"];
+
+/** The fixed parts, for tests that run them with a local sh, node or python3. */
 export const SANDBOX_WRAPPERS = { node: NODE_WRAPPER, python: PYTHON_WRAPPER };
+export const sandboxCommand = (cmd: string, wrapperPath: string) => ({
+  cmd: "sh",
+  args: [...PRINT_INTO_FILES, cmd, wrapperPath],
+});
 
 const RUNTIMES = {
   node: {
@@ -101,6 +109,22 @@ const RUNTIMES = {
 
 function tail(text: string): string {
   return text.length > OUTPUT_TAIL_BYTES ? `…${text.slice(-OUTPUT_TAIL_BYTES)}` : text;
+}
+
+/**
+ * The text of a file that the code has written. Null without such a file.
+ * Undefined if it is larger than a step's output may be: it isn't read further.
+ */
+async function readText(sandbox: SandboxLike, path: string): Promise<string | null | undefined> {
+  const file = await sandbox.readFile({ path });
+  if (!file) return null;
+  const decoder = new TextDecoder();
+  let text = "";
+  for await (const chunk of file) {
+    text += typeof chunk === "string" ? chunk : decoder.decode(chunk, { stream: true });
+    if (text.length > MAX_STEP_SIZE) return undefined;
+  }
+  return text + decoder.decode();
 }
 
 async function loadSecrets(config: SandboxConfig): Promise<ResolvedSecrets> {
@@ -174,8 +198,7 @@ export async function runSandbox(
       let command;
       try {
         command = await sandbox.runCommand({
-          cmd: runtime.cmd,
-          args: [wrapperPath],
+          ...sandboxCommand(runtime.cmd, wrapperPath),
           env,
           signal,
         });
@@ -189,24 +212,31 @@ export async function runSandbox(
       }
 
       if (command.exitCode !== 0) {
-        const [stderr, stdout] = await Promise.all([command.stderr(), command.stdout()]);
+        const exited = `Sandbox code exited with code ${command.exitCode}`;
+        const stderr = await readText(sandbox, "stderr.txt");
+        const stdout = await readText(sandbox, "stdout.txt");
         // Redact before keeping the tail: a secret cut in half no longer matches.
-        const output = redactSecrets(
-          [stderr.trim(), stdout.trim()].filter(Boolean).join("\n"),
-          secrets,
-        );
-        throw new FatalError(
-          `Sandbox code exited with code ${command.exitCode}${output ? `:\n${tail(output)}` : ""}`,
-        );
+        // So a text that wasn't read to its end isn't shown at all.
+        if (stderr === undefined || stdout === undefined) {
+          throw new FatalError(`${exited}. It printed more than 2 MB, too much to show here`);
+        }
+        const printed = [stderr?.trim(), stdout?.trim()].filter(Boolean).join("\n");
+        const output = redactSecrets(printed, secrets);
+        throw new FatalError(output ? `${exited}:\n${tail(output)}` : exited);
       }
 
-      const file = await sandbox.readFileToBuffer({ path: "result.json" });
-      if (!file) throw new FatalError("The code finished without a result");
+      const text = await readText(sandbox, "result.json");
+      if (text === null) throw new FatalError("The code finished without a result");
+      if (text === undefined) throw new FatalError("The code's result is larger than 2 MB");
       let result: unknown;
       try {
-        result = JSON.parse(file.toString("utf8"));
+        result = JSON.parse(text);
       } catch {
         throw new FatalError("The code's result isn't valid JSON");
+      }
+      // Before the redaction, which calls itself for each level.
+      if (isTooDeep(result)) {
+        throw new FatalError(`The code's result is nested more than ${MAX_JSON_DEPTH} levels deep`);
       }
       // Redact before wrapping: an object that is a whole secret becomes text.
       const output = redactSecrets(result, secrets);

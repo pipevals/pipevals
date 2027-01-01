@@ -1,5 +1,4 @@
 import { FatalError, RetryableError, getStepMetadata } from "workflow";
-import { resolveTemplate } from "@pipevals/workflow-walker";
 import type { ApiRequestConfig, StepInput } from "./types";
 import {
   DEFAULT_TIMEOUT_MS,
@@ -8,6 +7,7 @@ import {
   MAX_TIMEOUT_MS,
   MIN_TIMEOUT_MS,
 } from "./api-request-limits";
+import { fillTemplate } from "./fill-template";
 import { fillUrl } from "./fill-url";
 import {
   DestinationError,
@@ -23,6 +23,7 @@ import {
   shieldSecretReferences,
   type ResolvedSecrets,
 } from "@/lib/secrets/references";
+import { isTooDeep, MAX_JSON_DEPTH } from "@/lib/json-depth";
 import { SecretsNotConfiguredError } from "@/lib/secrets/crypto";
 import { resolveSecrets, SecretNotFoundError } from "@/lib/secrets/store";
 
@@ -106,12 +107,16 @@ export async function runApiRequest(
       headers: config.headers ?? {},
       body: config.bodyTemplate,
     });
-    const fill = (template: unknown) => reveal(resolveTemplate(template, context), secrets);
+    const fill = (what: string, template: unknown) =>
+      reveal(fillTemplate(what, template, context), secrets);
 
     const url = fillUrl(shielded.url, context, (text) => reveal(text, secrets));
 
     const headers: Record<string, string> = {};
-    const filledHeaders = fill(shielded.headers) as Record<string, unknown>;
+    const filledHeaders = fill("The request's headers", shielded.headers) as Record<
+      string,
+      unknown
+    >;
     for (const [name, value] of Object.entries(filledHeaders)) {
       if (!name.trim()) continue;
       headers[name] = String(value);
@@ -120,7 +125,7 @@ export async function runApiRequest(
 
     let body: string | undefined;
     if (shielded.body && method !== "GET") {
-      body = JSON.stringify(fill(shielded.body));
+      body = JSON.stringify(fill("The request's body", shielded.body));
       if (!has("content-type")) headers["Content-Type"] = "application/json";
     }
     // Workflow keeps the step id across retries, so an API that honours the
@@ -163,6 +168,10 @@ export async function runApiRequest(
       responseBody = JSON.parse(response.text);
     } catch {
       responseBody = response.text;
+    }
+    // Before the redaction, which calls itself for each level.
+    if (isTooDeep(responseBody)) {
+      throw new FatalError(`The API's answer is nested more than ${MAX_JSON_DEPTH} levels deep`);
     }
     const { status, headersWithheldFrom } = response;
     const failOnErrorStatus = config.failOnErrorStatus !== false;
