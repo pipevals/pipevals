@@ -1,3 +1,5 @@
+import { readings, unescaped } from "./escapes";
+
 export const SECRET_NAME = /^[A-Z][A-Z0-9_]*$/;
 export const MAX_SECRET_NAME_LENGTH = 64;
 export const MAX_SECRET_VALUE_BYTES = 16 * 1024;
@@ -60,28 +62,20 @@ export function shieldSecretReferences<T>(value: T): {
 }
 
 /**
- * A secret as sent, as well as written: escaped inside a JSON body or
- * percent-encoded in a URL, which is how an API that echoes the request
- * returns it.
+ * A secret as written, as a form and a request's URL carry it, which is how an
+ * API that echoes the request returns it, and each of them without its escapes.
  */
 function sentForms(secret: string): string[] {
-  const json = JSON.stringify(secret).slice(1, -1);
-  // Escaped twice: a JSON body quoted inside another JSON string.
-  const forms = new Set([secret, json, JSON.stringify(json).slice(1, -1)]);
-  for (const encode of [encodeURIComponent, encodeURI]) {
-    try {
-      forms.add(encode(secret));
-    } catch {
-      // A lone surrogate can't be percent-encoded, so it isn't sent that way.
-    }
-  }
-  // As a request's URL carries it: as the whole URL, in the path and in the
-  // query. The slash keeps a space at the end, which URL drops.
+  // A form sends a space as a plus sign, and reads a plus sign as a space.
+  const forms = [secret, secret.replaceAll(" ", "+"), secret.replaceAll("+", " ")];
+  // As the whole URL, in the path and in the query: each folds and escapes
+  // other characters. The slash keeps a space at the end, which URL drops.
   for (const start of ["", "https://host/", "https://host/?"]) {
     const url = URL.parse(`${start}${secret}/`);
-    if (url) forms.add(url.href.slice(start.length, -1));
+    if (url) forms.push(url.href.slice(start.length, -1));
   }
-  return [...forms];
+  // A backslash at the end is left out: in a text, it escapes what follows.
+  return [...forms, ...forms.map((form) => unescaped(form).trim().replace(/\\$/, ""))];
 }
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
@@ -137,19 +131,18 @@ function labelledTexts(resolved: ResolvedSecrets): Labelled<string> {
 }
 
 /**
- * The texts in each form they are sent in. Longest first, so a value that
- * contains another is replaced whole. Secrets that share a value get the first
- * one's label. A label stands for itself, so redacting text again keeps its
- * labels, even when a secret's value is part of one.
+ * The texts in each form they are sent in. Secrets that share a value get the
+ * first one's label. A label stands for itself, so redacting text again keeps
+ * its labels, even when a secret's value is part of one.
  */
-function labelledForms(texts: Labelled<string>): Labelled<string> {
+function labelledForms(texts: Labelled<string>): Map<string, string> {
   const labels = new Map<string, string>();
   for (const [text, label] of texts) {
     for (const form of [...sentForms(text), label]) {
       if (form.length >= MIN_REDACTED_LENGTH && !labels.has(form)) labels.set(form, label);
     }
   }
-  return [...labels].sort(([a], [b]) => b.length - a.length);
+  return labels;
 }
 
 /**
@@ -204,22 +197,57 @@ function holds(value: unknown, secret: unknown): boolean {
   return keys.every((key) => Object.hasOwn(value, key) && holds(value[key], secret[key]));
 }
 
+/** A part of a text, and the label that replaces it. */
+type Match = { start: number; end: number; label: string };
+
+/** Matches in order. Those that overlap become one, with the label of the longest. */
+function joinOverlaps(matches: Match[]): Match[] {
+  const joined: Match[] = [];
+  let longest = 0;
+  for (const match of matches.sort((a, b) => a.start - b.start)) {
+    const length = match.end - match.start;
+    const last = joined.at(-1);
+    if (!last || match.start >= last.end) {
+      joined.push({ ...match });
+      longest = length;
+      continue;
+    }
+    last.end = Math.max(last.end, match.end);
+    if (length > longest) {
+      last.label = match.label;
+      longest = length;
+    }
+  }
+  return joined;
+}
+
 /**
- * Replaces each form with its label. Only the text around a match is searched
- * for the remaining forms, never the label, so labels can't nest.
+ * Replaces each form with its label, also where the text escapes some of its
+ * characters. The text around a match stays as written, and a label is never
+ * searched, so labels can't nest.
  *
- * It splits rather than match one pattern of all the forms, because V8 refuses
- * a pattern as long as a large secret's encoded form, in an error that quotes it.
+ * It doesn't match one pattern of all the forms, because V8 refuses a pattern
+ * as long as a large secret's encoded form, in an error that quotes it.
  */
-function redactString(s: string, forms: Labelled<string>): string {
-  const next = forms.findIndex(([form]) => s.includes(form));
-  if (next === -1) return s;
-  const [form, label] = forms[next];
-  const remaining = forms.slice(next + 1);
-  return s
-    .split(form)
-    .map((part) => redactString(part, remaining))
-    .join(label);
+function redactString(s: string, forms: Map<string, string>): string {
+  const matches: Match[] = [];
+  for (const { text, placeOf } of readings(s)) {
+    for (const [form, label] of forms) {
+      let at = text.indexOf(form);
+      while (at !== -1) {
+        const end = at + form.length;
+        matches.push({ start: placeOf(at), end: placeOf(end), label });
+        at = text.indexOf(form, end);
+      }
+    }
+  }
+  let redacted = "";
+  let read = 0;
+  for (const { start, end, label } of joinOverlaps(matches)) {
+    redacted += s.slice(read, start) + label;
+    read = end;
+  }
+  return redacted + s.slice(read);
 }
 
 /**

@@ -111,8 +111,74 @@ describe("redaction", () => {
       "from https://hook.test/?k=1",
       "from [secret S]",
     ],
+    [
+      "as PHP writes JSON",
+      "pass/word",
+      String.raw`{"at":"\/p","k":"pass\/word"}`,
+      String.raw`{"at":"\/p","k":"[secret S]"}`,
+    ],
+    ["as Go writes JSON", "pass<word&1", String.raw`"pass\u003cword\u00261"`, '"[secret S]"'],
+    ["as Java writes JSON", "cGFzcw==", String.raw`"cGFzcw\u003d\u003d"`, '"[secret S]"'],
+    [
+      "as JavaScript may write it",
+      "pass'word/1",
+      String.raw`'pass\'word\x2F\u{31}'`,
+      "'[secret S]'",
+    ],
+    [
+      "as a page in HTML writes it",
+      `pass&word'"1`,
+      "<b>pass&#x26;word&#39;&quot;1</b> &amp; more",
+      "<b>[secret S]</b> &amp; more",
+    ],
+    [
+      "percent-encoded in small letters",
+      "pass/wörd=😀",
+      "/p?a=%2f&k=pass%2fw%c3%b6rd%3d%f0%9f%98%80&n=1",
+      "/p?a=%2f&k=[secret S]&n=1",
+    ],
+    ["as a form sends it", "pass word+1", "a=b+c&k=pass+word%2B1&n=1", "a=b+c&k=[secret S]&n=1"],
+    [
+      "in HTML, in JSON, in JSON",
+      "pass&word/1",
+      String.raw`"{\"k\":\"pass\\u0026amp;word\\\/1\"}"`,
+      String.raw`"{\"k\":\"[secret S]\"}"`,
+    ],
+    ["that looks encoded itself", "pass%2Fword&1", "k: pass%2Fword&amp;1", "k: [secret S]"],
+    ["that the API decoded", "pass%2Fword%201", "k: pass/word 1", "k: [secret S]"],
+    ["with a plus sign read as a space", "cGFz+cw==", "k: cGFz cw==", "k: [secret S]"],
+    [
+      "with the signs that Markdown escapes",
+      "pass_word*1",
+      String.raw`k: pass\_word\*1`,
+      "k: [secret S]",
+    ],
+    ["that ends in a backslash", "pass&word\\", "<b>pass&amp;word\\</b>", "<b>[secret S]\\</b>"],
   ])("redacts a secret %s", (_how, secret, text, redacted) => {
     expect(redactSecrets(text, new Map([["S", secret]]))).toBe(redacted);
+  });
+
+  test("replaces a secret whole when another one is part of it", () => {
+    const both = new Map([
+      ["PART", "word"],
+      ["WHOLE", "pass/word/1"],
+    ]);
+    expect(redactSecrets(String.raw`pass\/word\/1, word`, both)).toBe(
+      "[secret WHOLE], [secret PART]",
+    );
+  });
+
+  test("leaves nothing of two secrets that overlap", () => {
+    const both = new Map([
+      ["FIRST", "one-two"],
+      ["SECOND", "two-three"],
+    ]);
+    expect(redactSecrets("one-two-three", both)).toBe("[secret SECOND]");
+  });
+
+  test("ends on a text escaped many times over", () => {
+    const text = `%${"25".repeat(500_000)}41`;
+    expect(redactSecrets(text, resolved)).toBe(text);
   });
 
   test.each([
