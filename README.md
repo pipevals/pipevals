@@ -41,7 +41,7 @@ An organization can start up to 2,000 runs a day (UTC), and each item of an eval
 
 ### Human-in-the-Loop Review
 
-Pause pipelines at review steps with configurable rubrics — rating scales, boolean toggles, free text, or dropdowns. Assign multiple reviewers per step, view submitted scores alongside the review form, and resume execution automatically when all reviews are in. Scores are aggregated as means and fed into metrics.
+Pause pipelines at review steps with configurable rubrics — rating scales, boolean toggles, free text, or dropdowns. Ask several people per step, view submitted scores alongside the review form, and resume execution automatically when all reviews are in. Scores are aggregated as means and fed into metrics.
 
 ### Metrics Dashboard
 

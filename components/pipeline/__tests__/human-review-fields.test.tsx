@@ -59,6 +59,12 @@ describe("the number of reviewers", () => {
     }
   });
 
+  test("is the number of people", async () => {
+    expect(await openReviewers(2)).toHaveAccessibleDescription(
+      "Every review has to come from another person.",
+    );
+  });
+
   test("that is stored above the limit stays as it is until someone changes it", async () => {
     const field = await openReviewers(5000);
     expect(field).toHaveValue(5000);

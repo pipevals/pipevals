@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { eq, and } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { tasks, pipelines } from "@/lib/db/pipeline-schema";
 import { user } from "@/lib/db/auth-schema";
@@ -39,7 +39,18 @@ export async function GET(_request: Request, { params }: RouteParams) {
     return NextResponse.json({ error: "Task not found" }, { status: 404 });
   }
 
+  // Each person can review a step of a run once.
+  const ownReviews = await db.$count(
+    tasks,
+    and(
+      eq(tasks.runId, row.runId),
+      eq(tasks.nodeId, row.nodeId),
+      eq(tasks.reviewedBy, authResult.userId),
+      ne(tasks.id, id),
+    ),
+  );
+
   // Strip hookToken from the response — it's internal
   const { hookToken: _, ...task } = row;
-  return NextResponse.json(task);
+  return NextResponse.json({ ...task, alreadyReviewed: ownReviews > 0 });
 }

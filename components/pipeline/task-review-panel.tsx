@@ -25,6 +25,8 @@ interface TaskDetail {
   createdAt: string;
   completedAt: string | null;
   reviewerName: string | null;
+  /** Whether you have done another review of the same step of the run. */
+  alreadyReviewed: boolean;
 }
 
 const FAILED = "Submission failed. Try again.";
@@ -123,7 +125,9 @@ export function TaskReviewPanel({ onSubmitted }: { onSubmitted: () => void }) {
             ? "Review cancelled"
             : isAlreadyCompleted
               ? "Your Review (submitted)"
-              : "Your Review"}
+              : task.alreadyReviewed
+                ? "Waiting for Another Reviewer"
+                : "Your Review"}
         </h3>
 
         {isCancelled ? (
@@ -135,6 +139,10 @@ export function TaskReviewPanel({ onSubmitted }: { onSubmitted: () => void }) {
             rubric={rubric}
             values={(task.response ?? {}) as Record<string, unknown>}
           />
+        ) : task.alreadyReviewed ? (
+          <p className="text-sm text-muted-foreground">
+            You have already reviewed this step of the run. Another person has to do this review.
+          </p>
         ) : (
           <>
             <TaskScoringForm rubric={rubric} values={values} onChange={handleChange} />

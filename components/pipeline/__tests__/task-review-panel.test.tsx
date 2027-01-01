@@ -35,7 +35,7 @@ afterEach(() => {
 });
 
 /** Opens the task. Each submission gets the next of the answers. */
-function open(answers: (() => Promise<Response>)[]) {
+function open(loaded: object, answers: (() => Promise<Response>)[] = []) {
   const onSubmitted = mock(() => {});
   const sent: unknown[] = [];
   globalThis.fetch = mock(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -49,6 +49,7 @@ function open(answers: (() => Promise<Response>)[]) {
       rubric: [{ name: "notes", type: "text" }],
       displayData: { Answer: "42" },
       response: null,
+      ...loaded,
     });
   }) as unknown as typeof fetch;
   renderWithProviders(<TaskReviewPanel onSubmitted={onSubmitted} />);
@@ -59,7 +60,7 @@ const submit = () => userEvent.click(screen.getByRole("button", { name: "Submit 
 
 test("a refused review says why, and can be sent again as it is", async () => {
   const unavailable = "The review couldn't be saved. Try again in a moment.";
-  const { onSubmitted, sent } = open([
+  const { onSubmitted, sent } = open({ alreadyReviewed: false }, [
     async () => jsonResponse({ error: unavailable }, 503),
     async () =>
       jsonResponse({ error: "Validation failed", details: [{ message: '"notes" is long' }] }, 400),
@@ -85,4 +86,14 @@ test("a refused review says why, and can be sent again as it is", async () => {
   expect(await screen.findByText("Review submitted!")).toBeInTheDocument();
   expect(onSubmitted).toHaveBeenCalledTimes(1);
   expect(sent).toEqual(Array.from({ length: 5 }, () => ({ notes: "Good" })));
+});
+
+test("the second review of a step is for another person", async () => {
+  open({ alreadyReviewed: true });
+
+  expect(await screen.findByText("Waiting for Another Reviewer")).toBeInTheDocument();
+  expect(screen.getByText(/You have already reviewed this step of the run/)).toBeInTheDocument();
+  expect(screen.getByText("42")).toBeInTheDocument();
+  expect(screen.queryByRole("textbox")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Submit Review" })).toBeNull();
 });

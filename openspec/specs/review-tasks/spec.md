@@ -55,12 +55,17 @@ The system SHALL provide a `GET /api/pipelines/[id]/tasks` endpoint that returns
 
 ### Requirement: Task detail API
 
-The system SHALL provide a `GET /api/tasks/[id]` endpoint that returns the full task record including `rubric`, `displayData`, `response`, and reviewer information. The endpoint MUST require authentication and verify the user belongs to the task's pipeline's organization.
+The system SHALL provide a `GET /api/tasks/[id]` endpoint that returns the full task record including `rubric`, `displayData`, `response`, and reviewer information, and `alreadyReviewed`: whether the caller has completed another task of the same step of the run. The endpoint MUST require authentication and verify the user belongs to the task's pipeline's organization.
 
 #### Scenario: Fetch task detail
 
 - **WHEN** a user requests a pending task
 - **THEN** the API returns the full task record with rubric definition and resolved display data
+
+#### Scenario: Fetch the second task of a step
+
+- **WHEN** a user who has completed one of a step's two tasks requests the other one
+- **THEN** the API returns the task with `alreadyReviewed: true`
 
 ### Requirement: Task submission API
 
@@ -75,10 +80,11 @@ The system SHALL provide a `POST /api/tasks/[id]/submit` endpoint that accepts a
    - Select fields MUST have a value from the defined `options`
    - All rubric fields MUST be present in the submission
 4. If the task is no longer `pending`, return 409 with `{ "error": "Task was cancelled" }` when it is `cancelled` and `{ "error": "Task already completed" }` otherwise, without resuming the hook
-5. Set `status` to `completed`, `response` to the submission's rubric fields, `reviewedBy` to the authenticated user's ID, and `completedAt` to now, and call `resumeHook(task.hookToken, payload)` to resume the suspended workflow with the same fields
-6. Return 200 with `{ id, status: "completed", reviewedBy, completedAt }`
+5. If the user has completed another task of the same step of the run, return 409 and say that another person has to do this review, without resuming the hook
+6. Set `status` to `completed`, `response` to the submission's rubric fields, `reviewedBy` to the authenticated user's ID, and `completedAt` to now, and call `resumeHook(task.hookToken, payload)` to resume the suspended workflow with the same fields
+7. Return 200 with `{ id, status: "completed", reviewedBy, completedAt }`
 
-Steps 4 and 5 MUST be one transaction that other submissions for the same run, and its cancellation, wait for. When `resumeHook` fails, or hasn't ended after ten seconds, the task MUST stay `pending` and the endpoint MUST return 503, so that the review can be sent again.
+Steps 4 to 6 MUST be one transaction that other submissions for the same run, and its cancellation, wait for. When `resumeHook` fails, or hasn't ended after ten seconds, the task MUST stay `pending` and the endpoint MUST return 503, so that the review can be sent again.
 
 #### Scenario: Valid submission
 
@@ -99,6 +105,11 @@ Steps 4 and 5 MUST be one transaction that other submissions for the same run, a
 
 - **WHEN** two reviewers submit valid reviews for the same pending task at the same time
 - **THEN** exactly one submission succeeds with 200, the other receives 409, and the hook is resumed once
+
+#### Scenario: Second review by the same person
+
+- **WHEN** a user who has completed one of a step's two tasks submits a valid review for the other one, after the first or at the same time
+- **THEN** the API returns 409 Conflict, the task stays `pending` for another person, and the hook is not resumed
 
 #### Scenario: Review that doesn't reach its run
 

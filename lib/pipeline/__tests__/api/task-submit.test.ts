@@ -1,10 +1,17 @@
 import { beforeAll, describe, expect, spyOn, test } from "bun:test";
-import { createAuthenticatedUser, setActiveHeaders, setupMocks, type TestContext } from "./setup";
+import {
+  createAuthenticatedUser,
+  createMemberInOrg,
+  setActiveHeaders,
+  setupMocks,
+  type TestContext,
+} from "./setup";
 import { eq } from "drizzle-orm";
 
 const { db: testDb, mockResumeHook } = await setupMocks();
 
 const { POST: submitReview } = await import("@/app/api/tasks/[id]/submit/route");
+const { GET: getTask } = await import("@/app/api/tasks/[id]/route");
 const { pipelines, pipelineRuns, tasks } = await import("@/lib/db/pipeline-schema");
 
 let ctx: TestContext;
@@ -249,5 +256,77 @@ describe("a review that doesn't reach its run", () => {
       clock.mockRestore();
       logged.mockRestore();
     }
+  });
+});
+
+describe("one review per person", () => {
+  const refusal =
+    "You have already reviewed this step of the run. Another person has to do this one.";
+  const as = (headers: Headers) => setActiveHeaders(headers);
+
+  /** A second task beside the one of `taskId`: for the same step, unless `other` says something else. */
+  async function seedSibling(taskId: string, other: { nodeId?: string } = {}) {
+    const { id: _id, hookToken, ...task } = await storedTask(taskId);
+    const [sibling] = await testDb
+      .insert(tasks)
+      .values({
+        ...task,
+        hookToken: `${hookToken}:${crypto.randomUUID()}`,
+        reviewerIndex: 1,
+        ...other,
+      })
+      .returning();
+    return sibling.id;
+  }
+
+  const alreadyReviewed = async (taskId: string) =>
+    (await (await getTask(new Request("http://localhost"), submitParams(taskId))).json())
+      .alreadyReviewed;
+
+  test("for the same step of a run", async () => {
+    const { taskId } = await seedTask();
+    const second = await seedSibling(taskId);
+    expect(await alreadyReviewed(second)).toBe(false);
+
+    expect((await submit(taskId)).status).toBe(200);
+    expect(await alreadyReviewed(taskId)).toBe(false);
+    expect(await alreadyReviewed(second)).toBe(true);
+
+    const calls = mockResumeHook.mock.calls.length;
+    const res = await submit(second);
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ error: refusal });
+    expect(mockResumeHook.mock.calls.length).toBe(calls);
+    expect((await storedTask(second)).status).toBe("pending");
+
+    const colleague = await createMemberInOrg(ctx.organizationId);
+    as(colleague.headers);
+    try {
+      expect(await alreadyReviewed(second)).toBe(false);
+      expect((await submit(second)).status).toBe(200);
+      expect((await storedTask(second)).reviewedBy).toBe(colleague.userId);
+    } finally {
+      as(ctx.headers);
+    }
+  });
+
+  test("but another for another step of the run, and for another run", async () => {
+    const { taskId } = await seedTask();
+    const otherStep = await seedSibling(taskId, { nodeId: "node-review-2" });
+    const { taskId: otherRun } = await seedTask();
+
+    for (const id of [taskId, otherStep, otherRun]) {
+      expect(await alreadyReviewed(id)).toBe(false);
+      expect((await submit(id)).status).toBe(200);
+    }
+  });
+
+  test("also when both are sent at the same time", async () => {
+    const { taskId } = await seedTask();
+    const second = await seedSibling(taskId);
+
+    const answers = await Promise.all([submit(taskId), submit(second)]);
+
+    expect(answers.map(({ status }) => status).sort()).toEqual([200, 409]);
   });
 });

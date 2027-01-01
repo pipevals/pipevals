@@ -56,7 +56,7 @@ export async function POST(request: Request, { params }: RouteParams) {
   }
   const scores = Object.fromEntries(rubric.map(({ name }) => [name, answers[name]]));
 
-  const { runId, hookToken, reviewerIndex } = task.task;
+  const { runId, nodeId, hookToken, reviewerIndex } = task.task;
   const reviewedBy = authResult.userId;
   const completedAt = new Date();
 
@@ -69,12 +69,17 @@ export async function POST(request: Request, { params }: RouteParams) {
         .from(pipelineRuns)
         .where(eq(pipelineRuns.id, runId))
         .for("no key update");
-      const [current] = await tx
-        .select({ status: tasks.status })
+      const reviews = await tx
+        .select({ id: tasks.id, status: tasks.status, reviewedBy: tasks.reviewedBy })
         .from(tasks)
-        .where(eq(tasks.id, id));
-      if (current?.status === "cancelled") return "Task was cancelled";
-      if (current?.status !== "pending") return "Task already completed";
+        .where(and(eq(tasks.runId, runId), eq(tasks.nodeId, nodeId)));
+
+      const status = reviews.find((review) => review.id === id)?.status;
+      if (status === "cancelled") return "Task was cancelled";
+      if (status !== "pending") return "Task already completed";
+      if (reviews.some((review) => review.reviewedBy === reviewedBy)) {
+        return "You have already reviewed this step of the run. Another person has to do this one.";
+      }
 
       await tx
         .update(tasks)

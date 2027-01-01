@@ -104,7 +104,7 @@ The system SHALL render an interactive scoring form based on the task's rubric d
 - `text`: A textarea input with optional placeholder
 - `select`: A dropdown with the defined options
 
-All rubric fields MUST be required. The form MUST NOT be submittable until all fields have values. The submit button MUST be labeled "Submit Review". A task with status `cancelled` MUST NOT show the form; the panel MUST say that the review was cancelled because its run was cancelled.
+All rubric fields MUST be required. The form MUST NOT be submittable until all fields have values. The submit button MUST be labeled "Submit Review". A task with status `cancelled` MUST NOT show the form; the panel MUST say that the review was cancelled because its run was cancelled. Neither MUST a pending task of a step that the user has already reviewed; the panel MUST say that another person has to do this review.
 
 When a submission is refused or fails, the panel MUST show the API's reason, and MUST keep the values so that they can be sent again.
 
@@ -127,6 +127,11 @@ When a submission is refused or fails, the panel MUST show the API's reason, and
 
 - **WHEN** a reviewer selects a task whose run was cancelled
 - **THEN** the panel shows "Review cancelled" and an explanation, with no scoring form and no "Submit Review" button
+
+#### Scenario: Second review of a step
+
+- **WHEN** a reviewer who has completed one of a step's two tasks selects the other one
+- **THEN** the panel shows the display data and "Waiting for Another Reviewer", with no scoring form and no "Submit Review" button
 
 #### Scenario: Submission fails
 

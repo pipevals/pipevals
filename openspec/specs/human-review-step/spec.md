@@ -11,7 +11,7 @@ The system SHALL define a `HumanReviewConfig` type with the following fields:
 - `type`: literal `"human_review"`
 - `display`: a `Record<string, string>` mapping display labels to dot-path expressions referencing upstream step outputs or trigger values
 - `rubric`: an array of `RubricField` objects defining the scoring form
-- `requiredReviewers`: a positive integer up to 100 (default 1) specifying how many reviewers must submit before the step completes
+- `requiredReviewers`: a positive integer up to 100 (default 1) specifying how many people must submit a review before the step completes
 
 `RubricField` SHALL be a discriminated union with four variants:
 - `{ name: string; type: "rating"; min: number; max: number; label?: string }` — numeric rating scale

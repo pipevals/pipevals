@@ -224,7 +224,7 @@ The system SHALL render a config panel for `human_review` nodes with three secti
 
 Users MUST be able to add new rubric fields and remove existing ones. When the fields have more than 10,000 scores and options together, and no rating has as many alone, the section MUST show a message with that limit.
 
-**Reviewers section**: A number input for `requiredReviewers` that takes 1 to 100. A higher number that is already stored MUST show as it is until the user changes it.
+**Reviewers section**: A number input for `requiredReviewers` that takes 1 to 100, and a note that every review has to come from another person. A higher number that is already stored MUST show as it is until the user changes it.
 
 #### Scenario: Add a rating rubric field
 

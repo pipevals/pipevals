@@ -343,6 +343,7 @@ function HumanReviewFields({
   config: HumanReviewConfig;
   onUpdate: (c: Partial<HumanReviewConfig>) => void;
 }) {
+  const id = useId();
   const rubric = config.rubric ?? [];
   // A rating with too many scores by itself says so beside its range.
   const tooManyTogether =
@@ -514,6 +515,7 @@ function HumanReviewFields({
           type="number"
           min={1}
           max={MAX_REVIEWERS}
+          describedBy={`${id}-reviewers-help`}
           value={config.requiredReviewers ?? 1}
           onChange={(v) =>
             onUpdate({
@@ -521,6 +523,9 @@ function HumanReviewFields({
             })
           }
         />
+        <p id={`${id}-reviewers-help`} className="text-[11px] text-muted-foreground">
+          Every review has to come from another person.
+        </p>
       </Field>
     </>
   );
