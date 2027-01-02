@@ -50,4 +50,16 @@ describe("aggregateMetrics", () => {
     expect(result.accuracy).toBeCloseTo(0.8);
     expect(result.f1).toBe(0.8); // only one entry had f1
   });
+
+  test("counts a metric that is named like something every object has", () => {
+    // A metric's name comes from a pipeline, so it can be any text.
+    const metrics = JSON.parse('{"constructor": 0.5, "__proto__": 2}') as Record<string, unknown>;
+    const result = aggregateMetrics([{ status: "completed", metrics }]);
+    expect(Object.entries(result)).toEqual([
+      ["constructor", 0.5],
+      ["__proto__", 2],
+    ]);
+    // Nothing of it stays on the objects of everybody else.
+    expect("count" in {}).toBe(false);
+  });
 });

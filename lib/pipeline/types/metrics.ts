@@ -19,22 +19,17 @@ export interface MetricsResponse {
 export function aggregateMetrics(
   entries: Pick<MetricRunEntry, "status" | "metrics">[],
 ): Record<string, number> {
-  const sums: Record<string, { sum: number; count: number }> = {};
+  // A metric's name is any text. In a plain object `constructor` would already be there.
+  const sums = new Map<string, { sum: number; count: number }>();
 
   for (const entry of entries) {
     if (entry.status !== "completed") continue;
-    for (const [key, value] of Object.entries(entry.metrics)) {
-      if (typeof value === "number") {
-        if (!sums[key]) sums[key] = { sum: 0, count: 0 };
-        sums[key].sum += value;
-        sums[key].count++;
-      }
+    for (const [name, value] of Object.entries(entry.metrics)) {
+      if (typeof value !== "number") continue;
+      const { sum, count } = sums.get(name) ?? { sum: 0, count: 0 };
+      sums.set(name, { sum: sum + value, count: count + 1 });
     }
   }
 
-  const result: Record<string, number> = {};
-  for (const [key, { sum, count }] of Object.entries(sums)) {
-    result[key] = sum / count;
-  }
-  return result;
+  return Object.fromEntries(Array.from(sums, ([name, { sum, count }]) => [name, sum / count]));
 }
