@@ -32,7 +32,7 @@
     "@hugeicons/react": "^1.1.10",
     "@pipevals/workflow-walker": "^0.2.2",
     "@vercel/queue": "0.11.0",
-    "@vercel/sandbox": "~4.1.0",
+    "@vercel/sandbox": "~5.4.1",
     "@visual-json/core": "^0.4.0",
     "@visual-json/react": "^0.4.0",
     "@xyflow/react": "^12.10.1",
